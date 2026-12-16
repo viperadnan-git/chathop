@@ -2,20 +2,16 @@
 
 Orientation for AI coding assistants (and humans) working in this project.
 This file is auto-loaded by Claude Code, Cursor, and similar tools — keep it short
-and true. For the full SDK reference (db, Bot API, fetch), fetch the live docs
-— see *Reference docs* below.
+and true. For the full SDK reference (db, Bot API, fetch), see *Reference docs*
+below.
 
 ## Reference docs
 
-The platform moves, so **there is no checked-in copy of the SDK reference to
-trust**. Fetch it when you need it:
+Read the docs for the platform's API instead of relying on memory:
 
-```
-curl -sS https://core.telegram.org/bots/serverless -o .local/tgcloud-sdk.html
-```
-
-`.local/` is gitignored precisely so a stale copy cannot be committed and later
-believed. Read what you fetched, not what you remember.
+- https://core.telegram.org/bots/serverless.md — machine-readable, for agents
+- https://core.telegram.org/bots/serverless — the same page, with section
+  anchors (`#migrations`, `#removing-things`, …) to cite
 
 ## What this project is
 
@@ -40,7 +36,7 @@ project root is yours (a mini-app front-end, config, docs).
 | `tgcloud/handlers/`   | Update handlers, **one level only**. Names match Telegram Bot API update types (`message`, `callback_query`, …). |
 | `tgcloud/endpoints/`  | Functions the Mini App calls (`POST /api/<name>`), **one level only**. |
 | `tgcloud.jsonc`       | Project config. Its `"static"` block names the build folder hosted as the Mini App. |
-| `.local/`             | Fetched scratch — the SDK reference lives here. Gitignored.       |
+| `.local/`             | Local scratch (notes, experiments). Gitignored.                   |
 | `.tgcloud/`           | CLI state (credentials, snapshot, cached layout). **Never edit or read from here** — it's gitignored machine state. |
 
 Only `.js` files under `tgcloud/` (`schema.js`, `lib/`, `handlers/`, `endpoints/`) are deployed

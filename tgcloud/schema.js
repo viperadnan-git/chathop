@@ -51,7 +51,7 @@ export const picker = table("picker", {
     updatedAt: integer("updated_at", { mode: "timestamp" }).default(
         sql`(unixepoch())`,
     ),
-});
+}).deprecated("picks moved to kv with a ttl");
 
 export const routes = table(
     "routes",

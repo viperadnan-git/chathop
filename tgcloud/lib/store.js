@@ -1,6 +1,6 @@
-import { db } from "sdk";
+import { db, kv } from "sdk";
 import { and, eq, inArray, sql } from "sdk/db";
-import { chats, picker, routes, settings } from "../schema.js";
+import { chats, routes, settings } from "../schema.js";
 import { ABSENT, brokenEnds } from "./health.js";
 import { newId } from "./id.js";
 import { chatTitle } from "./text.js";
@@ -166,24 +166,34 @@ export async function chatLabel(chatId) {
 // --- the chat picker's scratch pad --------------------------------------
 
 /** An abandoned pick should not greet someone days later. */
-const PICK_TTL_MS = 30 * 60 * 1000;
+const PICK_TTL = 30 * 60;
 
-const touch = (userId, set) =>
-    db
-        .insert(picker)
-        .values({ userId, ...set, updatedAt: new Date() })
-        .onConflictDoUpdate({
-            target: picker.userId,
-            set: { ...set, updatedAt: new Date() },
-        })
-        .run();
+const pickKey = (userId) => `pick:${userId}`;
+
+// compareAndSwap, not get-then-set: a kv read may lag a write, and a stale
+// read would drop the end picked a moment before. A cleared field is
+// undefined, so it drops out of the stored JSON.
+async function touch(userId, set) {
+    const key = pickKey(userId);
+    let current = await kv.get(key);
+    for (;;) {
+        const { ok, value } = await kv.compareAndSwap(
+            key,
+            current,
+            { ...current, ...set },
+            { ttl: PICK_TTL },
+        );
+        if (ok) return;
+        current = value;
+    }
+}
 
 export const setPick = (userId, role, chat, name) =>
     touch(
         userId,
         role === "source"
-            ? { sourceChatId: chat.id, sourceName: name, error: null }
-            : { destChatId: chat.id, destName: name, error: null },
+            ? { sourceChatId: chat.id, sourceName: name, error: undefined }
+            : { destChatId: chat.id, destName: name, error: undefined },
     );
 
 /** Opening the picker forgets that end; re-picking it would otherwise be
@@ -192,34 +202,20 @@ export const clearRole = (userId, role) =>
     touch(
         userId,
         role === "source"
-            ? { sourceChatId: null, sourceName: null, error: null }
-            : { destChatId: null, destName: null, error: null },
+            ? {
+                  sourceChatId: undefined,
+                  sourceName: undefined,
+                  error: undefined,
+              }
+            : { destChatId: undefined, destName: undefined, error: undefined },
     );
 
 export const failPick = (userId, error) => touch(userId, { error });
 
-export async function clearPick(userId) {
-    const gone = await db
-        .delete(picker)
-        .where(eq(picker.userId, userId))
-        .returning()
-        .run();
-    return gone.length > 0;
-}
+export const clearPick = (userId) => kv.delete(pickKey(userId));
 
-export async function readPick(userId) {
-    const row = await db
-        .select()
-        .from(picker)
-        .where(eq(picker.userId, userId))
-        .get();
-    if (!row) return undefined;
-    if (Date.now() - new Date(row.updatedAt).getTime() > PICK_TTL_MS) {
-        await clearPick(userId);
-        return undefined;
-    }
-    return row;
-}
+export const readPick = async (userId) =>
+    (await kv.get(pickKey(userId))) ?? undefined;
 
 // --- routes ----------------------------------------------------------------
 
@@ -462,8 +458,8 @@ export async function migrateChat(fromId, toId) {
         "UPDATE OR REPLACE routes SET source_chat_id = :to WHERE source_chat_id = :from",
         "UPDATE OR REPLACE routes SET dest_chat_id = :to WHERE dest_chat_id = :from",
         "UPDATE OR REPLACE chats SET chat_id = :to WHERE chat_id = :from",
-        "UPDATE picker SET source_chat_id = :to WHERE source_chat_id = :from",
-        "UPDATE picker SET dest_chat_id = :to WHERE dest_chat_id = :from",
+        // shortcut: a pick in kv keeps the old id until it expires (30 min).
+        // Rewrite `pick:` keys here if a pick during a migration matters.
     ]) {
         await db.run(stmt, { ":to": toId, ":from": fromId });
     }
