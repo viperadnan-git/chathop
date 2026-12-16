@@ -43,10 +43,10 @@ jobs:
 
       # Deploying never touches the database. --safe applies only the changes
       # the CLI considers safe; anything that warns waits for a human running
-      # `bunx tgcloud migrate`, because an unattended column drop is not a
-      # thing to discover from a log.
+      # `bunx tgcloud migrate`, because an unattended drop is not a thing to
+      # discover from a log.
       - run: bunx tgcloud migrate --safe
 
       # Commands, descriptions and the menu button. Skips its Bot API writes
       # when nothing changed.
-      - run: bunx tgcloud run endpoints/setup '{}' --ctx '{}'
+      - run: bun run setup

@@ -67,7 +67,7 @@ bunx tgcloud migrate   # create the tables
 `push` prints the Mini App's address — `https://app<your bot id>.tgcloud.ai/`.
 The bot id is the app id, so nothing needs configuring.
 
-`deploy` ends by running `endpoints/setup`, which tells Telegram the bot's
+`deploy` ends by running `tasks/setup`, which tells Telegram the bot's
 command list, its description, and the menu button that opens the Mini App.
 There is nothing to set by hand in @BotFather, and nothing to remember after
 changing a command — it is applied on the next deploy, and skipped when

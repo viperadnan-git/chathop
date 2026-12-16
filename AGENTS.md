@@ -35,11 +35,12 @@ project root is yours (a mini-app front-end, config, docs).
 | `tgcloud/lib/`        | Shared modules. Subdirectories allowed (`lib/internal/util.js`).  |
 | `tgcloud/handlers/`   | Update handlers, **one level only**. Names match Telegram Bot API update types (`message`, `callback_query`, …). |
 | `tgcloud/endpoints/`  | Functions the Mini App calls (`POST /api/<name>`), **one level only**. |
+| `tgcloud/tasks/`      | Background jobs, run by `tgcloud run tasks/<name>`, `tasks.enqueue` or a schedule. No caller. **One level only**. |
 | `tgcloud.jsonc`       | Project config. Its `"static"` block names the build folder hosted as the Mini App. |
 | `.local/`             | Local scratch (notes, experiments). Gitignored.                   |
 | `.tgcloud/`           | CLI state (credentials, snapshot, cached layout). **Never edit or read from here** — it's gitignored machine state. |
 
-Only `.js` files under `tgcloud/` (`schema.js`, `lib/`, `handlers/`, `endpoints/`) are deployed
+Only `.js` files under `tgcloud/` (`schema.js`, `lib/`, `handlers/`, `endpoints/`, `tasks/`) are deployed
 as code, plus — when `tgcloud.jsonc` names one — the front-end's build folder as
 the Mini App's static files. Everything else (Markdown, config, `.tgcloud/`, the
 front-end's sources) is local-only. Module names are relative to `tgcloud/`: the

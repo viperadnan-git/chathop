@@ -41,18 +41,6 @@ export const chats = table("chats", {
     facts: json("facts"),
 });
 
-export const picker = table("picker", {
-    userId: integer("user_id").primaryKey(),
-    sourceChatId: integer("source_chat_id"),
-    sourceName: text("source_name"),
-    destChatId: integer("dest_chat_id"),
-    destName: text("dest_name"),
-    error: text("error"),
-    updatedAt: integer("updated_at", { mode: "timestamp" }).default(
-        sql`(unixepoch())`,
-    ),
-}).deprecated("picks moved to kv with a ttl");
-
 export const routes = table(
     "routes",
     {
