@@ -47,7 +47,7 @@ const faq = [
     },
     {
         q: "An album arrived as separate messages",
-        a: "Grouped media reaches me as one message per item, and there is no moment where I hold them all, so each is copied on its own.",
+        a: "Check that Split albums is off for that forward. Otherwise its filters let only some items through, or the items reached me too far apart to be sent as one.",
     },
     {
         q: "Who can see my forwards?",

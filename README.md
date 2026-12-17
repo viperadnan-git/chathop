@@ -2,16 +2,17 @@
 
 <img src="public/botpic.svg" width="112" height="112" alt="">
 
-<h1>chathop</h1>
+<h3>chathop</h3>
 
-<p><b>Forwards messages from one chat to others.</b><br>
-Each destination gets its own filters and caption rules.</p>
+<p><b>A Telegram bot that forwards messages from one chat to others.</b><br>
+Each destination gets its own filters, caption edits and delivery options,<br>
+all set up in a Mini App.</p>
 
 <p>
-  <a href="https://t.me/chathopbot"><img src="https://img.shields.io/badge/try_it-%40chathopbot-0496fc?style=flat-square&labelColor=30404d&logo=telegram&logoColor=white" alt="@chathopbot on Telegram"></a>
-  <a href="https://core.telegram.org/bots/serverless"><img src="https://img.shields.io/badge/runs_on-Telegram_Serverless-30404d?style=flat-square&labelColor=30404d" alt="Runs on Telegram Serverless"></a>
-  <img src="https://img.shields.io/badge/built_with-Svelte_5-30404d?style=flat-square&labelColor=30404d&logo=svelte&logoColor=white" alt="Built with Svelte 5">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-GPL--3.0-30404d?style=flat-square&labelColor=30404d" alt="GPL-3.0-or-later"></a>
+  <a href="https://t.me/chathopbot"><img src="https://img.shields.io/badge/try_it-%40chathopbot-0496fc?style=flat-square&labelColor=30404d&logo=telegram&logoColor=white" alt="Try @chathopbot on Telegram"></a>
+  <a href="https://github.com/viperadnan-git/chathop/actions/workflows/deploy.yml"><img src="https://img.shields.io/github/actions/workflow/status/viperadnan-git/chathop/deploy.yml?branch=main&label=deploy&style=flat-square&labelColor=30404d&logo=githubactions&logoColor=white" alt="Deploy status"></a>
+  <a href="https://core.telegram.org/bots/serverless"><img src="https://img.shields.io/github/package-json/dependency-version/viperadnan-git/chathop/dev/@tgcloud/cli?label=Telegram%20Serverless&style=flat-square&labelColor=30404d&color=0496fc&logo=telegram&logoColor=white" alt="Telegram Serverless CLI version"></a>
+  <img src="https://img.shields.io/github/package-json/dependency-version/viperadnan-git/chathop/dev/svelte?style=flat-square&labelColor=30404d&color=ff3e00&logo=svelte&logoColor=white" alt="Svelte version">
 </p>
 
 </div>
@@ -19,29 +20,47 @@ Each destination gets its own filters and caption rules.</p>
 Runs on [Telegram Serverless](https://core.telegram.org/bots/serverless) — no
 host, no database to rent, nothing to keep alive.
 
+## What it does
+
+Pick a source chat and a destination, and every new message in the source
+is sent on. One source can feed many destinations, and each destination has
+its own settings:
+
+- **Copy or forward.** A copy looks like the destination's own post; a
+  forward keeps the "Forwarded from" line.
+- **Filters.** *Allow only* and *Never forward* lists, matching a word, a
+  regex, a media type, a sender, or a file name.
+- **Caption edits.** Find and replace, remove links or @mentions, remove the
+  caption, or add text above or below it. Formatting survives every edit.
+- **Delivery.** Send silently, restrict saving, drop the buttons under the
+  original, or split albums into single messages. Albums otherwise arrive as
+  one album.
+- **Health.** A destination the bot can no longer post to stops on its own
+  and says why, which end broke, and how to fix it.
+
+## The Mini App
+
+Everything happens in the Mini App. Open it with `/settings`, or with the
+menu button in your chat with the bot.
+
+To add a forward, pick the two chats from Telegram's chat picker, or type
+them in if the picker doesn't show one. Each destination then has its own
+screen for filters, caption edits and delivery options, where you can try
+your rules on a sample message before saving.
+
+The basics — adding, listing and removing forwards — also work as commands.
+
 ## Commands
 
-| | |
-| --- | --- |
-| `/set (source) (destination)` | Add a forward |
-| `/get (source)` | List your destinations for a source, or all of them with `/get` |
-| `/rm (source) (destination)` | Remove one of your destinations, or all with `/rm (source)` |
-| `/reload` | Refresh the chat names shown in `/get` |
-| `/cancel` | Stop a half-finished `/set` |
-| `/settings` | Open the Mini App |
-| `/help` | How it works |
+Send `/help` to the bot for the full list of commands and what each does.
 
-Anyone can use it, and everyone's routes are their own. You must administer the
-**destination** — posting into a chat is what needs authority. For a
-**source**, you have to be in the chat yourself unless it is public, and the
-bot has to be in it too — an administrator, in a channel — to see the messages
-at all.
+### Running the bot
 
 Whoever claims the bot administers it, and gets two more commands:
 
 | | |
 | --- | --- |
-| `/private on\|off` | Keep the bot to yourself; everyone else's routes go quiet |
+| `/private on\|off` | Keep the bot to yourself; everyone else's forwards pause |
 | `/transfer (user id)` | Hand the bot over, after confirming on a button |
 
 Nobody runs a fresh bot until someone says so: **`/claim`** takes charge of
@@ -50,6 +69,16 @@ time — holding the token from [@BotFather](https://t.me/BotFather) *is* the
 proof of ownership, so there is no secret to configure and no way to lock
 yourself out by mistyping an id in `/transfer`. The message carrying the
 token is deleted on sight.
+
+## Who can use it
+
+Anyone can use it, and everyone's forwards are their own. You must
+administer the **destination** — posting into a chat is what needs
+authority. For a **source**, you have to be in the chat yourself unless it is
+public, and the bot has to be in it too — an administrator, in a channel — to
+see the messages at all.
+
+## Naming a chat
 
 Anywhere a chat is expected you can pass a chat id, an `@username` or a t.me
 link — including a message link, which yields the chat it belongs to. Invite
@@ -75,17 +104,17 @@ nothing changed.
 
 ## Known limits
 
-- **Albums arrive as separate messages.** Parts land in different invocations
-  and there is no process to hold them together.
+- **Albums arrive a few seconds late.** The bot waits until every item is in
+  (usually about 3 seconds) and sends them as one album; an item that comes
+  later goes out as a second album. **Split albums** sends each item on its
+  own.
 - **Patterns run on native `RegExp`**, not RE2. A pattern with a repeated group
   inside a repeated group is refused at save time; that is a heuristic, not the
   linear-time guarantee RE2 gave.
-- **One bot per project.** A project is tied to one bot, and only that bot
-  can hold the webhook, so there is no way to run a second bot's updates here.
 - **Commands work in a private chat with the bot**, not in groups.
 - **Chat names and avatars are stored, not looked up.** They refresh when a
   chat announces itself — the bot added or removed, a rename — and on
-  `/reload`. Avatars load after the list, never with it.
+  `/reload`.
 
 ## Licence
 

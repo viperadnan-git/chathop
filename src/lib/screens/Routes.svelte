@@ -60,7 +60,8 @@ function marks(route: Route): string[] {
         c.caption.replace.length
     )
         out.push("keyword");
-    if (c.protectContent || c.silent || c.removeButtons) out.push("gear");
+    if (c.protectContent || c.silent || c.removeButtons || c.splitAlbums)
+        out.push("gear");
     return out;
 }
 

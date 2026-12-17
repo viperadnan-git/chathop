@@ -1,4 +1,4 @@
-import { api } from "sdk";
+import { api, tasks } from "sdk";
 import { hasCaptionTransform, parseConfig } from "../config.js";
 import { classify } from "../health.js";
 import { pooled } from "../pool.js";
@@ -20,11 +20,6 @@ const CAPTIONABLE = new Set([
     "voice",
     "paid_media",
 ]);
-
-// ponytail: one message per invocation, so an album arrives as separate copies
-// rather than a group — the parts land in different invocations and there is no
-// process to hold them. Upgrade path: buffer parts in a table keyed by
-// media_group_id and flush on the tenth part.
 
 const contentOf = (msg) => ({
     text: msg.text ?? msg.caption ?? "",
@@ -94,7 +89,64 @@ async function deliver(config, destChatId, sourceChatId, msg) {
     return true;
 }
 
-async function onFailure(config, route, sourceChatId, msg, error) {
+// The kinds sendMediaGroup takes, and where each keeps its file.
+const fileOf = {
+    photo: (m) => m.photo.at(-1).file_id,
+    video: (m) => m.video.file_id,
+    document: (m) => m.document.file_id,
+    audio: (m) => m.audio.file_id,
+};
+
+async function deliverAlbum(config, destChatId, sourceChatId, parts) {
+    const common = {
+        chat_id: destChatId,
+        protect_content: config.protectContent,
+        disable_notification: config.silent,
+    };
+    const ref = {
+        from_chat_id: sourceChatId,
+        message_ids: parts.map((m) => m.message_id),
+    };
+
+    if (config.mode === "forward") {
+        await api.forwardMessages({ ...common, ...ref });
+        return parts.length;
+    }
+    if (!hasCaptionTransform(config) || config.caption.strip) {
+        await api.copyMessages({
+            ...common,
+            ...ref,
+            remove_caption: config.caption.strip,
+        });
+        return parts.length;
+    }
+
+    // copyMessages cannot change a caption, so the album is re-sent by file id.
+    // The caption that is there gets the transform; with none, the first part.
+    const captioned = parts.some((m) => m.caption)
+        ? (m) => m.caption
+        : (m) => m === parts[0];
+    await api.sendMediaGroup({
+        ...common,
+        media: parts.map((m) => {
+            const type = mediaKind(m);
+            const out = captioned(m)
+                ? transformed(config, m, CAPTION_LIMIT)
+                : undefined;
+            return {
+                type,
+                media: fileOf[type](m),
+                caption: out?.text || undefined,
+                caption_entities: out?.text ? out.entities : undefined,
+                has_spoiler: m.has_media_spoiler,
+                show_caption_above_media: m.show_caption_above_media,
+            };
+        }),
+    });
+    return parts.length;
+}
+
+async function onFailure(route, sourceChatId, error, send) {
     const verdict = classify(error);
 
     if (verdict.kind === "permanent") {
@@ -111,9 +163,8 @@ async function onFailure(config, route, sourceChatId, msg, error) {
         return;
     }
 
-    // ponytail: a transient failure loses the message. The isolate has no
-    // timer to wait out flood control with (no setTimeout, no scheduler), so
-    // the upgrade path is a pending-sends table drained by a later update.
+    // shortcut: a transient failure loses the message. Upgrade: re-enqueue the
+    // send as a task with `delay: retryAfter` (feature idea 7).
     if (verdict.kind === "transient") {
         if (verdict.retryAfter)
             console.warn(
@@ -143,8 +194,7 @@ async function onFailure(config, route, sourceChatId, msg, error) {
         await store.migrateChat(moved.from, moved.to);
         // A moved source is not retried: this update belongs to the old chat,
         // and the new one delivers its own.
-        if (moved.from === route.destChatId)
-            return deliver(config, moved.to, sourceChatId, msg);
+        if (moved.from === route.destChatId) return send(moved.to);
     }
 }
 
@@ -214,36 +264,94 @@ export async function fanOut(msg) {
     // only if someone actually needs the echo.
     if (msg.is_automatic_forward) return;
 
-    const sourceChatId = msg.chat.id;
-    const routes = await store.activeRoutes(sourceChatId);
+    const routes = await store.activeRoutes(msg.chat.id);
     if (routes.length === 0) return;
+    if (
+        msg.media_group_id &&
+        routes.some((r) => !parseConfig(r.config).splitAlbums)
+    )
+        return holdAlbumPart(msg);
+    await sendParts(routes, msg.chat.id, [msg]);
+}
 
-    const delivered = [];
+// --- albums ------------------------------------------------------------------
+// Each part of an album is its own update. The parts are held in store, and
+// the first queues a flush that sends the group once no part has arrived for
+// QUIET seconds. A flush empties the group, so parts arriving after it
+// collect into a second group the same way.
+
+const QUIET = 1.5;
+const MAX_CHECKS = 10;
+
+async function holdAlbumPart(msg) {
+    const key = await store.holdAlbumPart(msg);
+    if (key) await tasks.enqueue("forwardAlbum", { key }, { delay: QUIET * 2 });
+}
+
+/** Run by tasks/forwardAlbum. */
+export async function flushAlbum(key, checks = 0) {
+    const state = await store.albumState(key);
+    if (!state?.ids?.length) return;
+    // Still arriving: look again rather than split the album in two.
+    const quietFor = (Date.now() - state.at) / 1000;
+    if (quietFor < QUIET && checks < MAX_CHECKS) {
+        await tasks.enqueue(
+            "forwardAlbum",
+            { key, checks: checks + 1 },
+            { delay: Math.ceil(QUIET - quietFor) },
+        );
+        return;
+    }
+    const parts = await store.takeAlbum(key, state);
+    if (parts.length === 0) return;
+    const sourceChatId = parts[0].chat.id;
+    const routes = await store.activeRoutes(sourceChatId);
+    await sendParts(routes, sourceChatId, parts);
+}
+
+// A text rule judges the album by its caption, which sits on one part only.
+function withAlbumCaption(parts) {
+    const lead = parts.find((m) => m.caption);
+    return parts.map((m) =>
+        lead && !m.caption
+            ? {
+                  ...m,
+                  caption: lead.caption,
+                  caption_entities: lead.caption_entities,
+              }
+            : m,
+    );
+}
+
+async function sendParts(routes, sourceChatId, parts) {
+    const judged = withAlbumCaption(parts);
 
     await pooled(routes, async (route) => {
         const config = parseConfig(route.config);
-        if (!passes(config, msg)) return;
+        const passing = parts.filter((_, i) => passes(config, judged[i]));
+        if (passing.length === 0) return;
+        const send = async (destChatId) => {
+            if (passing.length > 1 && !config.splitAlbums)
+                return deliverAlbum(config, destChatId, sourceChatId, passing);
+            let sent = 0;
+            for (const m of passing)
+                if (await deliver(config, destChatId, sourceChatId, m)) sent++;
+            return sent;
+        };
 
+        let sent = 0;
         try {
-            if (await deliver(config, route.destChatId, sourceChatId, msg))
-                delivered.push(route.id);
+            sent = await send(route.destChatId);
         } catch (error) {
             console.warn(
-                `forward ${sourceChatId}:${msg.message_id} -> ${route.destChatId} failed: ` +
+                `forward ${sourceChatId}:${passing[0].message_id} -> ${route.destChatId} failed: ` +
                     (error?.description ?? error?.message),
             );
-            const retried = await onFailure(
-                config,
-                route,
-                sourceChatId,
-                msg,
-                error,
-            ).catch((err) =>
-                console.error(`could not act on failure: ${err.message}`),
+            sent = await onFailure(route, sourceChatId, error, send).catch(
+                (err) =>
+                    console.error(`could not act on failure: ${err.message}`),
             );
-            if (retried) delivered.push(route.id);
         }
+        if (sent) await store.countForwarded(route.id, sent);
     });
-
-    await store.countForwarded(delivered);
 }

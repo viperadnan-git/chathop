@@ -31,6 +31,7 @@ export const defaultConfig = () => ({
     protectContent: false,
     silent: false,
     removeButtons: false,
+    splitAlbums: false,
     filters: { whitelist: [], blacklist: [] },
     caption: {
         strip: false,
@@ -119,6 +120,7 @@ export function parseConfig(raw) {
         protectContent: bool(raw.protectContent),
         silent: bool(raw.silent),
         removeButtons: bool(raw.removeButtons),
+        splitAlbums: bool(raw.splitAlbums),
         filters: {
             whitelist: keep(filters.whitelist, normaliseRule),
             blacklist: keep(filters.blacklist, normaliseRule),

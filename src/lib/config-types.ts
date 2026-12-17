@@ -47,6 +47,7 @@ export type RouteConfig = {
     protectContent: boolean;
     silent: boolean;
     removeButtons: boolean;
+    splitAlbums: boolean;
     filters: { whitelist: Rule[]; blacklist: Rule[] };
     caption: {
         strip: boolean;

@@ -421,6 +421,9 @@ const addedText = $derived(
         <Row label="Remove buttons" description="Drop the buttons under the original message">
             {#snippet trailing()}<Toggle bind:checked={config.removeButtons} label="Remove buttons" />{/snippet}
         </Row>
+        <Row label="Split albums" description="Send each photo or video in an album as its own message">
+            {#snippet trailing()}<Toggle bind:checked={config.splitAlbums} label="Split albums" />{/snippet}
+        </Row>
     </Card>
 
     {#if conflict}

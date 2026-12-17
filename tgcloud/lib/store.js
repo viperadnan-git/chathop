@@ -163,6 +163,23 @@ export async function chatLabel(chatId) {
     return chatName(chat, chatId);
 }
 
+// --- kv ------------------------------------------------------------------
+
+// compareAndSwap, not get-then-set: a kv read may lag a write, and a stale
+// read would drop a change made a moment before. `next` returns undefined to
+// leave the value alone; `current`, when given, is a value already read.
+// Returns the value that was there before.
+async function swap(key, next, ttl, current) {
+    if (current === undefined) current = await kv.get(key);
+    for (;;) {
+        const value = next(current);
+        if (value === undefined) return current;
+        const result = await kv.compareAndSwap(key, current, value, { ttl });
+        if (result.ok) return current;
+        current = result.value;
+    }
+}
+
 // --- the chat picker's scratch pad --------------------------------------
 
 /** An abandoned pick should not greet someone days later. */
@@ -170,23 +187,9 @@ const PICK_TTL = 30 * 60;
 
 const pickKey = (userId) => `pick:${userId}`;
 
-// compareAndSwap, not get-then-set: a kv read may lag a write, and a stale
-// read would drop the end picked a moment before. A cleared field is
-// undefined, so it drops out of the stored JSON.
-async function touch(userId, set) {
-    const key = pickKey(userId);
-    let current = await kv.get(key);
-    for (;;) {
-        const { ok, value } = await kv.compareAndSwap(
-            key,
-            current,
-            { ...current, ...set },
-            { ttl: PICK_TTL },
-        );
-        if (ok) return;
-        current = value;
-    }
-}
+// A cleared field is undefined, so it drops out of the stored JSON.
+const touch = (userId, set) =>
+    swap(pickKey(userId), (current) => ({ ...current, ...set }), PICK_TTL);
 
 export const setPick = (userId, role, chat, name) =>
     touch(
@@ -216,6 +219,46 @@ export const clearPick = (userId) => kv.delete(pickKey(userId));
 
 export const readPick = async (userId) =>
     (await kv.get(pickKey(userId))) ?? undefined;
+
+// --- album parts waiting to go out as one group ----------------------------
+// A part is stored under its own key (one message stays well under kv's 64 KB;
+// ten with long captions may not), and its id joins the album's list.
+
+const ALBUM_TTL = 120;
+
+const albumKey = (msg) => `album:${msg.chat.id}:${msg.media_group_id}`;
+
+/** Returns the album's key when this part starts a group: its flush is due. */
+export async function holdAlbumPart(msg) {
+    const key = albumKey(msg);
+    await kv.set(`${key}:${msg.message_id}`, msg, { ttl: ALBUM_TTL });
+    const before = await swap(
+        key,
+        (c) => ({ ids: [...(c?.ids ?? []), msg.message_id], at: Date.now() }),
+        ALBUM_TTL,
+    );
+    return before?.ids?.length ? undefined : key;
+}
+
+export const albumState = (key) => kv.get(key, { consistent: true });
+
+/** Empties the group and returns its parts in order. Taking the ids is one
+ * swap, so a part arriving meanwhile is either here or starts the next. */
+export async function takeAlbum(key, state) {
+    const taken = await swap(
+        key,
+        (c) => (c?.ids?.length ? { ids: [] } : undefined),
+        ALBUM_TTL,
+        state,
+    );
+    const ids = (taken?.ids ?? []).sort((a, b) => a - b);
+    if (ids.length === 0) return [];
+    const parts = await kv.getMany(
+        ids.map((id) => `${key}:${id}`),
+        { consistent: true },
+    );
+    return parts.filter(Boolean); // expired: the flush ran later than the TTL
+}
 
 // --- routes ----------------------------------------------------------------
 
@@ -436,15 +479,15 @@ export async function deleteRoutesFrom(userId, sourceChatId, destChatId) {
     return gone.length;
 }
 
-export async function countForwarded(ids) {
-    if (!ids.length) return;
+/** `sent`: Telegram messages delivered, so an album of five counts five. */
+export async function countForwarded(routeId, sent) {
     await db
         .update(routes)
         .set({
-            forwarded: sql`${routes.forwarded} + 1`,
+            forwarded: sql`${routes.forwarded} + ${sent}`,
             lastForwardedAt: sql`(unixepoch())`,
         })
-        .where(inArray(routes.id, ids))
+        .where(eq(routes.id, routeId))
         .run();
 }
 
