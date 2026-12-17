@@ -40,10 +40,40 @@ a {
     text-decoration: none;
 }
 
-:focus-visible {
+/* :where, so a component can still move it. The outline follows the
+   element's own radius; setting one here reshaped every square row. */
+:where(:focus-visible) {
     outline: 2px solid var(--ui-accent);
     outline-offset: 2px;
-    border-radius: 6px;
+}
+/* A card clips what sits in it, and its rows run edge to edge: drawn outside
+   them, the ring would be cut off. */
+:where(.ui-card :focus-visible) {
+    outline-offset: -2px;
+}
+
+/* A screen drawn over another: a sheet, or a page opened from one. */
+.ui-layer {
+    animation: sheet-in var(--ui-slow) var(--ui-ease-sheet);
+    position: fixed;
+    inset: 0;
+    z-index: var(--ui-z-sheet);
+    background: var(--ui-page);
+    overflow-y: auto;
+    /* Its own scroller, and the end of it is the end: without this a drag
+       carries on into the page underneath, which is still there. */
+    overscroll-behavior: contain;
+}
+@keyframes sheet-in {
+    from {
+        transform: translateY(14px);
+        opacity: 0;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ui-layer {
+        animation: none;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {

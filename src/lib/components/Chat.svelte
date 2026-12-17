@@ -1,4 +1,6 @@
 <script lang="ts">
+// A chat shown as avatar, name and a caption line. Picker rows and route
+// cards build on it; a new place that shows a chat should too.
 import type { Snippet } from "svelte";
 import Avatar from "../ui/Avatar.svelte";
 
@@ -6,14 +8,12 @@ let {
     chatId,
     name = "",
     description,
-    badge,
     trailing,
     muted = false,
 }: {
     chatId: number;
     name?: string;
     description?: Snippet;
-    badge?: Snippet;
     trailing?: Snippet;
     muted?: boolean;
 } = $props();
@@ -23,7 +23,6 @@ let {
     <Avatar {chatId} {name} size="var(--ui-avatar)" />
     <span class="text">
         <span class="title">
-            {#if badge}<span class="badge">{@render badge()}</span>{/if}
             <span class="name">{name || "Unnamed chat"}</span>
         </span>
         {#if description}<span class="detail">{@render description()}</span>{/if}
@@ -34,7 +33,8 @@ let {
 <style>
 .chat {
     display: flex;
-    align-items: flex-start;
+    /* Centred: one line or two, the text sits level with the avatar. */
+    align-items: center;
     gap: var(--ui-gap);
     min-width: 0;
     flex: 1;
@@ -45,9 +45,6 @@ let {
     display: flex;
     flex-direction: column;
     gap: 1px;
-    /* Centres the pair against the avatar: 40px of picture beside 39px of
-       text leaves half a pixel at each end, and this takes it off the top. */
-    padding-top: 1px;
 }
 .title {
     display: flex;
@@ -57,15 +54,6 @@ let {
     /* Matches the name's own line-height: inheriting the root's taller one
        made the row 0.75px deeper than its text and threw the centring off. */
     line-height: 1.3;
-}
-.badge {
-    display: flex;
-    flex: none;
-    /* Centring the glyph on the line box leaves it 2px above the letters:
-       the box carries ascender space the capitals do not fill. Measured from
-       a screenshot, not derived. */
-    position: relative;
-    top: 2px;
 }
 .name {
     font-size: var(--ui-body);

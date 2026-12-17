@@ -54,9 +54,17 @@ let {
     font: inherit;
     font-size: var(--ui-body);
     cursor: pointer;
+    transition: opacity var(--ui-quick) var(--ui-ease);
 }
 .back:active {
-    opacity: 0.6;
+    opacity: var(--ui-press-fade);
+    transition-duration: 0s;
+    transition-delay: var(--ui-press-delay);
+}
+@media (hover: hover) and (pointer: fine) {
+    .back:hover {
+        opacity: var(--ui-hover-fade);
+    }
 }
 .title {
     font-size: var(--ui-body);

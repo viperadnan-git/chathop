@@ -6,12 +6,16 @@ let {
     name,
     label,
     tone = "accent",
+    variant = "ghost",
     disabled = false,
     onclick,
 }: {
     name: string;
     label: string;
     tone?: "accent" | "danger";
+    /** ghost: the glyph alone, for a side action. normal: a tinted disc,
+     * for the action the row is waiting on. */
+    variant?: "ghost" | "normal";
     disabled?: boolean;
     onclick: () => void;
 } = $props();
@@ -19,7 +23,7 @@ let {
 
 <button
     type="button"
-    class="ui-icon-button {tone}"
+    class="ui-icon-button {tone} {variant}"
     aria-label={label}
     {disabled}
     onclick={() => {
@@ -37,7 +41,6 @@ let {
     place-items: center;
     width: 34px;
     height: 34px;
-    margin-right: -7px;
     border: 0;
     border-radius: 50%;
     background: none;
@@ -50,12 +53,34 @@ let {
 .danger {
     color: var(--ui-danger);
 }
-.ui-icon-button:active:not(:disabled) {
+/* A ghost's glyph lines up with the row's text edge; its empty disc hangs
+   past it. A normal button's disc is what shows, so the disc lines up. */
+.ghost {
+    margin-right: -8px;
+}
+.normal {
+    background: color-mix(in srgb, currentcolor 15%, transparent);
+}
+.ghost:active:not(:disabled) {
     background: var(--ui-press);
     transition-duration: 0s;
+    transition-delay: var(--ui-press-delay);
+}
+.normal:active:not(:disabled) {
+    background: color-mix(in srgb, currentcolor 26%, transparent);
+    transition-duration: 0s;
+    transition-delay: var(--ui-press-delay);
+}
+@media (hover: hover) and (pointer: fine) {
+    .ghost:hover:not(:disabled) {
+        background: var(--ui-hover);
+    }
+    .normal:hover:not(:disabled) {
+        background: color-mix(in srgb, currentcolor 21%, transparent);
+    }
 }
 .ui-icon-button:disabled {
-    opacity: 0.4;
+    opacity: var(--ui-disabled);
     cursor: default;
 }
 </style>

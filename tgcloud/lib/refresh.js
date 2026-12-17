@@ -12,7 +12,7 @@ const CHECKABLE = store.CHECKABLE_STOPS;
 
 /** `routeId`: check only that route's two chats. What they answer is a fact
  * about the chats, so it still stops or revives every route through them. */
-export async function refreshFor(userId, routeId) {
+export async function refreshFor(userId, routeId, again = true) {
     const all = await store.listRoutes(userId);
     const routes = routeId ? all.filter((r) => r.id === routeId) : all;
     const ids = [
@@ -28,6 +28,7 @@ export async function refreshFor(userId, routeId) {
     // [chatId, status, scope]. A chat can be a source in one route and a
     // destination in another, and fail at one end only.
     const stops = [];
+    let migrated = false;
 
     await pooled(ids, async (id) => {
         let chat;
@@ -38,6 +39,11 @@ export async function refreshFor(userId, routeId) {
             // naming in the listing that explains why it stopped.
             seen.set(id, null);
             const verdict = classify(error);
+            if (verdict.kind === "migrate") {
+                await store.migrateChat(id, verdict.toChatId);
+                migrated = true;
+                return;
+            }
             // A 429 or a 5xx proves nothing, so only a permanent answer may
             // stop a working route. Unreachable breaks both ends.
             if (verdict.kind === "permanent")
@@ -56,6 +62,9 @@ export async function refreshFor(userId, routeId) {
                 stops.push([id, verdict.status, "destination"]);
         }
     });
+
+    // Route ids survive a migration, so one more pass checks the new chats.
+    if (migrated && again) return refreshFor(userId, routeId, false);
 
     // getChat resolves a public chat the bot was kicked from, so only
     // membership answers for a source. Asked of the sources an answer could

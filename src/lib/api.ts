@@ -76,6 +76,18 @@ export const createRoute = (sourceChatId: number, destChatId: number) =>
         destChatId,
     });
 
+/** Points one end of a route at another chat, keeping its settings. */
+export const swapChat = (
+    routeId: string,
+    end: "source" | "destination",
+    chatId: number,
+) =>
+    call<{ route: Route; routes: Route[] }>("swapChat", {
+        routeId,
+        end,
+        chatId,
+    });
+
 export const listRoutes = () =>
     call<{ routes: Route[] }>("getRoutes").then((r) => r.routes);
 

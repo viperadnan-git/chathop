@@ -17,7 +17,7 @@ import RouteLink from "../components/RouteLink.svelte";
 import RoutePath from "../components/RoutePath.svelte";
 import RulePane from "../components/RulePane.svelte";
 import type { Pane } from "../router";
-import { requestChat, TOO_OLD } from "../telegram";
+import { CHAT_KINDS, requestChat, TOO_OLD } from "../telegram";
 import {
     type Route,
     type RouteConfig,
@@ -52,6 +52,8 @@ let {
     onrefresh,
     onfixed,
     onreread,
+    onadd,
+    onswap,
     refreshing,
 }: {
     route: Route;
@@ -64,6 +66,8 @@ let {
     onrefresh: () => void;
     onfixed: (end?: "source" | "destination") => Promise<void>;
     onreread: () => Promise<void>;
+    onadd: () => void;
+    onswap: (end: "source" | "destination") => void;
     refreshing: boolean;
 } = $props();
 
@@ -116,11 +120,12 @@ $effect(() => {
 const stopped = $derived(isStopped(route.status));
 
 const FIXABLE = ["removed", "no_rights", "not_admin", "gone"];
-const CHAT_KINDS = [
-    { value: "channel", label: "Channel", icon: "channel" },
-    { value: "group", label: "Group", icon: "group" },
-];
 const fixable = $derived(FIXABLE.includes(route.status));
+// One end at fault can be swapped out; with both, there is nothing to keep.
+const brokenEnd = $derived.by(() => {
+    const ends = new Set((route.broken ?? []).map((b) => b.end));
+    return ends.size === 1 ? [...ends][0] : null;
+});
 const culprit = $derived((route.broken ?? []).map((b) => b.name).join(" and "));
 const repairs = $derived(
     (route.broken ?? [])
@@ -295,6 +300,7 @@ const addedText = $derived(
         sourceChatId={route.sourceChatId}
         sourceName={route.sourceName}
         routes={[route]}
+        ids
     />
     {#if changed}
         <Note>Changed {changed}</Note>
@@ -373,9 +379,7 @@ const addedText = $derived(
                             fix(
                                 kind as "channel" | "group",
                                 "chooser",
-                                (route.broken ?? []).length === 1
-                                    ? route.broken?.[0].end
-                                    : undefined,
+                                brokenEnd ?? undefined,
                             )}
                     />
                 </Card>
@@ -386,6 +390,22 @@ const addedText = $derived(
             {/if}
         {:else}
             <Note>Fix it in Telegram, then switch it back on.</Note>
+        {/if}
+        {#if brokenEnd}
+            <Card>
+                <Row
+                    label="Use a different chat"
+                    tone="accent"
+                    chevron
+                    onclick={() => onswap(brokenEnd)}
+                >
+                    {#snippet leading()}<Icon name="swap" size={22} />{/snippet}
+                </Row>
+            </Card>
+            <Note>
+                Keeps this forward's filters and settings, and replaces only the
+                {brokenEnd}.
+            </Note>
         {/if}
     {/if}
 
@@ -549,6 +569,15 @@ const addedText = $derived(
             onclick={reset}
         >
             {#snippet leading()}<Icon name="undo" size={22} />{/snippet}
+        </Row>
+        <Row label="Change source" onclick={() => onswap("source")}>
+            {#snippet leading()}<Icon name="swap" size={22} />{/snippet}
+        </Row>
+        <Row label="Change destination" onclick={() => onswap("destination")}>
+            {#snippet leading()}<Icon name="swap" size={22} />{/snippet}
+        </Row>
+        <Row label="Add another destination" onclick={onadd}>
+            {#snippet leading()}<Icon name="plus" size={22} />{/snippet}
         </Row>
         <Row label="Delete this destination" tone="danger" onclick={ondelete}>
             {#snippet leading()}<Icon name="trash" size={22} />{/snippet}

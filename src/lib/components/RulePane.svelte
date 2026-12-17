@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { Pane } from "../router";
 import type { RouteConfig } from "../types";
-import ActionBar from "../ui/ActionBar.svelte";
+import Button from "../ui/Button.svelte";
 import Card from "../ui/Card.svelte";
 import Heading from "../ui/Heading.svelte";
 import Hero from "../ui/Hero.svelte";
@@ -56,11 +56,7 @@ const META: Record<Pane, { title: string; icon: string; lede: string }> = {
 const meta = $derived(META[pane]);
 </script>
 
-{#snippet done()}
-    <ActionBar label="Done" onclick={onclose} />
-{/snippet}
-
-<Sheet title={meta.title} onback={onclose} footer={done}>
+<Sheet title={meta.title} onback={onclose}>
     <Hero title={meta.title}>
         {#snippet glyph()}<Icon name={meta.icon} size={46} stroke={1.6} />{/snippet}
         {#snippet lede()}{meta.lede}{/snippet}
@@ -91,4 +87,6 @@ const meta = $derived(META[pane]);
     {:else}
         <RuleList bind:rules={config.filters.blacklist} />
     {/if}
+
+    <Button label="Done" onclick={onclose} />
 </Sheet>

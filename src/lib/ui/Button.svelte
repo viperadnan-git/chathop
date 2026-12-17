@@ -59,6 +59,7 @@ let {
 .ui-button:active:not(:disabled) {
     transform: scale(0.98);
     opacity: 0.8;
+    transition-delay: var(--ui-press-delay);
 }
 @media (prefers-reduced-motion: reduce) {
     .ui-button {
@@ -74,7 +75,7 @@ let {
     }
 }
 .ui-button:disabled {
-    opacity: 0.45;
+    opacity: var(--ui-disabled);
     cursor: default;
 }
 </style>

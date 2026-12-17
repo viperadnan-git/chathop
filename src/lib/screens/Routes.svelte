@@ -19,7 +19,6 @@ let {
     error,
     onopen,
     onpick,
-    onmanual,
     onhelp,
     onbot,
     settings,
@@ -29,7 +28,6 @@ let {
     error: string;
     onopen: (route: Route) => void;
     onpick: () => void;
-    onmanual: () => void;
     onhelp: () => void;
     onbot: () => void;
     settings: Settings | null;
@@ -102,23 +100,15 @@ const plural = (n: number, one: string, many = `${one}s`) =>
         {/each}
     {/if}
 
-<Heading title="Add forwarding" />
     <Card>
         <Row
-            label="Pick from a list"
-            description="Choose chats from Telegram's picker"
+            label="Add forwarding"
+            description="Pick chats from Telegram, or enter them"
+            tone="accent"
             chevron
             onclick={onpick}
         >
-            {#snippet leading()}<Icon name="channel" size={22} />{/snippet}
-        </Row>
-        <Row
-            label="Enter chats yourself"
-            description="For a chat the list does not show"
-            chevron
-            onclick={onmanual}
-        >
-            {#snippet leading()}<Icon name="keyword" size={22} />{/snippet}
+            {#snippet leading()}<Icon name="plus" size={22} />{/snippet}
         </Row>
     </Card>
 

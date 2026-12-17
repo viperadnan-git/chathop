@@ -1,21 +1,21 @@
 <script lang="ts">
-import { tick } from "svelte";
 import * as api from "./lib/api";
 import { ApiError } from "./lib/api";
 import { run } from "./lib/haptics";
+import { photos } from "./lib/photos.svelte";
 import { until } from "./lib/poll";
 import {
     back,
-    currentDepth,
+    currentStack,
     isOverlay,
     type Loc,
+    layerKey,
     needsRoutes,
     onLocation,
-    parse,
     push,
     replace,
+    undo,
 } from "./lib/router";
-import AddRoute from "./lib/screens/AddRoute.svelte";
 import BotSettings from "./lib/screens/BotSettings.svelte";
 import Help from "./lib/screens/Help.svelte";
 import PickChats from "./lib/screens/PickChats.svelte";
@@ -42,21 +42,32 @@ let settings = $state<api.Settings | null>(cached?.settings ?? null);
 let error = $state("");
 let locked = $state(false);
 
-const initialLoc = parse();
-let loc = $state<Loc>(initialLoc);
-let depth = $state(0);
-let editorDirty = $state(false);
+// Every open screen, bottom first. Only the top one takes input; the rest
+// stay mounted, so going back finds them as they were left.
+let stack = $state<Loc[]>(currentStack());
+const top = $derived(stack[stack.length - 1]);
+const depth = $derived(stack.length - 1);
+// Unsaved edits, by route id: two editors can be open at once.
+let dirty = $state<Record<string, boolean>>({});
 
-// TS cannot narrow `loc` inside the closure, so pull the id out first.
-const editing = $derived.by(() => {
-    if (loc.name !== "route") return null;
-    const id = loc.id;
-    return routes.find((r) => r.id === id) ?? null;
+type Layer = { key: string; loc: Loc };
+
+const layers = $derived.by(() => {
+    const out: Layer[] = [];
+    // A sheet opened straight from a link still needs a page under it.
+    if (isOverlay(stack[0]))
+        out.push({ key: "/settings", loc: { name: "settings" } });
+    for (const loc of stack) {
+        const key = layerKey(loc);
+        const below = out[out.length - 1];
+        // A rule pane is drawn by its editor, not as an editor of its own.
+        if (loc.name === "route" && below?.key === key) below.loc = loc;
+        else out.push({ key, loc });
+    }
+    return out;
 });
-const pane = $derived(loc.name === "route" ? loc.pane : null);
-const manual = $derived(loc.name === "add");
-const picking = $derived(loc.name === "pick");
-const botSettings = $derived(loc.name === "bot");
+
+const findRoute = (id: string) => routes.find((r) => r.id === id) ?? null;
 
 let refreshing = $state(false);
 
@@ -85,7 +96,7 @@ onReturn(async () => {
 });
 
 async function report(message: string) {
-    if (isOverlay(loc)) await alert("That did not work", message);
+    if (isOverlay(top)) await alert("That did not work", message);
     else error = message;
 }
 
@@ -178,44 +189,41 @@ function ensureRoutes(next: Loc) {
     load();
 }
 
-async function show(next: Loc, scrollY: number) {
-    loc = next;
-    depth = currentDepth();
-    ensureRoutes(next);
-    if (isOverlay(next)) return;
-    await tick();
-    window.scrollTo(0, scrollY);
-}
-
 function go(next: Loc) {
     error = "";
     push(next);
-    show(next, 0);
+    stack = currentStack();
+    ensureRoutes(next);
 }
 
 function land(next: Loc) {
     error = "";
     replace(next);
-    show(next, 0);
+    stack = currentStack();
+    ensureRoutes(next);
 }
 
-onLocation(async (next, scrollY) => {
+const editorIds = (list: Loc[]) =>
+    new Set(list.flatMap((l) => (l.name === "route" ? [l.id] : [])));
+
+onLocation(async (next, prev) => {
+    const kept = editorIds(next);
+    const closing = [...editorIds(prev)].filter((id) => !kept.has(id));
     if (
-        loc.name === "route" &&
-        next.name !== "route" &&
-        editorDirty &&
+        closing.some((id) => dirty[id]) &&
         !(await ask(
             "Discard unsaved changes?",
             "Your changes here are not saved yet.",
             "Discard",
         ))
     ) {
-        push(loc);
-        depth = currentDepth();
+        undo(next.length - prev.length);
         return;
     }
+    for (const id of closing) delete dirty[id];
     error = "";
-    show(next, scrollY);
+    stack = next;
+    ensureRoutes(next[next.length - 1]);
 });
 
 onBackButton(back);
@@ -231,11 +239,12 @@ async function load() {
         const boot = await api.bootstrap();
         generation++;
         routes = boot.routes;
+        photos.keep(routes.flatMap((r) => [r.sourceChatId, r.destChatId]));
         settings = boot.settings;
         loaded = true;
-        if (loc.name === "route") {
-            const id = loc.id;
-            if (!routes.some((r) => r.id === id)) land({ name: "settings" });
+        if (top.name === "route" && !findRoute(top.id)) {
+            if (depth > 0) back();
+            else land({ name: "settings" });
         }
     } catch (e) {
         if (e instanceof ApiError && e.code === "PRIVATE") {
@@ -270,7 +279,7 @@ async function save(
     routes = routes.map((r) =>
         r.id === updated.id ? { ...r, ...updated } : r,
     );
-    editorDirty = false;
+    dirty[id] = false;
 }
 
 async function remove(id: string) {
@@ -283,86 +292,125 @@ async function remove(id: string) {
     await run(() => api.deleteRoute(id));
     generation++;
     routes = routes.filter((r) => r.id !== id);
-    editorDirty = false;
+    dirty[id] = false;
     back();
 }
 
 // Last, so nothing in the Telegram handshake can stop the app wiring up.
 init();
 
-replace(initialLoc);
-if (needsRoutes(initialLoc)) ensureRoutes(initialLoc);
+// Writes the stack into the entry, so a reload restores every screen on it.
+const opened = currentStack();
+replace(opened[opened.length - 1]);
+// An overlay always needs them, and so does the page drawn under it.
+if (opened.some(needsRoutes)) load();
 else loading = false;
 </script>
 
+{#snippet screen(loc: Loc, under: boolean)}
+    {#if loc.name === "settings"}
+        <Routes
+            {routes}
+            {loading}
+            {error}
+            onopen={(route) => go({ name: "route", id: route.id, pane: null })}
+            onpick={() => go({ name: "pick" })}
+            onhelp={() => go({ name: "help" })}
+            onbot={() => go({ name: "bot" })}
+            {settings}
+        />
+    {:else if loc.name === "help"}
+        <Help
+            onback={() => (depth > 0 ? back() : close())}
+            backLabel={depth > 0 ? "Back" : "Close"}
+        />
+    {:else if loc.name === "route"}
+        {@const route = findRoute(loc.id)}
+        {#if route}
+            <RouteEditor
+                {route}
+                pane={loc.pane}
+                onpane={(next) =>
+                    next ? go({ name: "route", id: route.id, pane: next }) : back()}
+                onsave={(patch) => save(route.id, patch)}
+                onclose={back}
+                ondelete={() => remove(route.id)}
+                ondirty={(d) => (dirty[route.id] = d)}
+                onrefresh={() => confirmRefresh(route.id)}
+                onfixed={(end) => recheck(route.id, end)}
+                onreread={load}
+                onadd={() => go({ name: "pick", from: route.sourceChatId })}
+                onswap={(end) => go({ name: "swap", id: route.id, end })}
+                refreshing={refreshing && !under}
+            />
+        {/if}
+    {:else if loc.name === "bot"}
+        {#if settings}
+            <BotSettings {settings} onclose={back} onprivate={setPrivate} />
+        {/if}
+    {:else if loc.name === "pick"}
+        {@const from = loc.from}
+        {@const name = routes.find((r) => r.sourceChatId === from)?.sourceName}
+        <PickChats
+            mode={from
+                ? { kind: "add", source: { chatId: from, name } }
+                : { kind: "new" }}
+            onclose={back}
+            oncreated={(route, all) => {
+                routes = all;
+                // Replaces the picker rather than popping it and pushing: the
+                // popstate lands after the push and would undo it. Its own
+                // settings are where anyone goes next anyway.
+                land({ name: "route", id: route.id, pane: null });
+            }}
+        />
+    {:else if loc.name === "swap"}
+        {@const route = findRoute(loc.id)}
+        {#if route}
+            <PickChats
+                mode={{
+                    kind: "swap",
+                    routeId: route.id,
+                    end: loc.end,
+                    source: { chatId: route.sourceChatId, name: route.sourceName },
+                    dest: { chatId: route.destChatId, name: route.destName },
+                }}
+                onclose={back}
+                oncreated={(_route, all) => {
+                    routes = all;
+                    // Its editor is underneath, already showing the change.
+                    back();
+                }}
+            />
+        {/if}
+    {/if}
+{/snippet}
+
 {#if locked}
     <Private />
-{:else if loc.name === "help"}
-    <Help
-        onback={() => (depth > 0 ? back() : close())}
-        backLabel={depth > 0 ? "Back" : "Close"}
-    />
 {:else}
-    <Routes
-        {routes}
-        {loading}
-        {error}
-        onopen={(route) => go({ name: "route", id: route.id, pane: null })}
-        onpick={() => go({ name: "pick" })}
-        onmanual={() => go({ name: "add" })}
-        onhelp={() => go({ name: "help" })}
-        onbot={() => go({ name: "bot" })}
-        {settings}
-    />
-{/if}
-
-{#if !locked && editing}
-    {#key editing.id}
-        <RouteEditor
-            route={editing}
-            {pane}
-            onpane={(next) =>
-                next
-                    ? go({ name: "route", id: editing.id, pane: next })
-                    : back()}
-            onsave={(patch) => save(editing.id, patch)}
-            onclose={back}
-            ondelete={() => remove(editing.id)}
-            ondirty={(d) => (editorDirty = d)}
-            onrefresh={() => confirmRefresh(editing.id)}
-            onfixed={(end) => recheck(editing.id, end)}
-            onreread={load}
-            {refreshing}
-        />
-    {/key}
-
-{/if}
-
-{#if !locked && botSettings && settings}
-    <BotSettings {settings} onclose={back} onprivate={setPrivate} />
-{/if}
-
-{#if !locked && picking}
-    <PickChats
-        onclose={back}
-        oncreated={(route, all) => {
-            routes = all;
-            // Replaces the picker rather than popping it and pushing: the
-            // popstate lands after the push and would undo it. Its own
-            // settings are where anyone goes next anyway.
-            land({ name: "route", id: route.id, pane: null });
-        }}
-    />
-{/if}
-
-{#if !locked && manual}
-    <AddRoute
-        onclose={back}
-        oncreated={(_route, all) => {
-            routes = all;
-            back();
-        }}
-    />
+    {#each layers as layer, i (`${i}:${layer.key}`)}
+        {@const under = i < layers.length - 1}
+        <!-- A page opened over another screen needs a sheet's layer; a sheet
+             brings its own. -->
+        <div
+            class="layer"
+            class:ui-layer={i > 0 && !isOverlay(layer.loc)}
+            inert={under}
+        >
+            {@render screen(layer.loc, under)}
+        </div>
+    {/each}
 {/if}
 
 <Dialog />
+
+<style>
+.layer {
+    display: contents;
+}
+/* Its own box once it is a layer: contents alone cannot be one. */
+.layer.ui-layer {
+    display: block;
+}
+</style>

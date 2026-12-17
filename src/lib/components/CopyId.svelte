@@ -29,7 +29,7 @@ async function copy(event: MouseEvent) {
         aria-label={copied ? "Copied" : `Copy chat id ${id}`}
         onclick={copy}
     >
-        <Icon name={copied ? "tick" : "copy"} size={12} stroke={2.2} />
+        <Icon name={copied ? "tick" : "copy"} size={11} stroke={2} />
     </button>
 </span>
 
@@ -37,14 +37,18 @@ async function copy(event: MouseEvent) {
 .cid {
     display: inline-flex;
     align-items: center;
-    gap: 2px;
     margin-top: 3px;
 }
 
+/* An 11px glyph draws about the height of the digits. The padding is the
+   tap area; the margins take it back, so the line stays the text's height
+   and the glyph sits 5px after the last digit. */
 .copy {
     display: flex;
-    padding: 4px 6px;
+    padding: 6px;
+    margin: -6px -6px -6px -1px;
     border: 0;
+    border-radius: 6px;
     background: none;
     color: var(--ui-muted);
     cursor: pointer;
@@ -54,6 +58,11 @@ async function copy(event: MouseEvent) {
 
 .copy.done {
     color: var(--ui-accent);
+}
+.copy:active {
+    color: var(--ui-text);
+    transition-duration: 0s;
+    transition-delay: var(--ui-press-delay);
 }
 
 @media (hover: hover) and (pointer: fine) {

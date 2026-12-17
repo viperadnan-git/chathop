@@ -66,10 +66,17 @@ let {
     transition: opacity var(--ui-quick) var(--ui-ease);
 }
 .ui-header-action:active:not(:disabled) {
-    opacity: 0.6;
+    opacity: var(--ui-press-fade);
+    transition-duration: 0s;
+    transition-delay: var(--ui-press-delay);
+}
+@media (hover: hover) and (pointer: fine) {
+    .ui-header-action:hover:not(:disabled) {
+        opacity: var(--ui-hover-fade);
+    }
 }
 .ui-header-action:disabled {
-    opacity: 0.4;
+    opacity: var(--ui-disabled);
     cursor: default;
 }
 </style>

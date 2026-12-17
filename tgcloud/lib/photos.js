@@ -28,6 +28,18 @@ export async function capturePhoto(chat, stored) {
     }
 }
 
+// A service message's chat carries no photo, so ask for the full one.
+export async function recapture(chatId) {
+    try {
+        const chat = await api.getChat({ chat_id: chatId });
+        await capturePhoto(chat, await store.saveChat(chat));
+    } catch (error) {
+        console.warn(
+            `No chat ${chatId}: ${error?.description ?? error?.message}`,
+        );
+    }
+}
+
 // A cold launch can name every chat of the account at once, and one avatar is
 // up to 128 KB before base64. The rest come back on the next call.
 const MAX_REPLY_BYTES = 1_500_000;

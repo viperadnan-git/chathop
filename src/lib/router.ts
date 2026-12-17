@@ -1,10 +1,16 @@
+// Every screen is a Loc with an address: parse() and path() must round-trip
+// it, so a reload or a deep link restores the whole stack. Add a screen here,
+// and to the round trip in tests/router.test.js.
+
 export type Pane = "allow" | "block" | "replace" | "text" | "test";
 
 export type Loc =
-    | { name: "settings" | "help" | "add" | "pick" | "bot" }
+    | { name: "settings" | "help" | "bot" }
+    | { name: "pick"; from?: number }
+    | { name: "swap"; id: string; end: "source" | "destination" }
     | { name: "route"; id: string; pane: Pane | null };
 
-const TOP = ["settings", "help", "add", "pick", "bot"] as const;
+const TOP = ["settings", "help", "pick", "bot"] as const;
 
 const PANES: readonly string[] = ["allow", "block", "replace", "text", "test"];
 
@@ -22,57 +28,76 @@ export function parse(path: string = location.pathname): Loc {
             pane: PANES.includes(parts[2]) ? (parts[2] as Pane) : null,
         };
     }
+    if (
+        parts[0] === "swap" &&
+        parts[1] &&
+        (parts[2] === "source" || parts[2] === "destination")
+    ) {
+        return { name: "swap", id: parts[1], end: parts[2] };
+    }
+    if (parts[0] === "pick" && /^-?\d+$/.test(parts[1] ?? "")) {
+        return { name: "pick", from: Number(parts[1]) };
+    }
     if ((TOP as readonly string[]).includes(parts[0])) {
         return { name: parts[0] as (typeof TOP)[number] };
     }
     return { name: "settings" };
 }
 
-export function href(loc: Loc): string {
-    const path =
-        loc.name === "route"
-            ? `/route/${loc.id}${loc.pane ? `/${loc.pane}` : ""}`
-            : `/${loc.name}`;
-    return `${path}${location.search}${location.hash}`;
+function path(loc: Loc): string {
+    if (loc.name === "route")
+        return `/route/${loc.id}${loc.pane ? `/${loc.pane}` : ""}`;
+    if (loc.name === "swap") return `/swap/${loc.id}/${loc.end}`;
+    if (loc.name === "pick" && loc.from) return `/pick/${loc.from}`;
+    return `/${loc.name}`;
 }
+
+export const href = (loc: Loc) =>
+    `${path(loc)}${location.search}${location.hash}`;
+
+/** Which screen a location is drawn by: a rule pane is its editor's. */
+export const layerKey = (loc: Loc) =>
+    loc.name === "route" ? `/route/${loc.id}` : path(loc);
 
 export const needsRoutes = (loc: Loc) => loc.name !== "help";
 
+/** Drawn as a sheet over whatever is under it, rather than as a page. */
 export const isOverlay = (loc: Loc) =>
     loc.name !== "settings" && loc.name !== "help";
 
-// The browser cannot restore scroll for content it did not navigate to, so the
-// router owns it: each entry remembers where its screen was left.
+// Every screen under the top stays mounted, so the browser has nothing to
+// restore and must not try.
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
-type Entry = { depth: number; scrollY: number };
+/**
+ * Each history entry carries the whole stack up to itself, so a popstate — or
+ * a reload — knows every screen that is open, not just the top one.
+ */
+type Entry = { stack: Loc[] };
 
-// How many screens deep we are, so a back control only appears when there is
-// somewhere to go. Kept in history state so it survives a popstate — and a
-// reload, which would otherwise strand a sheet with no way back.
-let depth: number = history.state?.depth ?? 0;
+let stack: Loc[] = (history.state as Partial<Entry> | null)?.stack ?? [parse()];
 
-export const currentDepth = () => depth;
+export const currentStack = () => stack;
 
 export function replace(loc: Loc) {
-    history.replaceState({ depth, scrollY: 0 } satisfies Entry, "", href(loc));
+    stack = [...stack.slice(0, -1), loc];
+    history.replaceState({ stack } satisfies Entry, "", href(loc));
 }
 
 export function push(loc: Loc) {
-    history.replaceState(
-        { depth, scrollY: window.scrollY } satisfies Entry,
-        "",
-    );
-    depth += 1;
-    history.pushState({ depth, scrollY: 0 } satisfies Entry, "", href(loc));
+    stack = [...stack, loc];
+    history.pushState({ stack } satisfies Entry, "", href(loc));
 }
 
 export const back = () => history.back();
 
-export function onLocation(cb: (loc: Loc, scrollY: number) => void) {
+/** Undoes a popstate the app refused: `steps` back is negative. */
+export const undo = (steps: number) => history.go(-steps);
+
+export function onLocation(cb: (next: Loc[], prev: Loc[]) => void) {
     addEventListener("popstate", (event) => {
-        const entry = event.state as Partial<Entry> | null;
-        depth = entry?.depth ?? 0;
-        cb(parse(), entry?.scrollY ?? 0);
+        const prev = stack;
+        stack = (event.state as Partial<Entry> | null)?.stack ?? [parse()];
+        cb(stack, prev);
     });
 }

@@ -12,7 +12,9 @@ let { onback, backLabel = "Back" }: { onback: () => void; backLabel?: string } =
     $props();
 
 const chatFormats: [string, string][] = [
-    ["-1001234567890", "Chat id"],
+    ["-1001234567890", "Chat id of a channel or supergroup"],
+    ["-123456789", "Chat id of a small group not yet upgraded"],
+    ["123456789", "Your own user id: your private chat with me"],
     ["@mychannel", "Username"],
     ["t.me/mychannel", "Link to a public chat"],
     ["t.me/mychannel/42", "Link to a message — the chat is taken from it"],

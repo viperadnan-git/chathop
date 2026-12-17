@@ -6,7 +6,7 @@ let {
     onpick,
     disabled = false,
 }: {
-    options: { value: string; label: string; icon: string }[];
+    options: readonly { value: string; label: string; icon: string }[];
     onpick: (value: string) => void;
     disabled?: boolean;
 } = $props();
@@ -44,12 +44,15 @@ let {
     font: inherit;
     font-size: var(--ui-body);
     cursor: pointer;
+    transition: background-color var(--ui-swift) var(--ui-ease);
 }
 .choice:not(:first-child) {
     box-shadow: inset 1px 0 0 var(--ui-separator);
 }
 .choice:active:not(:disabled) {
     background: var(--ui-press);
+    transition-duration: 0s;
+    transition-delay: var(--ui-press-delay);
 }
 @media (hover: hover) and (pointer: fine) {
     .choice:hover:not(:disabled) {
@@ -57,7 +60,7 @@ let {
     }
 }
 .choice:disabled {
-    opacity: 0.45;
+    opacity: var(--ui-disabled);
     cursor: default;
 }
 </style>

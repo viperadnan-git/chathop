@@ -1,44 +1,25 @@
-import { EndpointError } from "sdk";
-import { caller, forApp, routeList } from "../lib/endpoint.js";
+import {
+    caller,
+    chatIdOf,
+    forApp,
+    refusal,
+    routeList,
+} from "../lib/endpoint.js";
 import { createForward } from "../lib/forwards.js";
-
-const REFUSAL = {
-    SAME_CHAT: "A chat cannot forward to itself.",
-};
 
 export default async function (input, ctx) {
     const user = await caller(ctx);
 
-    const sourceChatId = Number(input.sourceChatId);
-    const destChatId = Number(input.destChatId);
-    if (
-        !Number.isSafeInteger(sourceChatId) ||
-        !Number.isSafeInteger(destChatId)
-    ) {
-        throw new EndpointError("Find both chats first.", {
-            code: "BAD_INPUT",
-        });
-    }
+    const sourceChatId = chatIdOf(input.sourceChatId, "Find both chats first.");
+    const destChatId = chatIdOf(input.destChatId, "Find both chats first.");
 
     const made = await createForward(
         user.id,
         { id: sourceChatId },
         { id: destChatId },
     );
-    if (!made.ok) {
-        const end = made.end === "source" ? "out of that chat" : "there";
-        throw new EndpointError(
-            made.why
-                ? `Cannot forward ${end}: ${made.why}.`
-                : REFUSAL[made.code],
-            { code: made.code },
-        );
-    }
-    if (!made.created) {
-        throw new EndpointError("You already forward between those two.", {
-            code: "DUPLICATE",
-        });
-    }
+    if (!made.ok) throw refusal(made);
+    if (!made.created) throw refusal({ code: "DUPLICATE" });
 
     return { route: forApp(made.route), routes: await routeList(user.id) };
 }

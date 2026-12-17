@@ -21,7 +21,7 @@ let {
     {:else}
         <span class="measure">
             <span class="value">Nothing forwarded yet</span>
-            <span class="label">only new messages are copied, not old ones</span>
+            <span class="label">Only new messages are copied, not old ones</span>
         </span>
     {/if}
 </div>

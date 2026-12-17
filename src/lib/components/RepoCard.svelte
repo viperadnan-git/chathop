@@ -36,9 +36,12 @@ const [owner, name] = path.split("/");
     font: inherit;
     text-align: left;
     cursor: pointer;
+    transition: background-color var(--ui-swift) var(--ui-ease);
 }
 .repo:active {
     background: var(--ui-press);
+    transition-duration: 0s;
+    transition-delay: var(--ui-press-delay);
 }
 @media (hover: hover) and (pointer: fine) {
     .repo:hover {

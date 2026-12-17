@@ -39,25 +39,36 @@
      * Motion, read off Telegram's own web client, where
      * `cubic-bezier(.4, 0, .2, 1)` at `.2s` is what nearly everything uses.
      * Timed by role, not by component.
+     *
+     * Motion animates transform and opacity only, stops under
+     * prefers-reduced-motion, and nothing loops under an inert screen.
      */
     --ui-ease: cubic-bezier(0.4, 0, 0.2, 1);
     --ui-ease-out: cubic-bezier(0.33, 1, 0.68, 1);
     --ui-ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
     --ui-quick: 0.12s;
     --ui-swift: 0.2s;
+    /* A touch that turns into a scroll lets go before this: no flash. Set it
+       as the :active transition-delay of anything with a press state. */
+    --ui-press-delay: 70ms;
     --ui-slow: 0.3s;
 
     /* Rhythm. Row pitch and button height are measured; the rest follows. */
     --ui-gutter: 15px;
     --ui-row: 46px;
-    /* Measured: a button inside a card is 44, the bottom bar's is 50. */
+    /* Measured: a button inside a card is 44. */
     --ui-button: 44px;
-    --ui-button-bar: 50px;
     --ui-field: 48px;
     --ui-leading: 34px; /* avatar or icon at the start of a row */
     /* A chat's own avatar, sized to the two lines beside it: a 15px name and
        a 13px detail come to about 40px, so the two squares match. */
     --ui-avatar: 40px;
+    /* The line joining a source to its destinations, and the skeleton that
+       stands in for it: its stroke, inset, arm and the last turn's radius. */
+    --ui-rail-w: 1.5px;
+    --ui-rail-pad: 11px;
+    --ui-rail-arm: 13px;
+    --ui-rail-r: 8px;
     --ui-media: 56px; /* hero photo */
     --ui-avatar-lg: 64px; /* a chat shown on its own, not in a list */
     --ui-gap: 10px;
@@ -109,7 +120,12 @@
        it has to lift off the card rather than sink into it. */
     --ui-rail: color-mix(in srgb, var(--ui-text) 13%, transparent);
     /* Press and hover are their own thing, so changing the separator cannot
-       quietly change what a tap looks like. */
+       quietly change what a tap looks like. Hover only ever applies inside
+       @media (hover: hover) and (pointer: fine): on touch it sticks. */
     --ui-press: color-mix(in srgb, var(--ui-text) 9%, transparent);
     --ui-hover: color-mix(in srgb, var(--ui-text) 5%, transparent);
+    --ui-disabled: 0.4;
+    /* The same for something with no background to tint: text, a glyph. */
+    --ui-press-fade: 0.6;
+    --ui-hover-fade: 0.8;
 }

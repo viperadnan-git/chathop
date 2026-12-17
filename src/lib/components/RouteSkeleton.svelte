@@ -2,9 +2,10 @@
 import Card from "../ui/Card.svelte";
 import Shimmer from "../ui/Shimmer.svelte";
 
-// The shape a RouteLink will be: a source with its avatar, and a destination
-// indented under the rail. Same paddings and sizes, so nothing moves when the
-// real list replaces this.
+// The shape a RouteLink will be: a source and its destinations, each an
+// avatar with a name and a caption, the destinations indented under the
+// rail. Same paddings and sizes, so nothing moves when the real list
+// replaces this.
 let { destinations = 1 }: { destinations?: number } = $props();
 </script>
 
@@ -12,8 +13,8 @@ let { destinations = 1 }: { destinations?: number } = $props();
     <div class="line">
         <Shimmer width="var(--ui-avatar)" height="var(--ui-avatar)" radius="50%" />
         <span class="text">
-            <Shimmer width="58%" height="15px" />
-            <Shimmer width="34%" height="13px" />
+            <Shimmer width="52%" height="15px" />
+            <Shimmer width="30%" height="12px" />
         </span>
     </div>
     {#each { length: destinations } as _}
@@ -21,21 +22,25 @@ let { destinations = 1 }: { destinations?: number } = $props();
             <Shimmer width="var(--ui-avatar)" height="var(--ui-avatar)" radius="50%" />
             <span class="text">
                 <Shimmer width="46%" height="15px" />
-                <Shimmer width="28%" height="13px" />
+                <Shimmer width="30%" height="12px" />
             </span>
         </div>
     {/each}
 </Card>
 
 <style>
+/* RouteLink's geometry: the rail's inset, and a destination starting an arm
+   past the middle of the source's avatar. */
 .line {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: var(--ui-gap);
-    padding: 9px var(--ui-gutter);
+    padding: 9px var(--ui-gutter) 9px var(--ui-rail-pad);
 }
 .indent {
-    padding-left: calc(var(--ui-gutter) + 22px);
+    padding-left: calc(
+        var(--ui-rail-pad) + var(--ui-avatar) / 2 + var(--ui-rail-arm)
+    );
 }
 .text {
     flex: 1;
@@ -43,6 +48,5 @@ let { destinations = 1 }: { destinations?: number } = $props();
     display: flex;
     flex-direction: column;
     gap: 5px;
-    padding-top: 2px;
 }
 </style>

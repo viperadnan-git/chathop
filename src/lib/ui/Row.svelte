@@ -92,6 +92,8 @@ const tappable = $derived(!!onclick && !disabled);
 }
 .tappable:active {
     background: var(--ui-press);
+    transition-duration: 0s;
+    transition-delay: var(--ui-press-delay);
 }
 @media (hover: hover) and (pointer: fine) {
     .tappable:hover {
@@ -99,7 +101,7 @@ const tappable = $derived(!!onclick && !disabled);
     }
 }
 .ui-row:disabled {
-    opacity: 0.45;
+    opacity: var(--ui-disabled);
 }
 .iconed {
     padding-left: 11px;

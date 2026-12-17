@@ -46,10 +46,11 @@ a {
     font-size: var(--ui-note);
     font-weight: var(--ui-weight-button);
     text-decoration: none;
+    transition: opacity var(--ui-quick) var(--ui-ease);
 }
 p {
     margin-block: 0;
-    font-size: 12px;
+    font-size: var(--ui-caption);
     color: var(--ui-muted);
 }
 button {
@@ -59,5 +60,18 @@ button {
     color: var(--ui-accent);
     font: inherit;
     cursor: pointer;
+    transition: opacity var(--ui-quick) var(--ui-ease);
+}
+a:active,
+button:active {
+    opacity: var(--ui-press-fade);
+    transition-duration: 0s;
+    transition-delay: var(--ui-press-delay);
+}
+@media (hover: hover) and (pointer: fine) {
+    a:hover,
+    button:hover {
+        opacity: var(--ui-hover-fade);
+    }
 }
 </style>

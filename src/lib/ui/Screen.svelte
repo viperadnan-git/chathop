@@ -9,7 +9,6 @@ let {
     backLabel = "Back",
     action,
     underHeader = false,
-    footer,
     credit = false,
     children,
 }: {
@@ -18,7 +17,6 @@ let {
     backLabel?: string;
     action?: Snippet;
     underHeader?: boolean;
-    footer?: Snippet;
     credit?: boolean;
     children: Snippet;
 } = $props();
@@ -26,8 +24,7 @@ let {
 
 <div
     class="ui-screen"
-    class:has-footer={!!footer}
-    class:has-credit={credit && !footer}
+    class:has-credit={credit}
 >
     {#if onback}
         <Header {onback} {backLabel} {title} {action} />
@@ -37,11 +34,8 @@ let {
         {@render children()}
     </div>
 
-    {#if credit && !footer}<Credit />{/if}
+    {#if credit}<Credit />{/if}
 
-    {#if footer}
-        <div class="footer">{@render footer()}</div>
-    {/if}
 </div>
 
 <style>
@@ -92,28 +86,9 @@ let {
 .body > :global(.ui-heading) {
     margin-bottom: 0;
 }
-/* The footer floats over the scroll and owns the bottom safe area, so the
-   body reserves its full height instead of its own bottom inset. */
-.has-footer .body {
-    padding-bottom: calc(var(--ui-safe-bottom) + var(--ui-button-bar) + 28px);
-}
 /* Whatever is last owns the bottom inset: with a credit under it, the body
    stops at the gap the credit's own top padding gives it. */
 .has-credit .body {
     padding-bottom: 0;
-}
-.footer :global(.ui-button) {
-    flex: 1;
-    min-height: var(--ui-button-bar);
-}
-.footer {
-    position: sticky;
-    bottom: 0;
-    z-index: var(--ui-z-bar);
-    padding: 8px var(--ui-gutter) calc(var(--ui-safe-bottom) + 8px);
-    box-shadow: inset 0 1px 0 var(--ui-separator);
-    background: var(--tg-theme-bottom-bar-bg-color, var(--ui-page));
-    display: flex;
-    gap: var(--ui-gap);
 }
 </style>

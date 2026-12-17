@@ -217,8 +217,15 @@ export const failPick = (userId, error) => touch(userId, { error });
 
 export const clearPick = (userId) => kv.delete(pickKey(userId));
 
-export const readPick = async (userId) =>
-    (await kv.get(pickKey(userId))) ?? undefined;
+export async function readPick(userId) {
+    const pick = await kv.get(pickKey(userId));
+    if (!pick) return undefined;
+    const [sourceChatId, destChatId] = await Promise.all([
+        movedTo(pick.sourceChatId),
+        movedTo(pick.destChatId),
+    ]);
+    return { ...pick, sourceChatId, destChatId };
+}
 
 // --- album parts waiting to go out as one group ----------------------------
 // A part is stored under its own key (one message stays well under kv's 64 KB;
@@ -361,8 +368,9 @@ export async function getUserRoute(userId, id) {
         .get();
 }
 
-export async function createRoute(userId, sourceChatId, destChatId) {
-    const existing = await db
+/** The user's route between those two chats, if there is one. */
+export const findRoute = (userId, sourceChatId, destChatId) =>
+    db
         .select()
         .from(routes)
         .where(
@@ -373,6 +381,9 @@ export async function createRoute(userId, sourceChatId, destChatId) {
             ),
         )
         .get();
+
+export async function createRoute(userId, sourceChatId, destChatId) {
+    const existing = await findRoute(userId, sourceChatId, destChatId);
     if (existing) return { created: false, route: existing };
 
     const [route] = await db
@@ -497,13 +508,23 @@ export async function countForwarded(routeId, sent) {
  * update, leaving half the migration applied on every retry.
  */
 export async function migrateChat(fromId, toId) {
+    // Recorded first: a pick or a stale app still holding the old id maps it
+    // through movedTo, even if a statement below fails.
+    await kv.set(movedKey(fromId), toId);
     for (const stmt of [
         "UPDATE OR REPLACE routes SET source_chat_id = :to WHERE source_chat_id = :from",
         "UPDATE OR REPLACE routes SET dest_chat_id = :to WHERE dest_chat_id = :from",
-        "UPDATE OR REPLACE chats SET chat_id = :to WHERE chat_id = :from",
-        // shortcut: a pick in kv keeps the old id until it expires (30 min).
-        // Rewrite `pick:` keys here if a pick during a migration matters.
+        // A migration only ever makes a supergroup.
+        "UPDATE OR REPLACE chats SET chat_id = :to, type = 'supergroup' WHERE chat_id = :from",
     ]) {
         await db.run(stmt, { ":to": toId, ":from": fromId });
     }
+}
+
+const movedKey = (chatId) => `moved:${chatId}`;
+
+/** The id a chat has now; only a group upgraded to a supergroup changes. */
+export async function movedTo(chatId) {
+    if (!chatId) return chatId;
+    return (await kv.get(movedKey(chatId))) ?? chatId;
 }

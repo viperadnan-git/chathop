@@ -77,6 +77,8 @@ button {
 }
 button:active:not(.on) {
     color: var(--ui-text);
+    transition-duration: 0s;
+    transition-delay: var(--ui-press-delay);
 }
 button {
     position: relative;

@@ -47,6 +47,18 @@ async function flush() {
 }
 
 export const photos = {
+    /** Forgets every cached picture but these chats' (one migrated away, a
+     * route deleted elsewhere): nothing else would ever evict it. */
+    keep(chatIds: number[]) {
+        const live = new Set(chatIds);
+        let gone = false;
+        for (const id of Object.keys(byChat).map(Number)) {
+            if (live.has(id)) continue;
+            delete byChat[id];
+            gone = true;
+        }
+        if (gone) store.write(byChat);
+    },
     get(chatId: number): string | undefined {
         return byChat[chatId]?.uri;
     },

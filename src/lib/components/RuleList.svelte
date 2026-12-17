@@ -220,6 +220,15 @@ function toggleKind(rule: Extract<Rule, { type: "media" }>, kind: MediaKind) {
     font: inherit;
     font-size: var(--ui-note);
     cursor: pointer;
+    transition:
+        background-color var(--ui-quick) var(--ui-ease),
+        color var(--ui-quick) var(--ui-ease),
+        opacity var(--ui-quick) var(--ui-ease);
+}
+.kind:active {
+    opacity: var(--ui-press-fade);
+    transition-duration: 0s;
+    transition-delay: var(--ui-press-delay);
 }
 .kind.off {
     background: var(--ui-inset);
