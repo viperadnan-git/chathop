@@ -1,6 +1,7 @@
 import { api } from "sdk";
 import { botPresence, canBotPost } from "./access.js";
 import { canRead, classify } from "./health.js";
+import { notifyStopped } from "./notify.js";
 import { capturePhoto } from "./photos.js";
 import { pooled } from "./pool.js";
 import * as store from "./store.js";
@@ -104,8 +105,10 @@ export async function refreshFor(userId, routeId, again = true) {
         byChat.set(id, [status, !had || had[1] === scope ? scope : "any"]);
     }
     let stopped = 0;
-    for (const [id, [status, scope]] of byChat) {
-        stopped += await store.stopRoutesForChat(id, status, scope);
+    for (const [chatId, [status, scope]] of byChat) {
+        const routes = await store.stopRoutesForChat(chatId, status, scope);
+        stopped += routes.length;
+        await notifyStopped({ chatId, status, routes });
     }
 
     const revived = await store.reviveRoutes(

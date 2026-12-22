@@ -13,10 +13,5 @@ export default async function (update) {
                 : { ok: true }
             : postVerdict(chat.type, member);
 
-    // Left or kicked breaks both ends, whatever the rights say.
-    const absent = member.status === "left" || member.status === "kicked";
-    await reconcileChat(
-        chat,
-        absent ? { ok: false, status: "removed" } : verdict,
-    );
+    await reconcileChat(chat, verdict);
 }

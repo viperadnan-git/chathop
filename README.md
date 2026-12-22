@@ -36,7 +36,8 @@ its own settings:
   original, or split albums into single messages. Albums otherwise arrive as
   one album.
 - **Health.** A destination the bot can no longer post to stops on its own
-  and says why, which end broke, and how to fix it.
+  and says why, which end broke, and how to fix it. The bot messages you when
+  that happens, if you let it.
 
 ## The Mini App
 

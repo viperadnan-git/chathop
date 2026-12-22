@@ -62,6 +62,12 @@ export const setAdmin = (userId) => setSetting("admin", String(userId));
 
 export const isPrivate = async () => (await access()).private;
 
+/** Private mode is on, and this is not the admin. */
+export async function isShutOut(userId) {
+    const { private: locked, admin } = await access();
+    return locked && userId !== admin;
+}
+
 export const setPrivate = (on) => setSetting("private", on ? "1" : "0");
 
 // --- chats -----------------------------------------------------------------
@@ -154,14 +160,19 @@ const ENDS = { ...NAMES, type: chats.type, facts: chats.facts };
 const chatName = (chat, chatId) =>
     chat?.title || (chat?.username ? `@${chat.username}` : String(chatId));
 
-export async function chatLabel(chatId) {
-    const chat = await db
-        .select(NAMES)
+async function chatLookup(chatIds, columns) {
+    const rows = await db
+        .select(columns)
         .from(chats)
-        .where(eq(chats.chatId, chatId))
-        .get();
-    return chatName(chat, chatId);
+        .where(inArray(chats.chatId, [...new Set(chatIds)]))
+        .all();
+    const byId = new Map(rows.map((c) => [c.chatId, c]));
+    return { byId, name: (id) => chatName(byId.get(id), id) };
 }
+
+/** What to call each of those chats, as a lookup. */
+export const chatNames = async (chatIds) =>
+    (await chatLookup(chatIds, NAMES)).name;
 
 // --- kv ------------------------------------------------------------------
 
@@ -315,16 +326,10 @@ export async function listRoutesWithNames(userId) {
     const rows = await listRoutes(userId);
     if (rows.length === 0) return [];
 
-    const ids = [
-        ...new Set(rows.flatMap((r) => [r.sourceChatId, r.destChatId])),
-    ];
-    const known = await db
-        .select(ENDS)
-        .from(chats)
-        .where(inArray(chats.chatId, ids))
-        .all();
-    const byId = new Map(known.map((c) => [c.chatId, c]));
-    const name = (id) => chatName(byId.get(id), id);
+    const { byId, name } = await chatLookup(
+        rows.flatMap((r) => [r.sourceChatId, r.destChatId]),
+        ENDS,
+    );
 
     return rows.map((r) => ({
         ...r,
@@ -347,16 +352,14 @@ export async function listRoutesWithNames(userId) {
 
 /** The two chats a route runs between, as the facts recorded for them. */
 export async function endsOf(route) {
-    const rows = await db
-        .select(ENDS)
-        .from(chats)
-        .where(inArray(chats.chatId, [route.sourceChatId, route.destChatId]))
-        .all();
-    const byId = new Map(rows.map((c) => [c.chatId, c]));
+    const { byId, name } = await chatLookup(
+        [route.sourceChatId, route.destChatId],
+        ENDS,
+    );
     return {
         source: byId.get(route.sourceChatId),
         dest: byId.get(route.destChatId),
-        name: (id) => chatName(byId.get(id), id),
+        name,
     };
 }
 
@@ -409,17 +412,18 @@ export async function updateRoute(id, patch) {
     return row;
 }
 
-export const stopRoute = (id, status) => updateRoute(id, { status });
-
-/** Everyone's routes for that chat. Losing the right to send breaks a
- * destination but not a source; losing membership breaks both. */
+/** Everyone's active routes for that chat. Losing the right to send breaks a
+ * destination but not a source; losing membership breaks both. Returns what it
+ * stopped, so of several failures at once only one reports it. */
 export async function stopRoutesForChat(chatId, status, scope = "any") {
-    const result = await db.run(
+    const { rows } = await db.run(
         `UPDATE routes SET status = :status, updated_at = unixepoch()
-     WHERE status = 'active' AND ${SCOPES[scope]}`,
+     WHERE status = 'active' AND ${SCOPES[scope]}
+     RETURNING id, user_id AS userId, source_chat_id AS sourceChatId,
+               dest_chat_id AS destChatId`,
         { ":chat": chatId, ":status": status },
     );
-    return result?.rowsAffected ?? 0;
+    return rows;
 }
 
 // What being back in a chat contradicts. A route paused by hand stays paused;

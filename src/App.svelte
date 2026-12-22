@@ -24,6 +24,7 @@ import RouteEditor from "./lib/screens/RouteEditor.svelte";
 import Routes from "./lib/screens/Routes.svelte";
 import { cached, forget, remember } from "./lib/snapshot.svelte";
 import {
+    askToMessage,
     backButton,
     close,
     init,
@@ -54,9 +55,6 @@ type Layer = { key: string; loc: Loc };
 
 const layers = $derived.by(() => {
     const out: Layer[] = [];
-    // A sheet opened straight from a link still needs a page under it.
-    if (isOverlay(stack[0]))
-        out.push({ key: "/settings", loc: { name: "settings" } });
     for (const loc of stack) {
         const key = layerKey(loc);
         const below = out[out.length - 1];
@@ -242,10 +240,7 @@ async function load() {
         photos.keep(routes.flatMap((r) => [r.sourceChatId, r.destChatId]));
         settings = boot.settings;
         loaded = true;
-        if (top.name === "route" && !findRoute(top.id)) {
-            if (depth > 0) back();
-            else land({ name: "settings" });
-        }
+        if (top.name === "route" && !findRoute(top.id)) back();
     } catch (e) {
         if (e instanceof ApiError && e.code === "PRIVATE") {
             forget();
@@ -301,7 +296,13 @@ init();
 
 // Writes the stack into the entry, so a reload restores every screen on it.
 const opened = currentStack();
-replace(opened[opened.length - 1]);
+const last = opened[opened.length - 1];
+if (isOverlay(opened[0])) {
+    // A link opened a sheet: it needs a page under it, and to go back to.
+    replace({ name: "settings" });
+    push(last);
+    stack = currentStack();
+} else replace(last);
 // An overlay always needs them, and so does the page drawn under it.
 if (opened.some(needsRoutes)) load();
 else loading = false;
@@ -362,6 +363,7 @@ else loading = false;
                 // popstate lands after the push and would undo it. Its own
                 // settings are where anyone goes next anyway.
                 land({ name: "route", id: route.id, pane: null });
+                askToMessage();
             }}
         />
     {:else if loc.name === "swap"}

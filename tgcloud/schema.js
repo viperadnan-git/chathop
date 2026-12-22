@@ -41,6 +41,23 @@ export const chats = table("chats", {
     facts: json("facts"),
 });
 
+// Work for tasks/runJobs. A row is deleted once its job is done.
+export const jobs = table(
+    "jobs",
+    {
+        id: integer("id").primaryKey(),
+        // A handler in tasks/runJobs.js.
+        kind: text("kind").notNull(),
+        input: json("input").notNull(),
+        tries: integer("tries").notNull().default(0),
+        dueAt: integer("due_at").notNull(), // unix seconds
+        priority: integer("priority").notNull().default(0), // lowest first
+    },
+    (t) => ({
+        byPriority: index("idx_jobs_priority").on(t.priority, t.dueAt),
+    }),
+);
+
 export const routes = table(
     "routes",
     {

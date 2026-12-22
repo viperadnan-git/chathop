@@ -1,6 +1,8 @@
 import { api, tasks } from "sdk";
+import { canBotPost, describe } from "../access.js";
 import { hasCaptionTransform, parseConfig } from "../config.js";
 import { classify } from "../health.js";
+import { notifyStopped } from "../notify.js";
 import { pooled } from "../pool.js";
 import * as store from "../store.js";
 import { mediaKind, passes } from "./filters.js";
@@ -146,20 +148,44 @@ async function deliverAlbum(config, destChatId, sourceChatId, parts) {
     return parts.length;
 }
 
-async function onFailure(route, sourceChatId, error, send) {
+/** `classify`, checking the chat when the error alone cannot tell. */
+async function judge(error, destChatId) {
     const verdict = classify(error);
+    // Only a send proves anything about a person, whose ids are positive.
+    if (!verdict.askChat || destChatId > 0) return verdict;
+    const chat = await describe(destChatId);
+    const post = chat && (await canBotPost(chat));
+    return post && !post.ok && post.status !== "unprovable"
+        ? { kind: "permanent", status: post.status }
+        : verdict;
+}
+
+async function onFailure(route, sourceChatId, error, send) {
+    const verdict = await judge(error, route.destChatId);
 
     if (verdict.kind === "permanent") {
         // Recorded against the chat it was posting into: a status alone
-        // cannot say which end to go and fix.
-        await Promise.all([
-            store.stopRoute(route.id, verdict.status),
+        // cannot say which end to go and fix. Every route into it is as dead,
+        // and stopping them together is one notice, not one per source.
+        const [routes] = await Promise.all([
+            store.stopRoutesForChat(
+                route.destChatId,
+                verdict.status,
+                "destination",
+            ),
             store.notePostRights(route.destChatId, {
                 ok: false,
                 status: verdict.status,
             }),
         ]);
-        console.warn(`route ${route.id} stopped: ${verdict.status}`);
+        console.warn(
+            `chat ${route.destChatId} ${verdict.status}: ${routes.length} stopped`,
+        );
+        await notifyStopped({
+            chatId: route.destChatId,
+            status: verdict.status,
+            routes,
+        });
         return;
     }
 

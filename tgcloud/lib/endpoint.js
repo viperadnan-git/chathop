@@ -9,11 +9,10 @@ export async function caller(ctx, { admin: mustAdmin = false } = {}) {
     if (!user)
         throw new EndpointError("Open this from the bot.", { code: "NO_USER" });
 
-    const { private: locked, admin } = await store.access();
-    if (locked && user.id !== admin) {
+    if (await store.isShutOut(user.id)) {
         throw new EndpointError("This bot is private.", { code: "PRIVATE" });
     }
-    if (mustAdmin && user.id !== admin) {
+    if (mustAdmin && user.id !== (await store.getAdmin())) {
         throw new EndpointError("Only whoever runs this bot can do that.", {
             code: "NOT_ADMIN",
         });

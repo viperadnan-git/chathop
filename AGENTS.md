@@ -63,7 +63,7 @@ App at `https://app<app_id>.tgcloud.ai/`.
 
 `src/` may import a `tgcloud/lib/` module through the Vite alias, so both sides
 share one definition (route config, status labels). Such a module, and anything
-`tests/` covers, must not import `sdk`.
+`tests/` covers, must not import `sdk`; only `tests/stops.test.js` fakes it.
 
 ## Front-end rules
 
@@ -97,5 +97,8 @@ bunx tgcloud run endpoints/getRoutes '{}' --ctx '{ initData: { user: { id: 1 } }
 ```
 
 - Tasks run at most once, with no retries; delays are in seconds.
+- For work that must survive a killed run or be retried, `enqueue` a job
+  (`lib/queue.js`) with a handler in `tasks/runJobs.js`. It may run twice.
+  A long one works in steps: return `{ next, delay }` to go on from `next`.
 - Don't add `X-Frame-Options` or a restrictive `frame-ancestors`: Telegram Web
   opens the Mini App in an iframe.

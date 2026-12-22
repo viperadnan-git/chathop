@@ -309,7 +309,7 @@ const addedText = $derived(
     {#if stopped}
         <Alert>
             I stopped this forward: {statusLabel(route.status)}{#if culprit}
-                — <b>{culprit}</b>{/if}.
+                {" "}— <b>{culprit}</b>{/if}.
         </Alert>
         {#if fixable}
             <Heading title="Give me access" />

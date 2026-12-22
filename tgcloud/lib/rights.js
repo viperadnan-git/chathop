@@ -11,6 +11,14 @@ export function isPresent(member) {
     }
 }
 
+// Text, photos, files and the rest are separate rights. A group that takes any
+// of them still takes some posts, so a refusal there is about one message.
+// Stickers and polls do not count: Telegram Web leaves stickers on in a group
+// closed to text and media.
+const POSTS = /^can_send_(?!other_messages|polls)/;
+const canSendAny = (rights) =>
+    Object.entries(rights).some(([right, held]) => POSTS.test(right) && held);
+
 /**
  * The same answer read for posting.
  *
@@ -32,11 +40,11 @@ export function postVerdict(chatType, member, chat) {
                 return { ok: false, status: "not_admin" };
             // A group's own defaults decide for a plain member, when a full
             // getChat brought them.
-            return chat?.permissions?.can_send_messages === false
+            return chat?.permissions && !canSendAny(chat.permissions)
                 ? { ok: false, status: "no_rights" }
                 : { ok: true };
         case "restricted":
-            return member.can_send_messages
+            return canSendAny(member)
                 ? { ok: true }
                 : { ok: false, status: "no_rights" };
         default:

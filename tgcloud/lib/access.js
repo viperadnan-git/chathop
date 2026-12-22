@@ -1,6 +1,7 @@
 import { api } from "sdk";
 import { botId } from "./app.js";
 import { ABSENT, classify } from "./health.js";
+import { notifyStopped } from "./notify.js";
 import { isPresent, postVerdict } from "./rights.js";
 import * as store from "./store.js";
 
@@ -42,7 +43,8 @@ export async function canReadFrom(userId, chat) {
         : { ok: false, error: "you are not in that chat" };
 }
 
-async function describe(chatId) {
+/** `undefined` when Telegram will not say. */
+export async function describe(chatId) {
     try {
         return await api.getChat({ chat_id: chatId });
     } catch {
@@ -107,16 +109,21 @@ export async function reconcileChat(chat, verdict) {
     if (blocked) {
         // Gone from the chat breaks both ends; present but unable to post
         // breaks only the routes that post into it.
-        const stopped = await store.stopRoutesForChat(
+        const routes = await store.stopRoutesForChat(
             chat.id,
             verdict.status,
             gone ? "any" : "destination",
         );
-        if (stopped)
+        if (routes.length)
             console.info(
-                `chat ${chat.id} ${verdict.status}: ${stopped} stopped`,
+                `chat ${chat.id} ${verdict.status}: ${routes.length} stopped`,
             );
-        if (gone) return -stopped;
+        await notifyStopped({
+            chatId: chat.id,
+            status: verdict.status,
+            routes,
+        });
+        if (gone) return -routes.length;
     }
 
     // Posting and reading are different rights. An admin that cannot post

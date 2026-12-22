@@ -7,5 +7,9 @@
         // Vite content-hashes everything under /assets.
         "immutable": ["/assets/*"]
     },
+    // Retries, delayed jobs, and whatever a killed run left behind.
+    "schedules": {
+        "jobs": { "task": "runJobs", "cron": "* * * * *" }
+    },
     "$schema": "./node_modules/@tgcloud/cli/schema/tgcloud.json"
 }

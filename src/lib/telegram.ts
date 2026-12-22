@@ -1,7 +1,7 @@
 type WebApp = {
     initData: string;
     Serverless?: unknown;
-    initDataUnsafe?: { user?: { id: number } };
+    initDataUnsafe?: { user?: { id: number; allows_write_to_pm?: boolean } };
     ready(): void;
     expand(): void;
     close(): void;
@@ -14,6 +14,7 @@ type WebApp = {
     openLink?(url: string): void;
     openTelegramLink?(url: string): void;
     isVersionAtLeast?(version: string): boolean;
+    requestWriteAccess?(cb?: (allowed: boolean) => void): void;
     requestChat?(requestId: string, cb?: (ok: boolean) => void): void;
     HapticFeedback?: {
         notificationOccurred(t: "error" | "success" | "warning"): void;
@@ -124,6 +125,16 @@ export const requestChat = (requestId: string) =>
             settle("unsupported");
         }
     });
+
+let asked = false;
+
+/** Lets the bot say when a forward stops. The answer is not needed: the bot
+ * tries either way. Once per launch, since the launch data never updates. */
+export function askToMessage() {
+    if (asked || webApp?.initDataUnsafe?.user?.allows_write_to_pm) return;
+    asked = true;
+    safely(() => webApp?.requestWriteAccess?.());
+}
 
 export const TOO_OLD =
     "This version of Telegram cannot open the chat list. Update it, or enter the chats yourself.";

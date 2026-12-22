@@ -67,6 +67,11 @@ const CONTENT = [
     /reply message not found/i,
 ];
 
+// Said by a group closed to its members, but also of a message nobody may
+// copy, or by a group that takes photos and not text. Only the chat can say.
+const UNCLEAR =
+    /messages? can't be (copied|forwarded)|not enough rights to send text messages/i;
+
 const PERMANENT = [
     { test: /bot was kicked from/i, status: "removed" },
     { test: /bot is not a member of/i, status: "removed" },
@@ -82,13 +87,13 @@ const PERMANENT = [
     { test: /group (chat was deactivated|is deactivated)/i, status: "gone" },
     { test: /CHAT_WRITE_FORBIDDEN/i, status: "no_rights" },
     { test: /have no rights to send a message/i, status: "no_rights" },
-    { test: /not enough rights to send text messages/i, status: "no_rights" },
     { test: /need administrator rights/i, status: "not_admin" },
     { test: /CHAT_ADMIN_REQUIRED/i, status: "not_admin" },
 ];
 
 /**
- * `{ kind: 'permanent' | 'migrate' | 'transient', retryAfter? }`. Anything not
+ * `{ kind: 'permanent' | 'migrate' | 'transient', retryAfter?, askChat? }`.
+ * `askChat`: the chat may be what refused, so check it. Anything not
  * recognised is transient: stopping a working route on an unknown string is
  * the worse error.
  */
@@ -105,6 +110,8 @@ export function classify(err) {
 
     if (CONTENT.some((re) => re.test(description)))
         return { kind: "transient" };
+
+    if (UNCLEAR.test(description)) return { kind: "transient", askChat: true };
 
     const hit = PERMANENT.find(({ test }) => test.test(description));
     return hit

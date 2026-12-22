@@ -2,7 +2,13 @@
 
 import { test } from "bun:test";
 import assert from "node:assert/strict";
-import { brokenEnds, classify } from "../tgcloud/lib/health.js";
+import {
+    brokenEnds,
+    classify,
+    isStopped,
+    ROUTE_STATUS,
+} from "../tgcloud/lib/health.js";
+import { stoppedNotice } from "../tgcloud/lib/notice.js";
 import { isPresent, postVerdict } from "../tgcloud/lib/rights.js";
 
 test("posting rights", () => {
@@ -95,7 +101,8 @@ test("what an error means", () => {
     );
     assert.deepEqual(
         classify(bad("Bad Request: not enough rights to send text messages")),
-        { kind: "permanent", status: "no_rights" },
+        { kind: "transient", askChat: true },
+        "the group may still take photos",
     );
     assert.equal(
         classify(
@@ -116,6 +123,12 @@ test("what an error means", () => {
         "an unknown description never stops a working route",
     );
     assert.equal(classify(undefined).kind, "transient");
+    for (const did of ["copied", "forwarded"])
+        assert.deepEqual(
+            classify(bad(`Bad Request: the message can't be ${did}`)),
+            { kind: "transient", askChat: true },
+            "the message or the chat: only the chat can say",
+        );
 });
 
 test("presence", () => {
@@ -161,4 +174,33 @@ test("which ends broke", () => {
     assert.deepEqual(brokenEnds(undefined, undefined), []);
     assert.deepEqual(brokenEnds({ facts: null }, { facts: null }), []);
     assert.deepEqual(brokenEnds({}, {}), []);
+});
+
+test("the notice an owner gets", () => {
+    const names = { 1: "News", 2: "Team <chat>" };
+    const notice = (over) =>
+        stoppedNotice({
+            chatId: 1,
+            status: "removed",
+            to: [],
+            from: [],
+            name: (id) => names[id],
+            ...over,
+        });
+
+    assert.deepEqual(notice({ to: [2] }), {
+        text:
+            "I was removed from <b>News</b>, so I stopped forwarding " +
+            "from there to <b>Team &lt;chat&gt;</b>.\n\n" +
+            "Add me back and it starts again.",
+        button: "Add me back",
+    });
+    assert.match(
+        notice({ to: [2, 3, 4], from: [2, 3] }).text,
+        /from there to <b>3 chats<\/b>, and there from <b>2 chats<\/b>\./,
+        "several are counted, not listed",
+    );
+    for (const status of Object.keys(ROUTE_STATUS))
+        if (isStopped(status))
+            assert.ok(notice({ status, from: [2] }).button, status);
 });

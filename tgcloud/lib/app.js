@@ -45,8 +45,8 @@ export async function miniAppUrl() {
     return `https://app${(await facts()).id}.tgcloud.ai/`;
 }
 
-export async function settingsButton(text = "Open settings") {
-    return {
-        inline_keyboard: [[{ text, web_app: { url: await miniAppUrl() } }]],
-    };
+/** `path`: the screen of the app it opens. */
+export async function settingsButton(text = "Open settings", path = "") {
+    const url = (await miniAppUrl()) + path;
+    return { inline_keyboard: [[{ text, web_app: { url } }]] };
 }

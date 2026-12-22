@@ -219,11 +219,9 @@ async function cmdReload({ userId, chatId }) {
         );
     }
     if (unreachable.length) {
-        const names = await Promise.all(
-            unreachable.map((id) => store.chatLabel(id)),
-        );
+        const name = await store.chatNames(unreachable);
         lines.push(
-            `Could not reach: ${names.map((n) => escapeHtml(n)).join(", ")}.`,
+            `Could not reach: ${unreachable.map((id) => escapeHtml(name(id))).join(", ")}.`,
         );
     }
     await send(chatId, lines.join("\n"));
@@ -449,7 +447,7 @@ export async function handleCommand(msg) {
     const admin = await store.getAdmin();
     const isAdmin = userId === admin;
 
-    if (!spec.always && !isAdmin && (await store.isPrivate())) {
+    if (!spec.always && (await store.isShutOut(userId))) {
         await send(chatId, "This bot is private.");
         return true;
     }

@@ -45,7 +45,7 @@ const adminCommands: [string, string][] = [
 const faq = [
     {
         q: "Nothing is being forwarded",
-        a: "I have to be in the source chat, and in a channel I have to be an administrator to see posts at all. Check the destination has not stopped — a stopped forward says why on its own screen.",
+        a: "I have to be in the source chat, and in a channel I have to be an administrator to see posts at all. Check the destination has not stopped — a stopped forward says why on its own screen, and I message you when it happens if you let me.",
     },
     {
         q: "An album arrived as separate messages",
