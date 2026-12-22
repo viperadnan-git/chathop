@@ -45,14 +45,15 @@
     "dependencies": {},
     "devDependencies": {
         "@biomejs/biome": "2.5.15",
-        "@sveltejs/vite-plugin-svelte": "^7.3.1",
+        "@sveltejs/vite-plugin-svelte": "^7.4.0",
         "@tgcloud/cli": "^0.3.0",
-        "@tsconfig/svelte": "^5.0.8",
-        "@types/node": "^24.19.2",
-        "svelte": "^5.57.2",
-        "svelte-check": "^4.7.6",
+        "@tsconfig/svelte": "^5.0.9",
+        "@types/node": "^24.19.5",
+        "drizzle-orm": "^0.45.4",
+        "svelte": "^5.63.0",
+        "svelte-check": "^4.8.2",
         "typescript": "~6.0.3",
-        "vite": "^8.3.4"
+        "vite": "^8.4.5"
     },
     "nizm": {
         "hooks": {
