@@ -6,6 +6,8 @@ import { enqueue } from "./queue.js";
 
 /** What starts the callback data of a broadcast's buttons. */
 export const BROADCAST = "bc:";
+/** And of the /news switch. */
+export const NEWS = "news:";
 
 // People a step, and steps are a second apart at least: under Telegram's ~30
 // messages a second, with room left for forwards.
@@ -307,8 +309,27 @@ export async function gaveUp({ id, panel }) {
         );
 }
 
-/** `on`: true, false, or undefined to only read. Returns what holds now. */
-export async function announcements(userId, on) {
+/** What /news answers and its button leaves behind: the state, and the way
+ * to the other one. */
+export const newsPanel = (on) => ({
+    text: on
+        ? "<b>News is on.</b>\nI send you an occasional message. Not often, and you can turn it off any time."
+        : "<b>News is off.</b>\nI will not send you news. Your forwards carry on as before.",
+    reply_markup: {
+        inline_keyboard: [
+            [
+                {
+                    text: on ? "Turn news off" : "Turn news on",
+                    callback_data: `${NEWS}${on ? "off" : "on"}`,
+                },
+            ],
+        ],
+    },
+});
+
+/** `on`: true, false, or undefined to only read. Returns what holds now.
+ * Stored as `announcements`, the command's first name. */
+export async function news(userId, on) {
     if (on !== undefined)
         // json_patch drops a key given as null, and missing means on.
         await db.run(

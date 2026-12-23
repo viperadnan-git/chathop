@@ -171,10 +171,15 @@ export const deleteRoute = (id: string) =>
 
 export const chatPhotos = (known: Record<string, string>, chatIds: number[]) =>
     call<{
-        photos: Record<number, { id: string; uri: string }>;
+        photos: { chatId: number; id: string; uri: string }[];
         drop: string[];
         more: number[];
-    }>("getChatPhotos", { known, chatIds });
+    }>("getChatPhotos", { known, chatIds }).then((r) => ({
+        ...r,
+        photos: Object.fromEntries(
+            r.photos.map(({ chatId, id, uri }) => [chatId, { id, uri }]),
+        ) as Record<number, { id: string; uri: string }>,
+    }));
 
 export type PickButtons = { channel: string; group: string };
 

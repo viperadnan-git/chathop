@@ -283,22 +283,14 @@ async function cmdBroadcast({ userId, chatId, msg }) {
     await send(chatId, text, { reply_markup });
 }
 
-async function cmdAnnouncements({ userId, chatId, args }) {
+async function cmdNews({ userId, chatId, args }) {
     const arg = args.trim().toLowerCase();
-    if (arg !== "on" && arg !== "off") {
-        const on = await broadcast.announcements(userId);
-        return send(
-            chatId,
-            `Announcements are <b>${on ? "on" : "off"}</b>.\n<pre>/announcements on|off</pre>`,
-        );
-    }
-    await broadcast.announcements(userId, arg === "on");
-    await send(
-        chatId,
-        arg === "on"
-            ? "I will send you announcements again."
-            : "I will not send you announcements. Your forwards carry on as before.",
+    const on = await broadcast.news(
+        userId,
+        arg === "on" || arg === "off" ? arg === "on" : undefined,
     );
+    const { text, reply_markup } = broadcast.newsPanel(on);
+    await send(chatId, text, { reply_markup });
 }
 
 async function cmdTransfer({ userId, chatId, args }) {
@@ -447,10 +439,10 @@ const COMMANDS = {
         describe: "Refresh names, and retry anything stopped",
     },
     cancel: { run: cmdCancel, describe: "Stop a half-finished /set" },
-    announcements: {
-        run: cmdAnnouncements,
-        describe: "Turn announcements on or off",
-        help: [["on|off", "choose whether I send you announcements"]],
+    news: {
+        run: cmdNews,
+        describe: "Turn news on or off",
+        help: [["on|off", "choose whether I send you news"]],
     },
     help: { run: cmdHelp, describe: "How it works" },
     start: { run: cmdStart },

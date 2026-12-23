@@ -23,8 +23,22 @@ setup();
 
 const ME = 1;
 const OTHER = 2;
-const call = (name, input, userId = ME) =>
-    endpoints[name](input, { initData: { user: { id: userId } } });
+// The bridge refuses a reply holding an object with a key that reads as an
+// array index ("v8::Object key is not a string"), so the tests do too.
+function bridged(value) {
+    if (value && typeof value === "object") {
+        for (const [key, inner] of Object.entries(value)) {
+            if (!Array.isArray(value) && /^(0|[1-9]\d*)$/.test(key))
+                throw new Error(`the bridge refuses the key ${key}`);
+            bridged(inner);
+        }
+    }
+    return value;
+}
+const call = async (name, input, userId = ME) =>
+    bridged(
+        await endpoints[name](input, { initData: { user: { id: userId } } }),
+    );
 const refused = (promise, code) =>
     assert.rejects(promise, (error) => {
         assert.equal(error.parameters?.code, code, error.message);
@@ -188,19 +202,20 @@ test("swapping a chat clears a stop but keeps a pause", async () => {
 });
 
 test("photos are only for chats the user has", async () => {
-    for (const id of [-1, -2, -9]) {
+    // A private chat's id is positive: see `bridged`.
+    for (const id of [ME, -2, -9]) {
         addChat(id);
         await store.savePhoto(id, `p${id}`, new Uint8Array([1, 2, 3]));
     }
-    addRoute("mine", ME, -1, -2);
+    addRoute("mine", ME, ME, -2);
     addRoute("theirs", OTHER, -9, -2);
     const { photos } = await call("getChatPhotos", {
-        chatIds: [-1, -2, -9],
+        chatIds: [ME, -2, -9],
         known: { "-2": "p-2" },
     });
-    assert.deepEqual(photos, {
-        "-1": { id: "p-1", uri: "data:image/jpeg;base64,AQID" },
-    });
+    assert.deepEqual(photos, [
+        { chatId: ME, id: "p1", uri: "data:image/jpeg;base64,AQID" },
+    ]);
 });
 
 test("a chat picked in Telegram reaches the app", async () => {

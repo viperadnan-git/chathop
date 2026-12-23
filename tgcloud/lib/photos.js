@@ -54,7 +54,9 @@ export async function photosFor(chatIds, known = {}) {
         if (known[row.chatId] !== row.photoId) changed.push(row.chatId);
     }
 
-    const photos = {};
+    // A list, not an object by chat id: the bridge refuses a reply with a
+    // key that reads as an array index, which a private chat's id does.
+    const photos = [];
     const more = [];
     let budget = MAX_REPLY_BYTES;
     for (const row of await store.chatPhotoBytes(changed)) {
@@ -64,10 +66,11 @@ export async function photosFor(chatIds, known = {}) {
             continue;
         }
         budget -= row.photo.length;
-        photos[row.chatId] = {
+        photos.push({
+            chatId: row.chatId,
             id: row.photoId,
             uri: `data:image/jpeg;base64,${base64(row.photo)}`,
-        };
+        });
     }
 
     // Looked at, and there is none. A chat this call would not answer for

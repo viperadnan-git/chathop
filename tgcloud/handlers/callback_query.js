@@ -1,5 +1,5 @@
 import { api } from "sdk";
-import { BROADCAST, pressed } from "../lib/broadcast.js";
+import { BROADCAST, NEWS, news, newsPanel, pressed } from "../lib/broadcast.js";
 import { describeUser, HAND_OVER } from "../lib/ownership.js";
 import * as store from "../lib/store.js";
 import { escapeHtml } from "../lib/text.js";
@@ -7,7 +7,7 @@ import { escapeHtml } from "../lib/text.js";
 export default async function (query) {
     const data = query.data ?? "";
     const userId = query.from?.id;
-    const mine = [HAND_OVER, BROADCAST].some((p) => data.startsWith(p));
+    const mine = [HAND_OVER, BROADCAST, NEWS].some((p) => data.startsWith(p));
     if (!mine || !userId) return;
 
     // A stale query cannot be answered, and must not abort what the press asked
@@ -29,6 +29,21 @@ export default async function (query) {
             })
             .catch(() => {});
     };
+
+    // Anyone's own choice, unlike the rest.
+    if (data.startsWith(NEWS)) {
+        const want = data.slice(NEWS.length);
+        if (want !== "on" && want !== "off") return;
+        if (await store.isShutOut(userId)) {
+            await answer("This bot is private.");
+            return;
+        }
+        const on = await news(userId, want === "on");
+        const panel = newsPanel(on);
+        await answer(on ? "News is on." : "News is off.");
+        await settle(panel.text, panel.reply_markup);
+        return;
+    }
 
     if ((await store.getAdmin()) !== userId) {
         await answer("Only whoever runs this bot can do that.");

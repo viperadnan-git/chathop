@@ -110,18 +110,50 @@ test("only the admin starts one, and only as a reply, when open", async () => {
     assert.equal(broadcast().status, "draft", "not their button");
 });
 
+test("the button under /news turns it off and on again", async () => {
+    addUsers(2);
+    const tap = (data, from) =>
+        onPress({
+            id: "q",
+            from: { id: from },
+            data,
+            message: { message_id: 5, chat: { id: from } },
+        });
+    const offered = () =>
+        sent("sendMessage").at(-1).reply_markup.inline_keyboard[0][0];
+    const shown = () => sent("editMessageText").at(-1);
+
+    await say(1, "/news");
+    assert.equal(offered().callback_data, "news:off");
+    await tap(offered().callback_data, 1);
+    assert.match(shown().text, /News is off/);
+    assert.equal(
+        shown().reply_markup.inline_keyboard[0][0].callback_data,
+        "news:on",
+    );
+
+    await start();
+    await finish();
+    assert.deepEqual(reached(), [2], "1 opted out with the button");
+
+    await tap("news:on", 1);
+    assert.match(shown().text, /News is on/);
+    await tap("news:maybe", 1);
+    assert.match(shown().text, /News is on/, "nothing else is taken");
+});
+
 test("the blocked, the opted out and the admin are left out", async () => {
     addUsers(4);
     sqlite.run("INSERT INTO users (user_id) VALUES (?)", [ADMIN]);
     sqlite.run("UPDATE users SET status = 'blocked' WHERE user_id = 2");
-    await say(3, "/announcements off");
-    assert.match(lastReply(), /will not send/);
-    await say(4, "/announcements off");
-    await say(4, "/announcements on");
-    await say(4, "/announcements");
-    assert.match(lastReply(), /<b>on<\/b>/);
+    await say(3, "/news off");
+    assert.match(lastReply(), /News is off/);
+    await say(4, "/news off");
+    await say(4, "/news on");
+    await say(4, "/news");
+    assert.match(lastReply(), /News is on/);
     // Someone never seen before can opt out too.
-    await say(9, "/announcements off");
+    await say(9, "/news off");
 
     await start();
     await finish();
