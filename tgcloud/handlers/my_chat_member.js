@@ -13,5 +13,13 @@ export default async function (update) {
                 : { ok: true }
             : postVerdict(chat.type, member);
 
-    await reconcileChat(chat, verdict);
+    try {
+        await reconcileChat(chat, verdict);
+    } finally {
+        if (chat.type === "private")
+            await store.saveUser(update.from, {
+                status: verdict.ok ? "active" : verdict.status,
+                seen: false,
+            });
+    }
 }

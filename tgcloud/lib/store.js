@@ -173,6 +173,62 @@ async function chatLookup(chatIds, columns) {
 export const chatNames = async (chatIds) =>
     (await chatLookup(chatIds, NAMES)).name;
 
+// --- users -----------------------------------------------------------------
+
+/**
+ * `status`: what this contact proved, or undefined for nothing. `seen`: false
+ * when it was not them using the bot. Writes only news, or a last_seen_at over
+ * a day old. Never throws: what they asked for matters more.
+ */
+export async function saveUser(user, { status = null, seen = true } = {}) {
+    try {
+        await db.run(
+            `INSERT INTO users (user_id, name, username, lang, status, last_seen_at)
+             VALUES (:id, :name, :username, :lang,
+                     coalesce(:status, 'never_messaged'),
+                     CASE WHEN :seen THEN unixepoch() END)
+             ON CONFLICT (user_id) DO UPDATE SET
+                 name = excluded.name,
+                 username = excluded.username,
+                 lang = coalesce(excluded.lang, lang),
+                 status = coalesce(:status, status),
+                 last_seen_at = coalesce(excluded.last_seen_at, last_seen_at)
+             WHERE name IS NOT excluded.name
+                OR username IS NOT excluded.username
+                OR lang IS NOT coalesce(excluded.lang, lang)
+                OR status IS NOT coalesce(:status, status)
+                OR excluded.last_seen_at - coalesce(last_seen_at, 0) > 86400`,
+            {
+                ":id": user.id,
+                ":name": chatTitle(user, null),
+                ":username": user.username ?? null,
+                ":lang": user.language_code ?? null,
+                ":status": status,
+                ":seen": seen ? 1 : 0,
+            },
+        );
+    } catch (error) {
+        console.warn(`could not save a user: ${error?.message}`);
+    }
+}
+
+/** Adds the people known only from their routes or private chat. */
+export async function backfillUsers() {
+    const { rowsAffected } = await db.run(
+        `INSERT INTO users (user_id, name, username, status, created_at)
+         SELECT p.id, c.title, c.username,
+                coalesce(json_extract(c.facts, '$.block'), 'active'),
+                coalesce(min(p.since), unixepoch())
+         FROM (SELECT user_id AS id, created_at AS since FROM routes
+               UNION ALL
+               SELECT chat_id, NULL FROM chats WHERE type = 'private') p
+         LEFT JOIN chats c ON c.chat_id = p.id
+         GROUP BY p.id
+         ON CONFLICT (user_id) DO NOTHING`,
+    );
+    return rowsAffected;
+}
+
 // --- kv ------------------------------------------------------------------
 
 // compareAndSwap, not get-then-set: a kv read may lag a write, and a stale

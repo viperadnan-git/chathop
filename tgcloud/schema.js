@@ -41,6 +41,25 @@ export const chats = table("chats", {
     facts: json("facts"),
 });
 
+// People who use the bot. `chats` holds the places a route can touch, so a
+// person may be in both.
+export const users = table("users", {
+    // Also the id of their private chat.
+    userId: integer("user_id").primaryKey(),
+    name: text("name"),
+    username: text("username"),
+    lang: text("lang"), // language_code, as Telegram sends it
+    // 'active', or why a message cannot reach them, named as in lib/health.js.
+    status: text("status").notNull().default("active"),
+    // Their own choices, such as opt-outs.
+    prefs: json("prefs").notNull().default({}),
+    // To the day: see store.saveUser. Null: known, but not seen yet.
+    lastSeenAt: integer("last_seen_at", { mode: "timestamp" }),
+    createdAt: integer("created_at", { mode: "timestamp" }).default(
+        sql`(unixepoch())`,
+    ),
+});
+
 // Work for tasks/runJobs. A row is deleted once its job is done.
 export const jobs = table(
     "jobs",

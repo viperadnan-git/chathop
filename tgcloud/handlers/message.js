@@ -6,6 +6,16 @@ import { handleShared } from "../lib/picker.js";
 import * as store from "../lib/store.js";
 
 export default async function (message) {
+    try {
+        await handle(message);
+    } finally {
+        // Last, so the reply never waits for it.
+        if (message.chat.type === "private")
+            await store.saveUser(message.from, { status: "active" });
+    }
+}
+
+async function handle(message) {
     // A supergroup migration is announced in the old chat; rewrite before anything
     // else, or this message forwards from an id that no longer receives updates.
     if (message.migrate_to_chat_id) {
