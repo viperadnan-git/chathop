@@ -3,7 +3,7 @@
 import { beforeEach, test } from "bun:test";
 import assert from "node:assert/strict";
 import { addRoute, message } from "./helpers/data.js";
-import { drain, jobs } from "./helpers/jobs.js";
+import { drain, jobs, runJobs } from "./helpers/jobs.js";
 import { refuse, respond, run, sent, setup, sqlite } from "./helpers/sdk.js";
 
 const { fanOut } = await import("../tgcloud/lib/forwarding/forward.js");
@@ -35,6 +35,7 @@ test("a chat that breaks stops every route into it, once", async () => {
     addRoute("paused", 1, -200, -2, { status: "paused" });
 
     await Promise.all([post(-101), post(-102)]);
+    await runJobs();
     await removed(-2);
 
     assert.equal(count("active"), 0);
@@ -55,7 +56,6 @@ test("a chat that breaks stops every route into it, once", async () => {
 test("a fan-out saves a notice for everything it stopped", async () => {
     for (let i = 0; i < 40; i++) addRoute(`r${i}`, 1, -1, -300 - i);
     await post(-1);
-    assert.equal(jobs().length, 40, "though only ten could wake the worker");
     await drain();
     assert.equal(notices().length, 40);
 });
@@ -79,13 +79,16 @@ test("only a group that takes nothing stops a route", async () => {
 
         respond("getChat", group(media));
         await post(-1);
+        await runJobs();
         respond("getChat", refuse(502, "Bad Gateway"));
         await post(-1);
+        await runJobs();
         assert.equal(count("active"), 1, "it still takes photos");
         assert.equal(jobs().length, 0);
 
         respond("getChat", group(closed));
         await post(-1);
+        await runJobs();
         assert.equal(count("no_rights"), 1);
         assert.equal(jobs().length, 1);
     }

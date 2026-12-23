@@ -1,10 +1,11 @@
 import { api, tasks } from "sdk";
 import { judge } from "../access.js";
-import { hasCaptionTransform, parseConfig } from "../config.js";
+import { hasCaptionTransform, parseConfig, regexRules } from "../config.js";
 import { stopRoutes } from "../notify.js";
-import { pooled } from "../pool.js";
+import { clearLane, enqueueInLanes } from "../queue.js";
 import * as store from "../store.js";
 import { mediaKind, passes } from "./filters.js";
+import { cost, newWork } from "./regex.js";
 import { captionRules, rewrite } from "./transforms.js";
 
 // The kinds Telegram lets a caption ride on. A sticker, poll or dice has no
@@ -24,61 +25,55 @@ const contentOf = (msg) => ({
     entities: msg.entities ?? msg.caption_entities ?? [],
 });
 
-const transformed = (config, msg, isText) =>
-    rewrite(config.caption, contentOf(msg), isText);
+const transformed = (config, msg, isText, work) =>
+    rewrite(config.caption, contentOf(msg), isText, work);
 
-async function deliver(config, destChatId, sourceChatId, msg) {
-    const common = {
-        chat_id: destChatId,
-        protect_content: config.protectContent,
-        disable_notification: config.silent,
-    };
+const commonOf = (config) => ({
+    protect_content: config.protectContent,
+    disable_notification: config.silent,
+});
 
-    if (config.mode === "forward") {
-        await api.forwardMessage({
-            ...common,
-            from_chat_id: sourceChatId,
-            message_id: msg.message_id,
-        });
-        return true;
-    }
-
-    const copy = {
-        ...common,
+/** The call that sends `msg` on, without its chat, or undefined when the rules
+ * leave nothing to send. */
+function callFor(config, sourceChatId, msg, work) {
+    const ref = {
+        ...commonOf(config),
         from_chat_id: sourceChatId,
         message_id: msg.message_id,
     };
-    const reply_markup = config.removeButtons ? undefined : msg.reply_markup;
+    if (config.mode === "forward")
+        return { method: "forwardMessage", params: ref };
 
+    const reply_markup = config.removeButtons ? undefined : msg.reply_markup;
     const isText = msg.text !== undefined;
     const caption = captionRules(config.caption, isText);
     const transformable = isText || CAPTIONABLE.has(mediaKind(msg));
-    if (!transformable || !hasCaptionTransform({ caption })) {
-        await api.copyMessage({ ...copy, reply_markup });
-        return true;
-    }
+    if (!transformable || !hasCaptionTransform({ caption }))
+        return { method: "copyMessage", params: { ...ref, reply_markup } };
 
+    const out = transformed(config, msg, isText, work);
     if (isText) {
         // copyMessage's caption is media-only, so text has to be re-sent.
-        const out = transformed(config, msg, true);
-        if (!out.text) return false; // nothing left to send
-        await api.sendMessage({
-            ...common,
-            text: out.text,
-            entities: out.entities,
-            reply_markup,
-        });
-        return true;
+        if (!out.text) return undefined;
+        return {
+            method: "sendMessage",
+            params: {
+                ...commonOf(config),
+                text: out.text,
+                entities: out.entities,
+                reply_markup,
+            },
+        };
     }
-
-    const out = transformed(config, msg, false);
-    await api.copyMessage({
-        ...copy,
-        caption: out.text,
-        caption_entities: out.entities,
-        reply_markup,
-    });
-    return true;
+    return {
+        method: "copyMessage",
+        params: {
+            ...ref,
+            caption: out.text,
+            caption_entities: out.entities,
+            reply_markup,
+        },
+    };
 }
 
 // The kinds sendMediaGroup takes, and where each keeps its file.
@@ -89,105 +84,105 @@ const fileOf = {
     audio: (m) => m.audio.file_id,
 };
 
-async function deliverAlbum(config, destChatId, sourceChatId, parts) {
-    const common = {
-        chat_id: destChatId,
-        protect_content: config.protectContent,
-        disable_notification: config.silent,
-    };
+function albumCallFor(config, sourceChatId, parts, work) {
+    const common = commonOf(config);
     const ref = {
+        ...common,
         from_chat_id: sourceChatId,
         message_ids: parts.map((m) => m.message_id),
     };
 
-    if (config.mode === "forward") {
-        await api.forwardMessages({ ...common, ...ref });
-        return parts.length;
-    }
-    if (!hasCaptionTransform(config) || config.caption.strip) {
-        await api.copyMessages({
-            ...common,
-            ...ref,
-            remove_caption: config.caption.strip,
-        });
-        return parts.length;
-    }
+    if (config.mode === "forward")
+        return { method: "forwardMessages", params: ref };
+    if (!hasCaptionTransform(config) || config.caption.strip)
+        return {
+            method: "copyMessages",
+            params: { ...ref, remove_caption: config.caption.strip },
+        };
 
     // copyMessages cannot change a caption, so the album is re-sent by file id.
     // The caption that is there gets the transform; with none, the first part.
     const captioned = parts.some((m) => m.caption)
         ? (m) => m.caption
         : (m) => m === parts[0];
-    await api.sendMediaGroup({
-        ...common,
-        media: parts.map((m) => {
-            const type = mediaKind(m);
-            const out = captioned(m)
-                ? transformed(config, m, false)
-                : undefined;
-            return {
-                type,
-                media: fileOf[type](m),
-                caption: out?.text || undefined,
-                caption_entities: out?.text ? out.entities : undefined,
-                has_spoiler: m.has_media_spoiler,
-                show_caption_above_media: m.show_caption_above_media,
-            };
-        }),
+    const media = parts.map((m) => {
+        const type = mediaKind(m);
+        const out = captioned(m)
+            ? transformed(config, m, false, work)
+            : undefined;
+        return {
+            type,
+            media: fileOf[type](m),
+            caption: out?.text || undefined,
+            caption_entities: out?.text ? out.entities : undefined,
+            has_spoiler: m.has_media_spoiler,
+            show_caption_above_media: m.show_caption_above_media,
+        };
     });
-    return parts.length;
+    return { method: "sendMediaGroup", params: { ...common, media } };
 }
 
-async function onFailure(route, sourceChatId, error, send) {
-    const verdict = await judge(error, route.destChatId);
+/** The queue's handler for one saved forward. Its lane is the destination. */
+export async function sendForward(forward, { lane, killed }) {
+    const { route, method, params } = forward;
+    const count = (params.message_ids ?? params.media)?.length ?? 1;
+    const dest = Number(lane);
+    // It is out by now: a throw here would have the queue send it again.
+    const sent = () =>
+        store
+            .countForwarded(route, count)
+            .catch((e) => console.warn(`route ${route}: not counted`, e));
+    // Telegram may have posted it all the same, and twice is worse.
+    if (killed) return sent();
+    if (!(await store.stillFires(route, dest))) return;
+    try {
+        await api[method]({ chat_id: dest, ...params });
+    } catch (error) {
+        return onFailure(forward, dest, error);
+    }
+    await sent();
+}
+
+/** Acts on what the error says about the chat. One it does not explain is
+ * thrown back for the queue, which retries what may pass. */
+async function onFailure(forward, dest, error) {
+    const { route, source } = forward;
+    const verdict = await judge(error, dest);
 
     if (verdict.kind === "permanent") {
         // Recorded against the chat it was posting into: a status alone
         // cannot say which end to go and fix. Every route into it is as dead,
         // and stopping them together is one notice, not one per source.
         await Promise.all([
-            stopRoutes(route.destChatId, verdict.status, "destination"),
-            store.notePostRights(route.destChatId, {
-                ok: false,
-                status: verdict.status,
-            }),
+            stopRoutes(dest, verdict.status, "destination"),
+            store.notePostRights(dest, { ok: false, status: verdict.status }),
+            clearLane(String(dest)),
         ]);
         return;
     }
 
-    // shortcut: a transient failure loses the message. Upgrade: re-enqueue the
-    // send as a task with `delay: retryAfter` (feature idea 7).
-    if (verdict.kind === "transient") {
-        if (verdict.retryAfter)
-            console.warn(
-                `route ${route.id}: flood control, retry after ${verdict.retryAfter}s`,
-            );
+    if (verdict.kind !== "migrate") throw error;
+
+    // The error names the new id but not which end moved, and the send touched
+    // both. When getChat cannot say either, only a destination that would not
+    // resolve can be it — guessing rewrites a live chat.
+    const asked = await whichMoved(source, dest);
+    const moved = asked.from
+        ? asked
+        : asked.unresolved.length === 1 && asked.unresolved[0] === dest
+          ? { from: dest, to: verdict.toChatId }
+          : undefined;
+    if (!moved) {
+        console.warn(
+            `route ${route}: a chat moved to ${verdict.toChatId}, but which end is unclear`,
+        );
         return;
     }
 
-    if (verdict.kind === "migrate") {
-        // The error names the new id but not which end moved, and the send
-        // touched both. When getChat cannot say either, only a destination
-        // that would not resolve can be it — guessing rewrites a live chat.
-        const asked = await whichMoved(sourceChatId, route.destChatId);
-        const moved = asked.from
-            ? asked
-            : asked.unresolved.length === 1 &&
-                asked.unresolved[0] === route.destChatId
-              ? { from: route.destChatId, to: verdict.toChatId }
-              : undefined;
-        if (!moved) {
-            console.warn(
-                `route ${route.id}: a chat moved to ${verdict.toChatId}, but which end is unclear`,
-            );
-            return;
-        }
-
-        await store.migrateChat(moved.from, moved.to);
-        // A moved source is not retried: this update belongs to the old chat,
-        // and the new one delivers its own.
-        if (moved.from === route.destChatId) return send(moved.to);
-    }
+    await store.migrateChat(moved.from, moved.to);
+    // Its lane moved with it. A moved source is not retried: this update
+    // belongs to the old chat, and the new one delivers its own.
+    if (moved.from === dest) return { next: forward };
 }
 
 async function whichMoved(sourceChatId, destChatId) {
@@ -243,6 +238,9 @@ const SERVICE_FIELDS = [
     "giveaway_created",
     "giveaway_completed",
 ];
+
+// A forward still waiting after this long is dropped.
+const TTL = 24 * 60 * 60;
 
 const isServiceMessage = (msg) => SERVICE_FIELDS.some((field) => field in msg);
 
@@ -315,35 +313,57 @@ function withAlbumCaption(parts) {
     );
 }
 
+/** A route that cannot be worked out goes without this post; the rest go on. */
+function safely(route, fn) {
+    try {
+        return fn();
+    } catch (error) {
+        console.error(`route ${route.id}: ${error?.message}`);
+        return [];
+    }
+}
+
+const weightOf = (config) =>
+    regexRules(config).reduce(
+        (sum, r) => sum + cost(r.pattern, r.caseSensitive),
+        0,
+    );
+
+/** Sorts posts by time, then by id. Handlers run at once, so the order in which
+ * they save is not the order of the posts. */
+const placeOf = (msg) => msg.date * 1e6 + (msg.message_id % 1e6);
+
+/** Saves a forward per destination for the worker to send. Not sent from here:
+ * Telegram slows a busy chat by holding the call, which outlives a handler. */
 async function sendParts(routes, sourceChatId, parts) {
     const judged = withAlbumCaption(parts);
+    // One budget for the whole post, lightest route first: when someone's
+    // patterns use it up, it is their own routes that go without.
+    const work = newWork();
+    const weighed = routes
+        .map((route) => {
+            const config = parseConfig(route.config);
+            return { route, config, weight: weightOf(config) };
+        })
+        .sort((a, b) => a.weight - b.weight);
 
-    await pooled(routes, async (route) => {
-        const config = parseConfig(route.config);
-        const passing = parts.filter((_, i) => passes(config, judged[i]));
-        if (passing.length === 0) return;
-        const send = async (destChatId) => {
-            if (passing.length > 1 && !config.splitAlbums)
-                return deliverAlbum(config, destChatId, sourceChatId, passing);
-            let sent = 0;
-            for (const m of passing)
-                if (await deliver(config, destChatId, sourceChatId, m)) sent++;
-            return sent;
-        };
-
-        let sent = 0;
-        try {
-            sent = await send(route.destChatId);
-        } catch (error) {
-            console.warn(
-                `forward ${sourceChatId}:${passing[0].message_id} -> ${route.destChatId} failed: ` +
-                    (error?.description ?? error?.message),
+    const jobs = weighed.flatMap(({ route, config }) =>
+        safely(route, () => {
+            const passing = parts.filter((_, i) =>
+                passes(config, judged[i], work),
             );
-            sent = await onFailure(route, sourceChatId, error, send).catch(
-                (err) =>
-                    console.error(`could not act on failure: ${err.message}`),
-            );
-        }
-        if (sent) await store.countForwarded(route.id, sent);
-    });
+            const calls =
+                passing.length > 1 && !config.splitAlbums
+                    ? [albumCallFor(config, sourceChatId, passing, work)]
+                    : passing
+                          .map((m) => callFor(config, sourceChatId, m, work))
+                          .filter(Boolean);
+            return calls.map((call) => ({
+                lane: String(route.destChatId),
+                seq: placeOf(parts[0]),
+                input: { route: route.id, source: sourceChatId, ...call },
+            }));
+        }),
+    );
+    await enqueueInLanes("forward", jobs, { ttl: TTL });
 }

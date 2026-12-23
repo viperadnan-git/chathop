@@ -3,6 +3,7 @@ import { and, eq, inArray, sql } from "sdk/db";
 import { chats, routes, settings } from "../schema.js";
 import { ABSENT, brokenEnds } from "./health.js";
 import { newId } from "./id.js";
+import { moveLane } from "./queue.js";
 import { chatTitle } from "./text.js";
 
 // --- settings --------------------------------------------------------------
@@ -335,6 +336,12 @@ export async function takeAlbum(key, state) {
 
 // --- routes ----------------------------------------------------------------
 
+// In private mode only the admin's routes fire. A stranger's go quiet rather
+// than being deleted, so unlocking restores them.
+const FIRES = `r.status = 'active'
+        AND ((SELECT value FROM settings WHERE key = 'private') IS NOT '1'
+             OR r.user_id = CAST((SELECT value FROM settings WHERE key = 'admin') AS INTEGER))`;
+
 /** The hot path: one query per message, so private mode is folded in. */
 export async function activeRoutes(sourceChatId) {
     const rows = await db.all(
@@ -344,11 +351,7 @@ export async function activeRoutes(sourceChatId) {
             r.config        AS config
        FROM routes r
       WHERE r.source_chat_id = :chat
-        AND r.status = 'active'
-        -- In private mode only the admin's routes fire. A stranger's go quiet
-        -- rather than being deleted, so unlocking restores them.
-        AND ((SELECT value FROM settings WHERE key = 'private') IS NOT '1'
-             OR r.user_id = CAST((SELECT value FROM settings WHERE key = 'admin') AS INTEGER))`,
+        AND ${FIRES}`,
         { ":chat": sourceChatId },
     );
 
@@ -366,6 +369,16 @@ const safeParse = (text) => {
         return {};
     }
 };
+
+/** Does that route still send into that chat? Asked of a forward that waited. */
+export async function stillFires(id, destChatId) {
+    const rows = await db.all(
+        `SELECT 1 FROM routes r
+      WHERE r.id = :id AND r.dest_chat_id = :dest AND ${FIRES}`,
+        { ":id": id, ":dest": destChatId },
+    );
+    return rows.length > 0;
+}
 
 export async function listRoutes(userId) {
     return db
@@ -578,6 +591,8 @@ export async function migrateChat(fromId, toId) {
     ]) {
         await db.run(stmt, { ":to": toId, ":from": fromId });
     }
+    // What waits for the old chat goes to the new one.
+    await moveLane(String(fromId), String(toId));
 }
 
 const movedKey = (chatId) => `moved:${chatId}`;

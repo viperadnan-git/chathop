@@ -3,6 +3,7 @@
 import { beforeEach, test } from "bun:test";
 import assert from "node:assert/strict";
 import { addRoute, message, statusOf } from "./helpers/data.js";
+import { runJobs } from "./helpers/jobs.js";
 import { BOT, calls, respond, sent, setup } from "./helpers/sdk.js";
 
 const { default: onMessage } = await import("../tgcloud/handlers/message.js");
@@ -112,6 +113,7 @@ test("what is not a command is forwarded", async () => {
     addRoute("private", 1, 1, -2);
     await say(1, "/constructor");
     await onMessage(message(-1, { text: "/help", from: { id: 1 } }));
+    await runJobs();
     assert.equal(sent("copyMessage").length, 2);
     assert.equal(sent("sendMessage").length, 0);
 });

@@ -10,8 +10,8 @@ const MAX_INPUT = 4096;
  * takes grows with it. Half a second or so for the longest message. */
 export const MAX_COMPLEXITY = 5000;
 
-/** The steps all of one message's replacements share for finding matches:
- * twice what a route at the limit needs for the longest message. */
+/** The steps one message's patterns share, over every route it goes to: twice
+ * what one route at the limit needs for the longest message. */
 export const newWork = () => ({ left: 2 * MAX_COMPLEXITY * MAX_INPUT });
 
 /** Thrown when the steps run out. The answer is unknown, so the caller must not
@@ -21,6 +21,17 @@ export class TooSlow extends Error {}
 const spend = (work) => {
     if (work.left <= 0) throw new TooSlow("the patterns took too long");
 };
+
+/** What running the pattern costs: its share of the steps, per character. */
+export function cost(pattern, caseSensitive = true) {
+    try {
+        return isPlain(pattern)
+            ? 0
+            : (finder(pattern, caseSensitive).size ?? 0);
+    } catch {
+        return 0;
+    }
+}
 
 // For patterns saved before there was a limit.
 const MAX_SAVED_SIZE = 20_000;
@@ -63,10 +74,8 @@ export function checkPattern(pattern) {
 }
 
 /** A pattern's share of `MAX_COMPLEXITY`. One `checkPattern` refuses has none. */
-export function complexity(pattern) {
-    if (isPlain(pattern) || !checkPattern(pattern).ok) return 0;
-    return finder(pattern, true).size;
-}
+export const complexity = (pattern) =>
+    checkPattern(pattern).ok ? cost(pattern) : 0;
 
 const native = (pattern, flags) => {
     const re = new RegExp(pattern, `${flags}g`);
@@ -101,19 +110,22 @@ function finder(pattern, caseSensitive) {
     return find;
 }
 
-export function test(pattern, text, caseSensitive = true) {
+export function test(pattern, text, caseSensitive = true, work = newWork()) {
     if (text.length > MAX_INPUT) return false;
+    let find;
     try {
-        const find = finder(pattern, caseSensitive);
-        // Every part of an album, and every route, may ask about one caption.
-        if (find.tested !== text) {
-            find.hit = find(text, 0, undefined, true) !== undefined;
-            find.tested = text;
-        }
-        return find.hit;
+        find = finder(pattern, caseSensitive);
     } catch {
         return false;
     }
+    // Every part of an album, and every route, may ask about one caption.
+    if (find.tested !== text) {
+        const hit = find(text, 0, work, true) !== undefined;
+        if (!hit) spend(work);
+        find.hit = hit;
+        find.tested = text;
+    }
+    return find.hit;
 }
 
 export function matchSpans(

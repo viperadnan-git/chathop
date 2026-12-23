@@ -41,7 +41,14 @@ declare module "$filters" {
         /** The patterns took too long, so the post is skipped. */
         slow?: boolean;
     };
-    export function explain(config: RouteConfig, msg: unknown): Verdict;
+    export type Work = { left: number };
+    export function newWork(): Work;
+    export class TooSlow extends Error {}
+    export function explain(
+        config: RouteConfig,
+        msg: unknown,
+        work?: Work,
+    ): Verdict;
     export function passes(config: RouteConfig, msg: unknown): boolean;
     export function mediaKind(msg: unknown): MediaKind;
 }
@@ -53,6 +60,7 @@ declare module "$transforms" {
         caption: unknown,
         input: Content,
         isText: boolean,
+        work?: { left: number },
     ): Content;
 }
 

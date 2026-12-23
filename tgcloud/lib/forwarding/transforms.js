@@ -112,13 +112,13 @@ export const captionRules = (caption, isText) =>
     isText ? { ...caption, strip: false } : caption;
 
 /** The words a copy goes out with, within Telegram's limit. */
-export const rewrite = (caption, input, isText) =>
+export const rewrite = (caption, input, isText, work) =>
     clamp(
-        applyCaption(captionRules(caption, isText), input),
+        applyCaption(captionRules(caption, isText), input, work),
         isText ? TEXT_LIMIT : CAPTION_LIMIT,
     );
 
-export function applyCaption(caption, input) {
+export function applyCaption(caption, input, work = newWork()) {
     if (caption.strip) return { text: "", entities: [] };
 
     const edits = [];
@@ -126,7 +126,6 @@ export function applyCaption(caption, input) {
         edits.push(...entitySpanEdits(input.entities, LINK_ENTITIES));
     if (caption.removeMentions)
         edits.push(...entitySpanEdits(input.entities, MENTION_ENTITIES));
-    const work = newWork();
     for (const rule of caption.replace) {
         edits.push(...ruleEdits(input.text, rule, work));
     }

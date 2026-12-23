@@ -33,6 +33,7 @@ let lastId = 0;
 /** A message update; `chat` is an id, and `over` anything else it carries. */
 export const message = (chat, over = { text: "hello" }) => ({
     message_id: ++lastId,
+    date: Math.floor(Date.now() / 1000),
     chat: { id: chat, type: chat > 0 ? "private" : "supergroup" },
     ...over,
 });

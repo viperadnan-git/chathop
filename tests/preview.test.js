@@ -3,6 +3,7 @@
 import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { addRoute } from "./helpers/data.js";
+import { runJobs } from "./helpers/jobs.js";
 import { calls, respond, setup } from "./helpers/sdk.js";
 
 const { parseConfig } = await import("../tgcloud/lib/config.js");
@@ -70,7 +71,8 @@ for (const [what, raw, over, arrives] of CASES)
         for (const method of ["sendMessage", "copyMessage", "forwardMessage"])
             respond(method, {});
         addRoute("r", 1, 1, 2, { config: raw });
-        await fanOut(asMessage(draft));
+        await fanOut({ ...asMessage(draft), date: 1 });
+        await runJobs();
 
         const shown = preview(parseConfig(raw), draft);
         const goesOut = shown.verdict.pass && !shown.dropped;

@@ -230,6 +230,13 @@ export const pruneConfig = (config) => ({
 // read from the row on the forwarding hot path.
 export const MAX_RULES = 100;
 
+/** Every rule of the config that holds a pattern. */
+export const regexRules = (config) => [
+    ...arr(config.filters?.whitelist).filter((r) => r.type === "regex"),
+    ...arr(config.filters?.blacklist).filter((r) => r.type === "regex"),
+    ...arr(config.caption?.replace).filter((r) => r.isRegex),
+];
+
 export function configIssue(config) {
     for (const [what, list] of [
         ["filter rules", config.filters?.whitelist],
@@ -240,12 +247,10 @@ export function configIssue(config) {
             return `That is too many ${what} (${MAX_RULES} max)`;
     }
 
-    const patterns = [
-        ...arr(config.filters?.whitelist).filter((r) => r.type === "regex"),
-        ...arr(config.filters?.blacklist).filter((r) => r.type === "regex"),
-        ...arr(config.caption?.replace).filter((r) => r.isRegex),
-    ];
-    const total = patterns.reduce((sum, r) => sum + complexity(r.pattern), 0);
+    const total = regexRules(config).reduce(
+        (sum, r) => sum + complexity(r.pattern),
+        0,
+    );
     return total > MAX_COMPLEXITY
         ? "These patterns are too complex together. Remove or simplify some."
         : null;

@@ -67,13 +67,26 @@ export const jobs = table(
         id: integer("id").primaryKey(),
         // A handler in tasks/runJobs.js.
         kind: text("kind").notNull(),
+        // Jobs of one lane run one at a time, in order. Null: on its own.
+        lane: text("lane"),
+        seq: integer("seq").notNull().default(0), // place in it, lowest first
         input: json("input").notNull(),
-        tries: integer("tries").notNull().default(0),
-        dueAt: integer("due_at").notNull(), // unix seconds
         priority: integer("priority").notNull().default(0), // lowest first
+        tries: integer("tries").notNull().default(0),
+        // Starts with no outcome yet: above 1, an earlier run was killed.
+        started: integer("started").notNull().default(0),
+        // Unix seconds. Null: waiting for its turn in the lane.
+        dueAt: integer("due_at"),
+        expiresAt: integer("expires_at"), // unix seconds; null: never
     },
+    // Partial, so a long line costs the worker nothing.
     (t) => ({
-        byPriority: index("idx_jobs_priority").on(t.priority, t.dueAt),
+        due: index("idx_jobs_due")
+            .on(t.priority, t.dueAt)
+            .where(sql`due_at IS NOT NULL`),
+        byLane: index("idx_jobs_lane")
+            .on(t.lane, t.dueAt, t.seq)
+            .where(sql`lane IS NOT NULL`),
     }),
 );
 

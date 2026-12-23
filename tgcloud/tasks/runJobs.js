@@ -1,4 +1,5 @@
 import { api } from "sdk";
+import { sendForward } from "../lib/forwarding/forward.js";
 import { runJobs } from "../lib/queue.js";
 
 // Return: done, or `{ next, delay }` to go on. Throw: retried, unless Telegram
@@ -8,6 +9,8 @@ const handlers = {
     call: async ({ method, params }) => {
         await api[method](params);
     },
+    forward: sendForward,
 };
 
-export default () => runJobs(handlers);
+export default (_input, ctx) =>
+    runJobs(handlers, { sweep: Boolean(ctx?.task?.schedule) });

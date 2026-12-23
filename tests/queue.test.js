@@ -2,7 +2,7 @@
 
 import { beforeEach, test } from "bun:test";
 import assert from "node:assert/strict";
-import { drain, isDue, jobs, runJobs } from "./helpers/jobs.js";
+import { drain, isDue, jobs, runJobs, sweep } from "./helpers/jobs.js";
 import {
     enqueued,
     platform,
@@ -13,7 +13,11 @@ import {
     sqlite,
 } from "./helpers/sdk.js";
 
-const { enqueue, runJobs: work } = await import("../tgcloud/lib/queue.js");
+const {
+    enqueue,
+    enqueueInLanes,
+    runJobs: work,
+} = await import("../tgcloud/lib/queue.js");
 
 setup();
 
@@ -41,8 +45,8 @@ test("two workers at once send everything, nobody twice", async () => {
         Array.from({ length: 200 }, (_, i) => job(i + 1)),
     );
     await runJobs();
-    assert.equal(messages.length, 5, "a batch at a time");
-    assert.equal(enqueued.length, 2, "a full batch wakes the next run");
+    assert.equal(messages.length, 8, "a batch at a time");
+    assert.equal(enqueued[1].delay, 0, "a full batch wakes the next run");
     await Promise.all([drain(), drain()]);
     assert.equal(messages.length, 200);
     assert.equal(recipients(), 200);
@@ -80,13 +84,16 @@ test("a passing fault is retried, but not for ever", async () => {
         messages = [];
         refusals = { 5: fault };
         await enqueue("call", [job(5)]);
-        for (let tries = 1; tries <= 4; tries++) {
+        for (const [tries, wait] of [
+            [1, 5],
+            [2, 20],
+            [3, 80],
+        ]) {
             await runJobs();
             assert.equal(jobs()[0].tries, tries);
-            assert.ok(jobs()[0].wait > 50, "not before the lease ends");
+            assert.ok(Math.abs(jobs()[0].wait - wait) <= 1);
             isDue();
         }
-        refusals = {};
         await runJobs();
         assert.equal(jobs().length, 0);
         assert.equal(messages.length, 0);
@@ -131,7 +138,7 @@ test("a job goes on from the step it last saved", async () => {
     assert.deepEqual(job.input, { cursor: 2 });
     assert.equal(job.tries, 0, "a finished step clears the tries");
     assert.ok(job.wait > 25 && job.wait <= 30);
-    assert.equal(enqueued.at(-1).delay, 30);
+    assert.ok(enqueued.at(-1).delay <= 30, "someone looks by then");
 
     fault = new Error("network");
     isDue();
@@ -145,19 +152,184 @@ test("a job goes on from the step it last saved", async () => {
     assert.equal(jobs().length, 0);
 });
 
-test("several jobs going on wake the worker once, for the soonest", async () => {
+test("jobs going on wake the worker for the soonest", async () => {
     await enqueue("walk", [{ delay: 40 }, { delay: 10 }, { delay: 20 }]);
-    const before = enqueued.length;
+    enqueued.length = 0;
     await run(() =>
         work({ walk: ({ delay }) => ({ next: { delay }, delay }) }),
     );
-    assert.equal(enqueued.length, before + 1);
-    assert.equal(enqueued.at(-1).delay, 10);
+    const [first, ...rest] = enqueued.map((t) => t.delay);
+    assert.equal(first, 35, "in case this run dies");
+    assert.deepEqual([...new Set(rest)], [10]);
 });
 
 test("what Telegram answers a call is not a next step", async () => {
     respond("sendMessage", () => ({ next: { method: "sendMessage" } }));
     await enqueue("call", [job(1)]);
     await runJobs();
+    assert.equal(jobs().length, 0);
+});
+
+// --- lanes -------------------------------------------------------------------
+
+const DAY = 86_400;
+const inLane = (lane, ...names) =>
+    names.map((name) => ({ lane, seq: 0, input: { name } }));
+
+/** Sends jobs through lanes, noting what ran and what overlapped. */
+function recorder() {
+    const ran = [];
+    const busy = new Set();
+    const overlaps = [];
+    const lane = async ({ name }, job) => {
+        if (busy.has(job.lane)) overlaps.push(name);
+        busy.add(job.lane);
+        await Bun.sleep(1);
+        busy.delete(job.lane);
+        ran.push(name);
+    };
+    const save = (jobs) =>
+        run(() => enqueueInLanes("lane", jobs, { ttl: DAY }));
+    const next = (options) => run(() => work({ lane }, options));
+    return { ran, overlaps, save, next };
+}
+
+test("a free lane wakes the worker, a busy one has it already", async () => {
+    const { ran, save, next } = recorder();
+    await save([...inLane("a", 1, 2), ...inLane("b", 3)]);
+    assert.deepEqual(
+        enqueued.map((t) => t.delay),
+        [0],
+    );
+    await save(inLane("a", 4));
+    assert.equal(enqueued.length, 1);
+    await next();
+    assert.deepEqual(ran, [1, 3, 2, 4]);
+    assert.equal(jobs().length, 0);
+});
+
+test("a lane keeps its order, one at a time, whoever runs it", async () => {
+    const { ran, overlaps, save, next } = recorder();
+    const names = Array.from({ length: 40 }, (_, i) => i);
+    await Promise.all([
+        ...names.map((n) => save(inLane("a", n))),
+        ...names.map(() => next()),
+    ]);
+    for (let i = 0; i < 60 && jobs().length; i++) {
+        isDue();
+        await Promise.all([next(), next()]);
+    }
+    assert.deepEqual(ran, names);
+    assert.deepEqual(overlaps, []);
+});
+
+test("a line goes by place, not by who saved first", async () => {
+    const { ran, save, next } = recorder();
+    const at = (seq) => save([{ lane: "a", seq, input: { name: seq } }]);
+    await Promise.all([5, 3, 9, 1, 7].map(at));
+    await next();
+    assert.deepEqual(ran, [5, 1, 3, 7, 9], "5 was up before the rest came");
+});
+
+test("a stuck lane does not hold up another", async () => {
+    const { ran, save, next } = recorder();
+    await save(inLane("stuck", "s1"));
+    await run(() =>
+        work({
+            lane: () => {
+                throw refuse(429, "Too Many Requests", { retry_after: 500 });
+            },
+        }),
+    );
+    await save([...inLane("stuck", "s2"), ...inLane("b", "b1")]);
+    await next();
+    assert.deepEqual(ran, ["b1"]);
+    isDue();
+    await next();
+    assert.deepEqual(ran, ["b1", "s1", "s2"]);
+});
+
+test("a killed run is noticed, and its lane goes on", async () => {
+    const { save } = recorder();
+    const seen = [];
+    const handlers = {
+        lane: ({ name }, { killed }) => void seen.push([name, killed]),
+    };
+    await save(inLane("a", 1));
+    run(() => work({ lane: () => new Promise(() => {}) })); // killed here
+    await Bun.sleep(5);
+    await save(inLane("a", 2));
+    await run(() => work(handlers));
+    assert.deepEqual(seen, [], "it may still be running");
+    assert.ok(enqueued.at(-1).delay >= 34, "someone will look again");
+    isDue();
+    await run(() => work(handlers));
+    assert.deepEqual(seen, [
+        [1, true],
+        [2, false],
+    ]);
+});
+
+test("a run killed between two jobs of a lane does not stop it", async () => {
+    const { ran, next } = recorder();
+    sqlite.run(
+        `INSERT INTO jobs (kind, lane, input) VALUES ('lane', 'a', '{"name":1}')`,
+    );
+    await next();
+    assert.deepEqual(ran, []);
+    await next({ sweep: true });
+    assert.deepEqual(ran, [1]);
+});
+
+test("many lanes at once: each run takes a batch and wakes the next", async () => {
+    const { ran, save, next } = recorder();
+    await save(Array.from({ length: 95 }, (_, i) => inLane(`l${i}`, i)[0]));
+    for (let runs = 0; enqueued.shift()?.delay === 0; runs++) {
+        assert.ok(runs < 30, "runs keep waking each other");
+        await next();
+    }
+    assert.equal(new Set(ran).size, 95);
+    assert.equal(ran.length, 95);
+});
+
+test("what waited too long is dropped, and the lane goes on", async () => {
+    const { ran, save, next } = recorder();
+    for (let i = 0; i < 6; i++)
+        sqlite.run(
+            `INSERT INTO jobs (kind, lane, input, due_at, expires_at)
+             VALUES ('lane', 'a', '{"name":"old"}', ${i ? "NULL" : "unixepoch()"}, unixepoch() - 1)`,
+        );
+    await save(inLane("a", "new"));
+    await next({ sweep: true });
+    assert.deepEqual(ran, ["new"]);
+    assert.equal(jobs().length, 0);
+});
+
+test("a retry that comes due too late is dropped too", async () => {
+    const { ran, next } = recorder();
+    sqlite.run(
+        `INSERT INTO jobs (kind, lane, input, due_at, expires_at)
+         VALUES ('lane', 'a', '{"name":"old"}', unixepoch(), unixepoch() - 1)`,
+    );
+    await next();
+    assert.deepEqual(ran, []);
+    assert.equal(jobs().length, 0);
+});
+
+test("wake-ups do not multiply while lanes wait", async () => {
+    const { save, next } = recorder();
+    for (let l = 0; l < 5; l++)
+        await save(inLane(`l${l}`, ...Array.from({ length: 12 }, (_, i) => i)));
+    enqueued.length = 0;
+    for (let i = 0; i < 20; i++) await next();
+    assert.ok(enqueued.length <= 3, `${enqueued.length} for 20 idle runs`);
+});
+
+test("a call killed every time is given up on", async () => {
+    await enqueue("call", [job(1)]);
+    sqlite.run("UPDATE jobs SET tries = 4, started = 4");
+    await runJobs();
+    assert.equal(messages.length, 0);
+    await sweep();
     assert.equal(jobs().length, 0);
 });

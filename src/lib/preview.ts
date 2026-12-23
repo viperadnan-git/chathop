@@ -1,4 +1,4 @@
-import { explain, type Verdict } from "$filters";
+import { explain, newWork, TooSlow, type Verdict } from "$filters";
 import { type Entity, rewrite } from "$transforms";
 import type { MediaKind, RouteConfig } from "./config-types";
 
@@ -69,9 +69,11 @@ export function preview(config: RouteConfig, draft: Draft): Preview {
     let verdict: Verdict;
     let out = { text: draft.body, entities };
     try {
-        verdict = explain(config, asMessage(draft, entities));
-        if (!forwarded) out = rewrite(config.caption, out, isText);
-    } catch {
+        const work = newWork();
+        verdict = explain(config, asMessage(draft, entities), work);
+        if (!forwarded) out = rewrite(config.caption, out, isText, work);
+    } catch (error) {
+        if (!(error instanceof TooSlow)) throw error;
         // The patterns took too long, and the forwarder skips such a post.
         verdict = { pass: false, slow: true };
     }

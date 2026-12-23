@@ -1,5 +1,7 @@
 import { MEDIA_KINDS } from "../config.js";
-import { test as regexTest } from "./regex.js";
+import { newWork, test as regexTest } from "./regex.js";
+
+export { newWork, TooSlow } from "./regex.js";
 
 export function mediaKind(msg) {
     for (const kind of MEDIA_KINDS) {
@@ -45,7 +47,7 @@ function senderIdentities(msg) {
 
 // `folded` is one sweep's lowercased haystacks: every keyword rule wants the
 // same one, and the text runs to 4096 characters.
-function matches(rule, msg, folded) {
+function matches(rule, msg, folded, work) {
     switch (rule.type) {
         case "keyword": {
             const text = haystack(msg, rule.target);
@@ -57,7 +59,7 @@ function matches(rule, msg, folded) {
         case "regex": {
             const text = haystack(msg, rule.target);
             return text
-                ? regexTest(rule.pattern, text, rule.caseSensitive)
+                ? regexTest(rule.pattern, text, rule.caseSensitive, work)
                 : false;
         }
         case "media":
@@ -74,18 +76,19 @@ function matches(rule, msg, folded) {
     }
 }
 
-export function explain(config, msg) {
+/** `work`: see `newWork` in ./regex.js. Throws `TooSlow` when it runs out. */
+export function explain(config, msg, work = newWork()) {
     const { whitelist, blacklist } = config.filters;
     const folded = {};
 
-    const denied = blacklist.find((rule) => matches(rule, msg, folded));
+    const denied = blacklist.find((rule) => matches(rule, msg, folded, work));
     if (denied) return { pass: false, list: "block", rule: denied };
     if (whitelist.length === 0) return { pass: true };
 
-    const allowed = whitelist.find((rule) => matches(rule, msg, folded));
+    const allowed = whitelist.find((rule) => matches(rule, msg, folded, work));
     return allowed
         ? { pass: true, list: "allow", rule: allowed }
         : { pass: false, list: "allow" };
 }
 
-export const passes = (config, msg) => explain(config, msg).pass;
+export const passes = (config, msg, work) => explain(config, msg, work).pass;

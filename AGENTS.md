@@ -73,7 +73,8 @@ import `sdk`.
   any other fails the test.
 - The fake cannot prove how the platform behaves: use `tgcloud run` for that.
 - A user's regex runs only through `lib/forwarding/regex.js`, which bounds its
-  time. A run gets about 3 s of CPU (measured by others, not documented).
+  time. A handler is killed after 3 s and a task after 30 s, wall
+  time (measured, not documented).
 
 ## Front-end rules
 
@@ -110,5 +111,9 @@ bunx tgcloud run endpoints/getRoutes '{}' --ctx '{ initData: { user: { id: 1 } }
 - For work that must survive a killed run or be retried, `enqueue` a job
   (`lib/queue.js`) with a handler in `tasks/runJobs.js`. It may run twice.
   A long one works in steps: return `{ next, delay }` to go on from `next`.
+- Forwards go through `enqueueInLanes` in the same queue: one lane per
+  destination, so each chat gets its posts one at a time, in order. Never send
+  one from a handler: Telegram slows a busy chat by holding the call with no
+  error, the handler is killed at 3 s, and the post is lost.
 - Don't add `X-Frame-Options` or a restrictive `frame-ancestors`: Telegram Web
   opens the Mini App in an iframe.
