@@ -1,8 +1,8 @@
 import { api } from "sdk";
 import { botId } from "./app.js";
 import { ABSENT, classify } from "./health.js";
-import { notifyStopped } from "./notify.js";
-import { isPresent, postVerdict } from "./rights.js";
+import { stopRoutes } from "./notify.js";
+import { cannotPost, isPresent, postVerdict } from "./rights.js";
 import * as store from "./store.js";
 
 const whyNot = (error) => {
@@ -44,7 +44,7 @@ export async function canReadFrom(userId, chat) {
 }
 
 /** `undefined` when Telegram will not say. */
-export async function describe(chatId) {
+async function describe(chatId) {
     try {
         return await api.getChat({ chat_id: chatId });
     } catch {
@@ -63,8 +63,9 @@ export async function canPostTo(userId, chat) {
         : { ok: false, error: "you need to be an admin of that chat" };
 }
 
+/** `undefined` when Telegram will not say. */
 export async function canBotPost(chat) {
-    if (chat.type === "private") return { ok: false, status: "unprovable" };
+    if (chat.type === "private") return undefined;
 
     let member;
     try {
@@ -78,9 +79,21 @@ export async function canBotPost(chat) {
         const verdict = classify(error);
         return verdict.kind === "permanent"
             ? { ok: false, status: verdict.status }
-            : { ok: false, status: "unprovable" };
+            : undefined;
     }
     return postVerdict(chat.type, member, chat);
+}
+
+/** `classify`, checking the chat when the error alone cannot tell. */
+export async function judge(error, destChatId) {
+    const verdict = classify(error);
+    // Only a send proves anything about a person, whose ids are positive.
+    if (!verdict.askChat || destChatId > 0) return verdict;
+    const chat = await describe(destChatId);
+    const post = chat && (await canBotPost(chat));
+    return cannotPost(post)
+        ? { kind: "permanent", status: post.status }
+        : verdict;
 }
 
 /**
@@ -103,26 +116,17 @@ export async function botPresence(chatId) {
 export async function reconcileChat(chat, verdict) {
     await store.notePostRights(chat.id, verdict);
 
-    const blocked = verdict && !verdict.ok && verdict.status !== "unprovable";
+    const blocked = cannotPost(verdict);
     const gone = blocked && ABSENT.includes(verdict.status);
 
     if (blocked) {
         // Gone from the chat breaks both ends; present but unable to post
         // breaks only the routes that post into it.
-        const routes = await store.stopRoutesForChat(
+        const routes = await stopRoutes(
             chat.id,
             verdict.status,
             gone ? "any" : "destination",
         );
-        if (routes.length)
-            console.info(
-                `chat ${chat.id} ${verdict.status}: ${routes.length} stopped`,
-            );
-        await notifyStopped({
-            chatId: chat.id,
-            status: verdict.status,
-            routes,
-        });
         if (gone) return -routes.length;
     }
 

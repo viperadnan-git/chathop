@@ -19,6 +19,9 @@ const POSTS = /^can_send_(?!other_messages|polls)/;
 const canSendAny = (rights) =>
     Object.entries(rights).some(([right, held]) => POSTS.test(right) && held);
 
+/** A sure no: `undefined` only means Telegram would not say. */
+export const cannotPost = (verdict) => verdict?.ok === false;
+
 /**
  * The same answer read for posting.
  *

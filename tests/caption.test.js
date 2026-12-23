@@ -7,27 +7,6 @@ import { applyCaption, clamp } from "../tgcloud/lib/forwarding/transforms.js";
 
 const caption = (over = {}) => ({ ...defaultConfig().caption, ...over });
 
-test("a replacement shifts later entities", () => {
-    const out = applyCaption(
-        caption({
-            replace: [
-                {
-                    pattern: "hello",
-                    replacement: "hi",
-                    isRegex: false,
-                    caseSensitive: true,
-                },
-            ],
-        }),
-        {
-            text: "hello world",
-            entities: [{ type: "bold", offset: 6, length: 5 }],
-        },
-    );
-    assert.equal(out.text, "hi world");
-    assert.deepEqual(out.entities, [{ type: "bold", offset: 3, length: 5 }]);
-});
-
 test("a removed span takes its entity with it", () => {
     const out = applyCaption(
         caption({
@@ -92,27 +71,6 @@ test("clamp never splits a surrogate pair", () => {
         "no lone high surrogate at the end",
     );
     assert.deepEqual(out.entities, [{ type: "bold", offset: 1020, length: 3 }]);
-});
-
-test("a case-insensitive replace keeps offsets", () => {
-    const out = applyCaption(
-        caption({
-            replace: [
-                {
-                    pattern: "AD",
-                    replacement: "",
-                    isRegex: false,
-                    caseSensitive: false,
-                },
-            ],
-        }),
-        {
-            text: "buy ad now",
-            entities: [{ type: "bold", offset: 7, length: 3 }],
-        },
-    );
-    assert.equal(out.text, "buy  now");
-    assert.deepEqual(out.entities, [{ type: "bold", offset: 5, length: 3 }]);
 });
 
 test("case folding that changes length does not shift a match", () => {

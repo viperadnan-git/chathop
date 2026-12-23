@@ -3,10 +3,19 @@ import { stoppedNotice } from "./notice.js";
 import { enqueue } from "./queue.js";
 import * as store from "./store.js";
 
-/** Tells owners which routes a broken chat stopped. Never throws: the stop is
- * saved, and the app shows it. */
-export async function notifyStopped(stop) {
-    if (stop.routes.length === 0) return;
+/** Stops the active routes a broken chat breaks, and tells their owners.
+ * `scope` as in `store.stopRoutesForChat`. Returns the routes it stopped. */
+export async function stopRoutes(chatId, status, scope) {
+    const routes = await store.stopRoutesForChat(chatId, status, scope);
+    if (routes.length) {
+        console.info(`chat ${chatId} ${status}: ${routes.length} stopped`);
+        await notifyStopped({ chatId, status, routes });
+    }
+    return routes;
+}
+
+/** Never throws: the stop is saved, and the app shows it. */
+async function notifyStopped(stop) {
     try {
         await enqueue("call", await noticesFor(stop));
     } catch (error) {

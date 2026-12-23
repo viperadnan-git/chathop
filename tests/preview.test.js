@@ -1,137 +1,107 @@
-// The editor's preview of what a route would send.
+// The editor's preview must show what the forwarder really sends.
 
 import { test } from "bun:test";
 import assert from "node:assert/strict";
-import { parseConfig } from "../tgcloud/lib/config.js";
+import { addRoute } from "./helpers/data.js";
+import { calls, respond, setup } from "./helpers/sdk.js";
 
-test("preview matches the forwarder", async () => {
-    const { preview } = await import("../src/lib/preview.ts");
-    const cfg = (over) => parseConfig(over);
-    const draft = (over = {}) => ({ body: "hello", kind: "text", ...over });
+const { parseConfig } = await import("../tgcloud/lib/config.js");
+const { fanOut } = await import("../tgcloud/lib/forwarding/forward.js");
+const { asMessage, preview } = await import("../src/lib/preview.ts");
 
-    const plain = preview(cfg({}), draft());
-    assert.deepEqual(
-        [plain.verdict.pass, plain.text, plain.dropped],
-        [true, "hello", false],
-    );
+setup();
 
-    const blocked = preview(
-        cfg({ filters: { blacklist: [{ type: "keyword", value: "spam" }] } }),
-        draft({ body: "buy SPAM now" }),
-    );
-    assert.equal(blocked.verdict.pass, false);
-    assert.equal(blocked.verdict.list, "block");
-    assert.equal(blocked.verdict.rule.value, "spam");
+const caption = (over) => ({ caption: over });
+const never = (rule) => ({ filters: { blacklist: [rule] } });
 
-    const byName = cfg({
-        filters: {
-            whitelist: [{ type: "keyword", value: ".mkv", target: "filename" }],
-        },
-    });
-    assert.equal(
-        preview(byName, draft({ kind: "document", fileName: "show.mkv" }))
-            .verdict.pass,
-        true,
-    );
-    assert.equal(
-        preview(byName, draft({ kind: "document", fileName: "show.avi" }))
-            .verdict.pass,
-        false,
-    );
-    assert.equal(preview(byName, draft({ kind: "photo" })).verdict.pass, false);
-
-    const onlyPhotos = cfg({
-        filters: { whitelist: [{ type: "media", kinds: ["photo"] }] },
-    });
-    assert.equal(
-        preview(onlyPhotos, draft({ kind: "photo" })).verdict.pass,
-        true,
-    );
-    assert.equal(preview(onlyPhotos, draft()).verdict.pass, false);
-
-    const bySender = cfg({
-        filters: { blacklist: [{ type: "sender", usernames: ["spammer"] }] },
-    });
-    assert.equal(
-        preview(bySender, draft({ sender: "@SpamMer" })).verdict.pass,
-        false,
-    );
-    assert.equal(
-        preview(bySender, draft({ sender: "@someone" })).verdict.pass,
-        true,
-    );
-    const byId = cfg({
-        filters: { blacklist: [{ type: "sender", ids: [42] }] },
-    });
-    assert.equal(preview(byId, draft({ sender: "42" })).verdict.pass, false);
-    assert.equal(preview(byId, draft({ sender: "43" })).verdict.pass, true);
-
-    assert.equal(
-        preview(cfg({ caption: { prepend: "via", append: "end" } }), draft())
-            .text,
+// [what, config, draft, what arrives]: a draft is a text saying "hello" unless
+// it says more, and nothing arrives when there is no text for it.
+const CASES = [
+    ["no rules", {}, {}, "hello"],
+    ["blocked", never({ type: "keyword", value: "hell" }), {}],
+    [
+        "added lines",
+        caption({ prepend: "via", append: "end" }),
+        {},
         "via\nhello\nend",
-    );
-    assert.equal(
-        preview(
-            cfg({
-                caption: {
-                    replace: [{ pattern: "hello", replacement: "hi" }],
-                },
-            }),
-            draft(),
-        ).text,
+    ],
+    [
+        "links and mentions",
+        caption({ removeLinks: true, removeMentions: true }),
+        { body: "see https://x.test/a or ask @someone now" },
+        "see  or ask  now",
+    ],
+    [
+        "replaced text",
+        caption({ replace: [{ pattern: "hello", replacement: "hi" }] }),
+        {},
         "hi",
-    );
+    ],
+    [
+        "emptied text",
+        caption({ replace: [{ pattern: "hello", replacement: "" }] }),
+        {},
+    ],
+    ["remove caption, text", caption({ strip: true }), {}, "hello"],
+    ["remove caption, photo", caption({ strip: true }), { kind: "photo" }, ""],
+    [
+        "forward mode",
+        { mode: "forward", ...caption({ prepend: "via", strip: true }) },
+        {},
+        "hello",
+    ],
+    [
+        "too long a text",
+        caption({ prepend: "via" }),
+        { body: "x".repeat(4096) },
+        `via\n${"x".repeat(4092)}`,
+    ],
+    [
+        "too long a caption",
+        caption({ prepend: "via" }),
+        { body: "x".repeat(1024), kind: "photo" },
+        `via\n${"x".repeat(1020)}`,
+    ],
+];
 
-    assert.equal(
-        preview(
-            cfg({ caption: { removeLinks: true } }),
-            draft({
-                body: "see https://x.test/a now",
-            }),
-        ).text,
-        "see  now",
-    );
-    assert.equal(
-        preview(
-            cfg({ caption: { removeMentions: true } }),
-            draft({
-                body: "ping @someone please",
-            }),
-        ).text,
-        "ping  please",
-    );
+for (const [what, raw, over, arrives] of CASES)
+    test(`preview matches the forwarder: ${what}`, async () => {
+        const draft = { body: "hello", kind: "text", ...over };
+        for (const method of ["sendMessage", "copyMessage", "forwardMessage"])
+            respond(method, {});
+        addRoute("r", 1, 1, 2, { config: raw });
+        await fanOut(asMessage(draft));
 
-    const stripped = preview(cfg({ caption: { strip: true } }), draft());
-    assert.equal(stripped.text, "");
-    assert.equal(stripped.dropped, true);
-    assert.equal(
-        preview(cfg({ caption: { strip: true } }), draft({ kind: "photo" }))
-            .dropped,
-        false,
-    );
+        const shown = preview(parseConfig(raw), draft);
+        const goesOut = shown.verdict.pass && !shown.dropped;
+        assert.equal(goesOut, arrives !== undefined);
+        assert.equal(calls.length, goesOut ? 1 : 0);
+        if (!goesOut) return;
+        assert.equal(shown.text, arrives);
 
-    const fwd = preview(
-        cfg({ mode: "forward", caption: { prepend: "via", strip: true } }),
-        draft(),
-    );
-    assert.deepEqual(
-        [fwd.forwarded, fwd.text, fwd.dropped],
-        [true, "hello", false],
-    );
-
-    const long = "x".repeat(5000);
-    assert.equal(preview(cfg({}), draft({ body: long })).text.length, 4096);
-    assert.equal(
-        preview(cfg({}), draft({ body: long, kind: "photo" })).text.length,
-        1024,
-    );
-
-    const both = cfg({
-        filters: {
-            whitelist: [{ type: "keyword", value: "hello" }],
-            blacklist: [{ type: "keyword", value: "hello" }],
-        },
+        const [{ method, params }] = calls;
+        assert.equal(method === "forwardMessage", shown.forwarded);
+        // Neither field: Telegram sends the original as it is.
+        assert.equal(params.text ?? params.caption ?? draft.body, shown.text);
+        const entities = params.entities ?? params.caption_entities;
+        if (entities) assert.deepEqual(entities, shown.entities);
     });
-    assert.equal(preview(both, draft()).verdict.list, "block");
+
+test("a draft's file name, kind and sender reach the rules", () => {
+    const blocks = (rule, over) =>
+        !preview(parseConfig(never(rule)), {
+            body: "hello",
+            kind: "document",
+            ...over,
+        }).verdict.pass;
+    const mkv = { type: "keyword", value: ".mkv", target: "filename" };
+    assert.equal(blocks(mkv, { fileName: "show.mkv" }), true);
+    assert.equal(blocks(mkv, { fileName: "show.avi" }), false);
+    const photos = { type: "media", kinds: ["photo"] };
+    assert.equal(blocks(photos, { kind: "photo" }), true);
+    assert.equal(blocks(photos, {}), false);
+    const people = { type: "sender", usernames: ["spammer"], ids: [42] };
+    assert.equal(blocks(people, { sender: "@SpamMer" }), true);
+    assert.equal(blocks(people, { sender: "42" }), true);
+    assert.equal(blocks(people, { sender: "43" }), false);
 });

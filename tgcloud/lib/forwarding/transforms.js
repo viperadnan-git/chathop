@@ -1,4 +1,4 @@
-import { matchSpans } from "./regex.js";
+import { matchSpans, newWork } from "./regex.js";
 
 // Telegram entity offsets are UTF-16 code units, as are JS string indices.
 // Do not introduce a conversion.
@@ -55,12 +55,13 @@ const ESCAPE = /[.*+?^${}()|[\]\\]/g;
 const spanEdits = (spans, replacement) =>
     spans.map(({ start, end }) => ({ start, end, replacement }));
 
-const ruleEdits = (text, rule) =>
+const ruleEdits = (text, rule, work) =>
     spanEdits(
         matchSpans(
             rule.isRegex ? rule.pattern : rule.pattern.replace(ESCAPE, "\\$&"),
             text,
             rule.caseSensitive,
+            work,
         ),
         rule.replacement,
     );
@@ -103,6 +104,20 @@ export function clamp(input, limit) {
     return { text, entities };
 }
 
+export const CAPTION_LIMIT = 1024;
+const TEXT_LIMIT = 4096;
+
+/** A text message has no caption to remove; stripping it would drop it. */
+export const captionRules = (caption, isText) =>
+    isText ? { ...caption, strip: false } : caption;
+
+/** The words a copy goes out with, within Telegram's limit. */
+export const rewrite = (caption, input, isText) =>
+    clamp(
+        applyCaption(captionRules(caption, isText), input),
+        isText ? TEXT_LIMIT : CAPTION_LIMIT,
+    );
+
 export function applyCaption(caption, input) {
     if (caption.strip) return { text: "", entities: [] };
 
@@ -111,8 +126,9 @@ export function applyCaption(caption, input) {
         edits.push(...entitySpanEdits(input.entities, LINK_ENTITIES));
     if (caption.removeMentions)
         edits.push(...entitySpanEdits(input.entities, MENTION_ENTITIES));
+    const work = newWork();
     for (const rule of caption.replace) {
-        edits.push(...ruleEdits(input.text, rule));
+        edits.push(...ruleEdits(input.text, rule, work));
     }
 
     // Right to left, so offsets of pending edits stay valid.

@@ -1,5 +1,5 @@
 import { explain, type Verdict } from "$filters";
-import { applyCaption, clamp, type Entity } from "$transforms";
+import { type Entity, rewrite } from "$transforms";
 import type { MediaKind, RouteConfig } from "./config-types";
 
 export type Draft = {
@@ -17,9 +17,6 @@ export type Preview = {
     dropped: boolean;
     forwarded: boolean;
 };
-
-const TEXT_LIMIT = 4096;
-const CAPTION_LIMIT = 1024;
 
 const NAMED: MediaKind[] = ["document", "video", "audio", "animation"];
 
@@ -67,22 +64,23 @@ export function asMessage(draft: Draft, entities = entitiesOf(draft.body)) {
 /** What the route would do with this draft, rules and all. */
 export function preview(config: RouteConfig, draft: Draft): Preview {
     const entities = entitiesOf(draft.body);
-    const verdict = explain(config, asMessage(draft, entities));
     const forwarded = config.mode === "forward";
-
-    const out = forwarded
-        ? { text: draft.body, entities }
-        : clamp(
-              applyCaption(config.caption, { text: draft.body, entities }),
-              draft.kind === "text" ? TEXT_LIMIT : CAPTION_LIMIT,
-          );
+    const isText = draft.kind === "text";
+    let verdict: Verdict;
+    let out = { text: draft.body, entities };
+    try {
+        verdict = explain(config, asMessage(draft, entities));
+        if (!forwarded) out = rewrite(config.caption, out, isText);
+    } catch {
+        // The patterns took too long, and the forwarder skips such a post.
+        verdict = { pass: false, slow: true };
+    }
 
     return {
         verdict,
         text: out.text,
         entities: out.entities,
-        dropped:
-            verdict.pass && !forwarded && draft.kind === "text" && !out.text,
+        dropped: verdict.pass && !forwarded && isText && !out.text,
         forwarded,
     };
 }

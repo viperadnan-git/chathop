@@ -38,6 +38,8 @@ declare module "$filters" {
         pass: boolean;
         list?: "allow" | "block";
         rule?: Rule;
+        /** The patterns took too long, so the post is skipped. */
+        slow?: boolean;
     };
     export function explain(config: RouteConfig, msg: unknown): Verdict;
     export function passes(config: RouteConfig, msg: unknown): boolean;
@@ -47,8 +49,11 @@ declare module "$filters" {
 declare module "$transforms" {
     export type Entity = { type: string; offset: number; length: number };
     export type Content = { text: string; entities: Entity[] };
-    export function applyCaption(caption: unknown, input: Content): Content;
-    export function clamp(input: Content, limit: number): Content;
+    export function rewrite(
+        caption: unknown,
+        input: Content,
+        isText: boolean,
+    ): Content;
 }
 
 declare module "$status" {

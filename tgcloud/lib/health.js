@@ -46,7 +46,7 @@ export const stuckReason = (
  * source needs; `undefined` proves nothing. An admin that cannot post still
  * sees every message — except in a channel it is only a member of. */
 export function canRead(verdict) {
-    if (!verdict || verdict.status === "unprovable") return undefined;
+    if (!verdict) return undefined;
     if (ABSENT.includes(verdict.status)) return false;
     return verdict.status !== "not_admin";
 }

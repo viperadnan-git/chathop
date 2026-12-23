@@ -21,7 +21,7 @@ the `tgcloud` CLI syncs it with the cloud. The rest of the root is ours.
 | `tgcloud/tasks/`     | Background jobs (`tasks.enqueue`, a schedule, or `tgcloud run`). Flat. |
 | `src/`               | The Mini App (Svelte 5 + Vite), built to `dist/`.              |
 | `tgcloud.jsonc`      | Project config; `"static"` names the build folder to host.     |
-| `tests/`             | Offline `bun test` checks of the pure logic.                   |
+| `tests/`             | Offline `bun test` checks. `helpers/sdk.js` fakes the platform. |
 | `.tgcloud/`          | CLI state. **Never read or edit.**                             |
 
 Only `.js` files in those `tgcloud/` folders deploy, plus `dist/` as the Mini
@@ -62,8 +62,18 @@ App at `https://app<app_id>.tgcloud.ai/`.
 ## Shared code with the front end
 
 `src/` may import a `tgcloud/lib/` module through the Vite alias, so both sides
-share one definition (route config, status labels). Such a module, and anything
-`tests/` covers, must not import `sdk`; only `tests/stops.test.js` fakes it.
+share one definition (route config, status labels). Such a module must not
+import `sdk`.
+
+## Tests
+
+- A test of code that imports `sdk` calls `setup()` from `tests/helpers/sdk.js`
+  and loads that code with `await import()`. The fake builds its tables from
+  `schema.js`. Give each Bot API method an answer with `respond()`; a call to
+  any other fails the test.
+- The fake cannot prove how the platform behaves: use `tgcloud run` for that.
+- A user's regex runs only through `lib/forwarding/regex.js`, which bounds its
+  time. A run gets about 3 s of CPU (measured by others, not documented).
 
 ## Front-end rules
 

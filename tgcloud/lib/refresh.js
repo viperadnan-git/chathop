@@ -1,9 +1,10 @@
 import { api } from "sdk";
 import { botPresence, canBotPost } from "./access.js";
 import { canRead, classify } from "./health.js";
-import { notifyStopped } from "./notify.js";
+import { stopRoutes } from "./notify.js";
 import { capturePhoto } from "./photos.js";
 import { pooled } from "./pool.js";
+import { cannotPost } from "./rights.js";
 import * as store from "./store.js";
 
 // A stop these checks can actually contradict. The stops only a send could
@@ -58,8 +59,8 @@ export async function refreshFor(userId, routeId, again = true) {
             const verdict = await canBotPost(chat);
             await store.notePostRights(id, verdict);
             verdicts.set(id, verdict);
-            postable.set(id, verdict.ok);
-            if (!verdict.ok && verdict.status !== "unprovable")
+            postable.set(id, verdict?.ok);
+            if (cannotPost(verdict))
                 stops.push([id, verdict.status, "destination"]);
         }
     });
@@ -106,9 +107,7 @@ export async function refreshFor(userId, routeId, again = true) {
     }
     let stopped = 0;
     for (const [chatId, [status, scope]] of byChat) {
-        const routes = await store.stopRoutesForChat(chatId, status, scope);
-        stopped += routes.length;
-        await notifyStopped({ chatId, status, routes });
+        stopped += (await stopRoutes(chatId, status, scope)).length;
     }
 
     const revived = await store.reviveRoutes(

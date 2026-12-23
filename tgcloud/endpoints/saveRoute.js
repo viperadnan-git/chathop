@@ -6,11 +6,9 @@ import {
     ruleIssue,
 } from "../lib/config.js";
 import { caller, forApp, ownedRoute } from "../lib/endpoint.js";
+import { CAPTION_LIMIT } from "../lib/forwarding/transforms.js";
 import { brokenEnds, isStopped, stuckReason } from "../lib/health.js";
 import * as store from "../lib/store.js";
-
-// Telegram's own caption limit: longer could never be sent whole anyway.
-const TEXT_LIMIT = 1024;
 
 function refuse(config) {
     const bad = (issue) => {
@@ -27,8 +25,9 @@ function refuse(config) {
     }
     for (const rule of config.caption.replace) bad(replacementIssue(rule));
     for (const text of [config.caption.prepend, config.caption.append]) {
-        if (text && text.length > TEXT_LIMIT)
-            bad(`That text is too long (${TEXT_LIMIT} characters max)`);
+        // Longer could never be sent whole anyway.
+        if (text && text.length > CAPTION_LIMIT)
+            bad(`That text is too long (${CAPTION_LIMIT} characters max)`);
     }
 }
 

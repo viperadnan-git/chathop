@@ -111,7 +111,6 @@ async function noteChat(chatId, patch) {
 
 export const notePostRights = (chatId, verdict) =>
     verdict &&
-    verdict.status !== "unprovable" &&
     noteChat(chatId, {
         canPost: verdict.ok,
         block: verdict.ok ? null : (verdict.status ?? null),

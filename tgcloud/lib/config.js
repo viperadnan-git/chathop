@@ -1,4 +1,8 @@
-import { checkPattern } from "./forwarding/regex.js";
+import {
+    checkPattern,
+    complexity,
+    MAX_COMPLEXITY,
+} from "./forwarding/regex.js";
 
 // A route's whole state in one JSON column. No zod here — hand-rolled
 // normalisation, because a stored config only ever comes from this bot.
@@ -235,7 +239,16 @@ export function configIssue(config) {
         if (arr(list).length > MAX_RULES)
             return `That is too many ${what} (${MAX_RULES} max)`;
     }
-    return null;
+
+    const patterns = [
+        ...arr(config.filters?.whitelist).filter((r) => r.type === "regex"),
+        ...arr(config.filters?.blacklist).filter((r) => r.type === "regex"),
+        ...arr(config.caption?.replace).filter((r) => r.isRegex),
+    ];
+    const total = patterns.reduce((sum, r) => sum + complexity(r.pattern), 0);
+    return total > MAX_COMPLEXITY
+        ? "These patterns are too complex together. Remove or simplify some."
+        : null;
 }
 
 export function replacementIssue(rule) {

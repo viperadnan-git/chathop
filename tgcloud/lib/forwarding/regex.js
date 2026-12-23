@@ -1,57 +1,42 @@
-// The self-hosted bot ran user patterns on RE2, which cannot backtrack. There
-// is no RE2 here and no npm to bring one, so the guard moves to save time: a
-// group that repeats without bound may not hold anything that repeats or
-// branches, and matching only ever sees a Telegram-sized string.
-//
-// ponytail: heuristic, not a proof. If a pattern ever hangs an invocation,
-// the upgrade path is a bundled RE2 compiled to plain JS in lib/.
+// User patterns. The native engine backtracks, and some patterns make it do so
+// for minutes; only ones that plainly cannot go to it. ./linear.js runs the
+// rest, more slowly but in bounded time.
+
+import { linear, Unsupported } from "./linear.js";
 
 const MAX_INPUT = 4096;
 
+/** What one route's patterns may add up to in `complexity`: the time a message
+ * takes grows with it. Half a second or so for the longest message. */
+export const MAX_COMPLEXITY = 5000;
+
+/** The steps all of one message's replacements share for finding matches:
+ * twice what a route at the limit needs for the longest message. */
+export const newWork = () => ({ left: 2 * MAX_COMPLEXITY * MAX_INPUT });
+
+/** Thrown when the steps run out. The answer is unknown, so the caller must not
+ * act as if nothing matched. */
+export class TooSlow extends Error {}
+
+const spend = (work) => {
+    if (work.left <= 0) throw new TooSlow("the patterns took too long");
+};
+
+// For patterns saved before there was a limit.
+const MAX_SAVED_SIZE = 20_000;
+
 /**
- * The pattern with escapes and character classes blanked to `x`, so the paren
- * scan below cannot be fooled by `(a\+)+` or `([*+])+`. Length is preserved.
+ * The pattern with escapes and character classes blanked to `x`, so a scan for
+ * operators cannot be fooled by `\+` or `[*+]`.
  */
-function skeleton(pattern) {
-    let out = "";
-    for (let i = 0; i < pattern.length; i++) {
-        if (pattern[i] === "\\") {
-            out += "xx";
-            i += 1;
-            continue;
-        }
-        if (pattern[i] === "[") {
-            let j = i + 1;
-            while (j < pattern.length && pattern[j] !== "]")
-                j += pattern[j] === "\\" ? 2 : 1;
-            out += "x".repeat(Math.min(j, pattern.length - 1) - i + 1);
-            i = j;
-            continue;
-        }
-        out += pattern[i];
-    }
-    return out;
-}
+const skeleton = (pattern) =>
+    pattern.replace(/\\[\s\S]|\[(?:\\[\s\S]|[^\]\\])*\]/g, "x");
 
-// `*`, `+` and `{n,}` — the repetitions with no ceiling. A bounded one like
-// `{1,3}` can only re-split a bounded number of ways.
-const UNBOUNDED = /^(?:[*+]|\{\d*,\})/;
-
-const AMBIGUOUS = /[*+?|{]/;
-
-function ambiguousRepeat(pattern) {
-    const flat = skeleton(pattern);
-    const open = [];
-    for (let i = 0; i < flat.length; i++) {
-        if (flat[i] === "(") open.push(i);
-        else if (flat[i] === ")") {
-            const start = open.pop();
-            if (start === undefined) continue;
-            if (!UNBOUNDED.test(flat.slice(i + 1))) continue;
-            if (AMBIGUOUS.test(flat.slice(start + 1, i))) return true;
-        }
-    }
-    return false;
+/** One group, or one repeat with nothing after it that could fail and send the
+ * engine back: these cost next to nothing, however they are fed. */
+function isPlain(pattern) {
+    const flat = skeleton(pattern).replaceAll("(?:", "(");
+    return /^[^*+?{(]*(?:[*+?]?|\([^*+?{(]*)$/.test(flat);
 }
 
 const cache = new Map();
@@ -62,14 +47,9 @@ export function checkPattern(pattern) {
             ok: false,
             error: "that pattern is too long (512 characters max)",
         };
-    if (ambiguousRepeat(pattern)) {
-        return {
-            ok: false,
-            error: "a repeated group holding another repetition or an | can hang; simplify the pattern",
-        };
-    }
     try {
         new RegExp(pattern);
+        linear(pattern, "", MAX_COMPLEXITY);
         return { ok: true };
     } catch (e) {
         return {
@@ -82,40 +62,81 @@ export function checkPattern(pattern) {
     }
 }
 
-function compile(pattern, flags) {
-    const key = `${flags} ${pattern}`;
-    let re = cache.get(key);
-    if (!re) {
-        re = new RegExp(pattern, flags);
-        cache.set(key, re);
+/** A pattern's share of `MAX_COMPLEXITY`. One `checkPattern` refuses has none. */
+export function complexity(pattern) {
+    if (isPlain(pattern) || !checkPattern(pattern).ok) return 0;
+    return finder(pattern, true).size;
+}
+
+const native = (pattern, flags) => {
+    const re = new RegExp(pattern, `${flags}g`);
+    return (text, from) => {
+        re.lastIndex = from;
+        const m = re.exec(text);
+        return m ? { start: m.index, end: m.index + m[0].length } : undefined;
+    };
+};
+
+function build(pattern, flags) {
+    if (isPlain(pattern)) return native(pattern, flags);
+    new RegExp(pattern); // throws on bad syntax, which `linear` takes as given
+    try {
+        return linear(pattern, flags, MAX_SAVED_SIZE);
+    } catch (e) {
+        if (!(e instanceof Unsupported)) throw e;
+        // Saved before `checkPattern` refused it. Dropping the rule could let
+        // through what it blocks, so it runs as it always has.
+        return native(pattern, flags);
     }
-    return re;
+}
+
+function finder(pattern, caseSensitive) {
+    const flags = caseSensitive ? "" : "i";
+    const key = `${flags} ${pattern}`;
+    let find = cache.get(key);
+    if (!find) {
+        find = build(pattern, flags);
+        cache.set(key, find);
+    }
+    return find;
 }
 
 export function test(pattern, text, caseSensitive = true) {
     if (text.length > MAX_INPUT) return false;
     try {
-        return compile(pattern, caseSensitive ? "" : "i").test(text);
+        const find = finder(pattern, caseSensitive);
+        // Every part of an album, and every route, may ask about one caption.
+        if (find.tested !== text) {
+            find.hit = find(text, 0, undefined, true) !== undefined;
+            find.tested = text;
+        }
+        return find.hit;
     } catch {
         return false;
     }
 }
 
-export function matchSpans(pattern, text, caseSensitive = true) {
+export function matchSpans(
+    pattern,
+    text,
+    caseSensitive = true,
+    work = newWork(),
+) {
     if (text.length > MAX_INPUT) return [];
     const spans = [];
-    let re;
+    let find;
     try {
-        re = compile(pattern, caseSensitive ? "g" : "gi");
+        find = finder(pattern, caseSensitive);
     } catch {
         return spans;
     }
-    re.lastIndex = 0;
-    for (let m = re.exec(text); m !== null; m = re.exec(text)) {
-        if (m[0].length > 0)
-            spans.push({ start: m.index, end: m.index + m[0].length });
-        // A zero-length match would loop forever on the same index.
-        else re.lastIndex += 1;
+    for (let from = 0; from <= text.length; ) {
+        const span = find(text, from, work);
+        spend(work);
+        if (!span) break;
+        if (span.end > span.start) spans.push(span);
+        // An empty match would be found again at the same index for ever.
+        from = Math.max(span.end, span.start + 1);
     }
     return spans;
 }

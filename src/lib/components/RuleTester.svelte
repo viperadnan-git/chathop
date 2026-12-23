@@ -70,7 +70,9 @@ const named = (rule: NonNullable<typeof verdict.rule>) =>
             <Icon name={verdict.pass ? "tick" : "block"} size={22} />
         {/snippet}
         {#snippet detail()}
-            {#if verdict.rule}
+            {#if verdict.slow}
+                The patterns take too long on this text, so I skip it
+            {:else if verdict.rule}
                 {verdict.list === "block" ? "Blocked by" : "Allowed by"}
                 {named(verdict.rule)}
             {:else if verdict.list === "allow"}

@@ -1,15 +1,11 @@
 import { api, tasks } from "sdk";
-import { canBotPost, describe } from "../access.js";
+import { judge } from "../access.js";
 import { hasCaptionTransform, parseConfig } from "../config.js";
-import { classify } from "../health.js";
-import { notifyStopped } from "../notify.js";
+import { stopRoutes } from "../notify.js";
 import { pooled } from "../pool.js";
 import * as store from "../store.js";
 import { mediaKind, passes } from "./filters.js";
-import { applyCaption, clamp } from "./transforms.js";
-
-const TEXT_LIMIT = 4096;
-const CAPTION_LIMIT = 1024;
+import { captionRules, rewrite } from "./transforms.js";
 
 // The kinds Telegram lets a caption ride on. A sticker, poll or dice has no
 // caption to transform, and sending the field with one is refused.
@@ -28,8 +24,8 @@ const contentOf = (msg) => ({
     entities: msg.entities ?? msg.caption_entities ?? [],
 });
 
-const transformed = (config, msg, limit) =>
-    clamp(applyCaption(config.caption, contentOf(msg)), limit);
+const transformed = (config, msg, isText) =>
+    rewrite(config.caption, contentOf(msg), isText);
 
 async function deliver(config, destChatId, sourceChatId, msg) {
     const common = {
@@ -55,22 +51,16 @@ async function deliver(config, destChatId, sourceChatId, msg) {
     const reply_markup = config.removeButtons ? undefined : msg.reply_markup;
 
     const isText = msg.text !== undefined;
-    // "Remove caption" is about media: a text message has no caption, and
-    // stripping it would drop the message rather than send it.
-    const effective =
-        isText && config.caption.strip
-            ? { ...config, caption: { ...config.caption, strip: false } }
-            : config;
-
+    const caption = captionRules(config.caption, isText);
     const transformable = isText || CAPTIONABLE.has(mediaKind(msg));
-    if (!transformable || !hasCaptionTransform(effective)) {
+    if (!transformable || !hasCaptionTransform({ caption })) {
         await api.copyMessage({ ...copy, reply_markup });
         return true;
     }
 
     if (isText) {
         // copyMessage's caption is media-only, so text has to be re-sent.
-        const out = transformed(effective, msg, TEXT_LIMIT);
+        const out = transformed(config, msg, true);
         if (!out.text) return false; // nothing left to send
         await api.sendMessage({
             ...common,
@@ -81,7 +71,7 @@ async function deliver(config, destChatId, sourceChatId, msg) {
         return true;
     }
 
-    const out = transformed(effective, msg, CAPTION_LIMIT);
+    const out = transformed(config, msg, false);
     await api.copyMessage({
         ...copy,
         caption: out.text,
@@ -133,7 +123,7 @@ async function deliverAlbum(config, destChatId, sourceChatId, parts) {
         media: parts.map((m) => {
             const type = mediaKind(m);
             const out = captioned(m)
-                ? transformed(config, m, CAPTION_LIMIT)
+                ? transformed(config, m, false)
                 : undefined;
             return {
                 type,
@@ -148,18 +138,6 @@ async function deliverAlbum(config, destChatId, sourceChatId, parts) {
     return parts.length;
 }
 
-/** `classify`, checking the chat when the error alone cannot tell. */
-async function judge(error, destChatId) {
-    const verdict = classify(error);
-    // Only a send proves anything about a person, whose ids are positive.
-    if (!verdict.askChat || destChatId > 0) return verdict;
-    const chat = await describe(destChatId);
-    const post = chat && (await canBotPost(chat));
-    return post && !post.ok && post.status !== "unprovable"
-        ? { kind: "permanent", status: post.status }
-        : verdict;
-}
-
 async function onFailure(route, sourceChatId, error, send) {
     const verdict = await judge(error, route.destChatId);
 
@@ -167,25 +145,13 @@ async function onFailure(route, sourceChatId, error, send) {
         // Recorded against the chat it was posting into: a status alone
         // cannot say which end to go and fix. Every route into it is as dead,
         // and stopping them together is one notice, not one per source.
-        const [routes] = await Promise.all([
-            store.stopRoutesForChat(
-                route.destChatId,
-                verdict.status,
-                "destination",
-            ),
+        await Promise.all([
+            stopRoutes(route.destChatId, verdict.status, "destination"),
             store.notePostRights(route.destChatId, {
                 ok: false,
                 status: verdict.status,
             }),
         ]);
-        console.warn(
-            `chat ${route.destChatId} ${verdict.status}: ${routes.length} stopped`,
-        );
-        await notifyStopped({
-            chatId: route.destChatId,
-            status: verdict.status,
-            routes,
-        });
         return;
     }
 
