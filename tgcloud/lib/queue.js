@@ -76,13 +76,14 @@ export const clearLane = (lane) =>
 /**
  * Run by tasks/runJobs. A step may run twice if its run is killed.
  * A handler gets the input and `{ lane, killed }`: `killed` when an earlier run
- * of this step was cut off. It returns nothing when the job is done, or `{ next, delay }` to run again in
- * `delay` seconds with `next` as its input: a cursor, say. A step that throws
- * is retried from the last `next` saved.
+ * of this step was cut off. It returns nothing when the job is done, or
+ * `{ next, delay }` to run again in `delay` seconds with `next` as its input:
+ * a cursor, say. A step that throws is retried from the last `next` saved.
+ * `dropped[kind]` gets the input of a job given up on.
  */
-export async function runJobs(handlers, { sweep = false } = {}) {
+export async function runJobs(handlers, { sweep = false, dropped = {} } = {}) {
     const until = Date.now() + KEEP;
-    if (sweep) await tidy();
+    if (sweep) await tidy(dropped);
     // Claiming pushes the job into the future: if this run dies, it simply
     // comes due again.
     const { rows: jobs } = await db.run(
@@ -100,7 +101,8 @@ export async function runJobs(handlers, { sweep = false } = {}) {
         pooled(
             jobs,
             async (job) => {
-                if (await work(job, handlers, until)) await wakeForNext();
+                if (await work(job, handlers, dropped, until))
+                    await wakeForNext();
             },
             BATCH,
         ),
@@ -108,9 +110,9 @@ export async function runJobs(handlers, { sweep = false } = {}) {
 }
 
 /** Runs a job, then its lane until `until`. True if it left one for later. */
-async function work(job, handlers, until) {
+async function work(job, handlers, dropped, until) {
     for (;;) {
-        if (!(await step(job, handlers))) return true;
+        if (!(await step(job, handlers, dropped))) return true;
         if (job.lane === null) return false;
         const go = Date.now() < until;
         const { rows } = await db.run(
@@ -134,7 +136,7 @@ async function work(job, handlers, until) {
 }
 
 /** True once the job is over, false if it runs again later. */
-async function step({ id, kind, lane, input, ...job }, handlers) {
+async function step({ id, kind, lane, input, ...job }, handlers, dropped) {
     const again = async (delay, tries, next) => {
         await db.run(
             `UPDATE jobs SET started = 0, tries = :tries, input = :input,
@@ -173,29 +175,41 @@ async function step({ id, kind, lane, input, ...job }, handlers) {
         // No code: a network fault, or a bug a deploy may fix.
         if (!(error?.code < 500) && job.tries < TRIES)
             return again(5 * 4 ** (job.tries - 1), job.tries, input);
+        await giveUp(dropped, kind, input);
     }
     return drop();
 }
 
 /** Drops what is spent or too old, and restarts a lane whose run was killed
  * between two jobs. */
-async function tidy() {
+async function tidy(dropped) {
     const { rows } = await db.run(
         `DELETE FROM jobs
          WHERE (tries >= ${TRIES} OR expires_at <= unixepoch())
            AND coalesce(due_at, 0) <= unixepoch()
-         RETURNING kind`,
+         RETURNING kind, input`,
     );
     if (rows.length)
         console.warn(
             `dropped ${rows.length} jobs, spent or too old: ${[...new Set(rows.map((r) => r.kind))].join(", ")}`,
         );
+    for (const { kind, input } of rows) await giveUp(dropped, kind, input);
     await db.run(
         `UPDATE jobs SET due_at = unixepoch()
          WHERE id IN (SELECT id FROM (SELECT id, min(seq) FROM jobs
                                       WHERE lane IS NOT NULL
                                       GROUP BY lane HAVING count(due_at) = 0))`,
     );
+}
+
+/** Tells the job's feature it was dropped, so it is not left half done. */
+async function giveUp(dropped, kind, input) {
+    if (!dropped[kind]) return;
+    try {
+        await dropped[kind](JSON.parse(input));
+    } catch (error) {
+        console.warn(`could not report a dropped ${kind}: ${error?.message}`);
+    }
 }
 
 // The jobs are saved, so a refusal here only means waiting for the schedule.

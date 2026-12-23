@@ -1,6 +1,7 @@
 import { api } from "sdk";
 import { NAME, SHORT } from "./about.js";
 import { settingsButton } from "./app.js";
+import * as broadcast from "./broadcast.js";
 import { resolveChat, resolveChatId } from "./chatref.js";
 import { createForward } from "./forwards.js";
 import { statusLabel } from "./health.js";
@@ -246,6 +247,58 @@ async function cmdPrivate({ chatId, args }) {
     );
 }
 
+async function cmdBroadcast({ userId, chatId, msg }) {
+    const original = msg.reply_to_message;
+    if (!original)
+        return send(
+            chatId,
+            "Send me the message first, then reply to it with /broadcast. " +
+                "I show you a preview and ask before I send anything.",
+        );
+    if (await store.isPrivate())
+        return send(
+            chatId,
+            "This bot is private, so there is nobody to send to. /private off opens it.",
+        );
+    if (await broadcast.isSending())
+        return send(
+            chatId,
+            "A broadcast is still going out. Stop it, or wait for it to finish.",
+        );
+
+    // The preview, and the proof that it can be copied.
+    try {
+        await api.copyMessage({
+            chat_id: chatId,
+            from_chat_id: original.chat.id,
+            message_id: original.message_id,
+        });
+    } catch (error) {
+        console.warn(`broadcast preview failed: ${error?.description}`);
+        return send(chatId, "I cannot copy that message, so I cannot send it.");
+    }
+    const { text, reply_markup } = await broadcast.draft(userId, original);
+    await send(chatId, text, { reply_markup });
+}
+
+async function cmdAnnouncements({ userId, chatId, args }) {
+    const arg = args.trim().toLowerCase();
+    if (arg !== "on" && arg !== "off") {
+        const on = await broadcast.announcements(userId);
+        return send(
+            chatId,
+            `Announcements are <b>${on ? "on" : "off"}</b>.\n<pre>/announcements on|off</pre>`,
+        );
+    }
+    await broadcast.announcements(userId, arg === "on");
+    await send(
+        chatId,
+        arg === "on"
+            ? "I will send you announcements again."
+            : "I will not send you announcements. Your forwards carry on as before.",
+    );
+}
+
 async function cmdTransfer({ userId, chatId, args }) {
     const id = Number(args.trim());
     if (!Number.isSafeInteger(id) || id <= 0) {
@@ -392,6 +445,11 @@ const COMMANDS = {
         describe: "Refresh names, and retry anything stopped",
     },
     cancel: { run: cmdCancel, describe: "Stop a half-finished /set" },
+    announcements: {
+        run: cmdAnnouncements,
+        describe: "Turn announcements on or off",
+        help: [["on|off", "choose whether I send you announcements"]],
+    },
     help: { run: cmdHelp, describe: "How it works" },
     start: { run: cmdStart },
     private: {
@@ -400,6 +458,11 @@ const COMMANDS = {
         help: [
             ["on|off", "keep it to yourself; everyone else's forwards pause"],
         ],
+    },
+    broadcast: {
+        run: cmdBroadcast,
+        admin: true,
+        help: [["", "as a reply to a message, send it to everyone"]],
     },
     transfer: {
         run: cmdTransfer,

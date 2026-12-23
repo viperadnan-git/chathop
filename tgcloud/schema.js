@@ -60,6 +60,23 @@ export const users = table("users", {
     ),
 });
 
+// A message the admin sends to everyone. Its place in the list of users is in
+// its job, not here.
+export const broadcasts = table("broadcasts", {
+    id: text("id").primaryKey(),
+    createdBy: integer("created_by").notNull(),
+    fromChatId: integer("from_chat_id").notNull(),
+    messageId: integer("message_id").notNull(),
+    // 'draft' | 'sending' | 'done' | 'cancelled' | 'failed'
+    status: text("status").notNull().default("draft"),
+    sent: integer("sent").notNull().default(0),
+    failed: integer("failed").notNull().default(0),
+    createdAt: integer("created_at", { mode: "timestamp" }).default(
+        sql`(unixepoch())`,
+    ),
+    finishedAt: integer("finished_at", { mode: "timestamp" }),
+});
+
 // Work for tasks/runJobs. A row is deleted once its job is done.
 export const jobs = table(
     "jobs",

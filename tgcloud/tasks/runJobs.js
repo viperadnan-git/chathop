@@ -1,4 +1,5 @@
 import { api } from "sdk";
+import { gaveUp, sendBatch } from "../lib/broadcast.js";
 import { sendForward } from "../lib/forwarding/forward.js";
 import { runJobs } from "../lib/queue.js";
 
@@ -10,7 +11,9 @@ const handlers = {
         await api[method](params);
     },
     forward: sendForward,
+    broadcast: sendBatch,
 };
+const dropped = { broadcast: gaveUp };
 
 export default (_input, ctx) =>
-    runJobs(handlers, { sweep: Boolean(ctx?.task?.schedule) });
+    runJobs(handlers, { sweep: Boolean(ctx?.task?.schedule), dropped });

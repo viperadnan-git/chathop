@@ -1,4 +1,5 @@
 import { api } from "sdk";
+import { BROADCAST, pressed } from "../lib/broadcast.js";
 import { describeUser, HAND_OVER } from "../lib/ownership.js";
 import * as store from "../lib/store.js";
 import { escapeHtml } from "../lib/text.js";
@@ -6,7 +7,8 @@ import { escapeHtml } from "../lib/text.js";
 export default async function (query) {
     const data = query.data ?? "";
     const userId = query.from?.id;
-    if (!data.startsWith(HAND_OVER) || !userId) return;
+    const mine = [HAND_OVER, BROADCAST].some((p) => data.startsWith(p));
+    if (!mine || !userId) return;
 
     // A stale query cannot be answered, and must not abort what the press asked
     // for — the toast is feedback, not the action.
@@ -14,7 +16,7 @@ export default async function (query) {
         api
             .answerCallbackQuery({ callback_query_id: query.id, text })
             .catch(() => {});
-    const settle = async (html) => {
+    const settle = async (html, reply_markup) => {
         const message = query.message;
         if (!message) return;
         await api
@@ -23,12 +25,23 @@ export default async function (query) {
                 message_id: message.message_id,
                 text: html,
                 parse_mode: "HTML",
+                reply_markup,
             })
             .catch(() => {});
     };
 
     if ((await store.getAdmin()) !== userId) {
         await answer("Only whoever runs this bot can do that.");
+        return;
+    }
+
+    if (data.startsWith(BROADCAST)) {
+        const { toast, html, reply_markup } = await pressed(
+            data.slice(BROADCAST.length),
+            query.message?.message_id,
+        );
+        await answer(toast);
+        if (html) await settle(html, reply_markup);
         return;
     }
 

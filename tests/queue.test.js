@@ -333,3 +333,25 @@ test("a call killed every time is given up on", async () => {
     await sweep();
     assert.equal(jobs().length, 0);
 });
+
+test("a job's feature is told when the job is given up on", async () => {
+    const told = [];
+    const dropped = { doomed: (input) => told.push(input) };
+    const handlers = {
+        doomed: () => {
+            throw refuse(400, "Bad Request");
+        },
+        fine: () => {},
+    };
+    await enqueue("doomed", [{ n: 1 }]);
+    await enqueue("fine", [{ n: 2 }]);
+    await run(() => work(handlers, { dropped }));
+    assert.deepEqual(told, [{ n: 1 }]);
+
+    // Killed every time: only the sweep can notice.
+    await enqueue("doomed", [{ n: 3 }]);
+    sqlite.run("UPDATE jobs SET tries = 4");
+    await run(() => work(handlers, { sweep: true, dropped }));
+    assert.deepEqual(told, [{ n: 1 }, { n: 3 }]);
+    assert.equal(jobs().length, 0);
+});
