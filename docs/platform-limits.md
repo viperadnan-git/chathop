@@ -68,25 +68,52 @@ and update this page when one changes.
 - A query can fail with `Sqlite query rows_read limit exceeded`: a recursive
   CTE of 30,000 steps did, 20,000 passed. A plain scan of 39,000 table rows
   passed, so the ceiling for a table scan is above that and unknown.
-- A write takes 16–18 ms, a point read 2–4 ms. Two writes sent together take
-  19 ms, one after the other 34 ms.
+- A write takes 15–18 ms, a point read 2–4 ms. Two writes sent together take
+  19 ms, one after the other 34 ms. A write that changes nothing takes 3 ms.
 - Raw DDL works through `db.run`, as does `INSERT … ON CONFLICT … DO UPDATE`.
 
-## kv
+## kv and cache
 
+Both stores, measured from a deployed task and a deployed handler (the two
+agree):
+
+- `cache` is no faster than `kv`: `get`, `set`, `add`, `incr` and `delete`
+  take 1–2 ms on either, a read then a `compareAndSwap` about 3 ms. The size
+  of the value hardly matters up to the cap (a 60 KB `set` took 2 ms).
+- A database point read takes 2–3 ms, a write that changes a row 15–18 ms, a
+  write that changes nothing 3 ms.
+- Calls sent together finish sooner than in turn: 10 `get` in 3 ms, 50 in
+  15 ms.
+- A value is refused over 65,536 bytes
+  (`LIMIT_EXCEEDED {"limit":"value_size","max":65536}`), and binary data
+  (`Uint8Array`, `ArrayBuffer`, also nested) is refused with a `TypeError`
+  that says to use a base64 string. Both stores, both documented.
+- A plain read saw the write before it every time: 150 writes to one key and
+  150 new keys, on each store, within one run. Between two runs: not tried.
+- `incr` and `add` hold under a race: 50 `incr` at once gave 50, 20 `add` at
+  once had one winner. Both stores.
+- Consistent reads (`kv` only; `cache` refuses the option): about 1,200
+  `kv.get(…, { consistent: true })` in turn passed in 2.1 s, then
+  `RATE_LIMITED: retry after 1`; 1,770 passed in 7.7 s in all. 50 at once
+  passed. Whether the allowance is per run or per bot: not tried.
 - `ttl` over 30 days is refused: `LIMIT_EXCEEDED {"limit":"ttl","max":2592000}`
   (this one is documented).
 - Expiry runs late: keys with a 180 s `ttl` were still read and listed some
   minutes after. A 5 s `ttl` was gone within 20 s.
 - Storage quota not reached at 38,300 small keys plus 36 MB of values.
-- `incr`, `get`, `delete` and `set` take 1–2 ms; `getMany` of 100 keys 2 ms.
-- `getMany` takes at most 100 keys (`LIMIT_EXCEEDED`), and two of 100 at once
-  are refused with `RATE_LIMITED: retry after 1`.
+- `getMany` takes at most 100 keys (`LIMIT_EXCEEDED`). Two of 100 at once
+  were once refused with `RATE_LIMITED: retry after 1`; measured again, five
+  at once passed.
 
 ## Mini App
 
 - An endpoint call takes about 223 ms from Telegram Web whatever the endpoint
   does, so the round trip is the cost, not the server's work.
+- A queued job starts about 60 ms after `enqueue` (56–64 ms, once 140), and
+  `enqueue` itself takes about 28 ms. So an op (`lib/ops.js`) is done by the
+  app's first `getOp`: adding a forward, a swap, a refresh of one route and a
+  chat lookup each took about 625 ms end to end, two round trips and a 150 ms
+  wait.
 
 ## Sending to a busy chat
 

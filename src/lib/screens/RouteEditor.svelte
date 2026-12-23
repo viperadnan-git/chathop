@@ -62,7 +62,11 @@ let {
     route: Route;
     pane: Pane | null;
     onpane: (pane: Pane | null) => void;
-    onsave: (patch: { config: RouteConfig; status?: string }) => Promise<void>;
+    onsave: (patch: {
+        version: number;
+        config: RouteConfig;
+        status?: string;
+    }) => Promise<void>;
     onclose: () => void;
     ondelete: () => Promise<void>;
     ondirty: (dirty: boolean) => void;
@@ -81,6 +85,10 @@ const wasActive = untrack(() => route.status === "active");
 
 const seed = untrack(() => withDefaults(route.config));
 let openedConfig = $state<RouteConfig>(seed);
+// The version this form was filled from, and so the one a save is made over.
+// Not the list's: that can move on under an edit, and the save would then
+// pass for one made over the newer route.
+let openedVersion = $state(untrack(() => route.version));
 // Its own copy: withDefaults is deep, so editing one is not editing the other.
 let config = $state<RouteConfig>(withDefaults(seed));
 let saving = $state(false);
@@ -131,6 +139,7 @@ $effect(() => ondirty(dirty));
 // nothing is pending: a save then posts what the server holds, plus the edit.
 $effect(() => {
     if (dirty) return;
+    openedVersion = route.version;
     const fresh = withDefaults(route.config);
     if (fingerprint(fresh, serverActive) === opened) return;
     openedConfig = fresh;
@@ -221,6 +230,7 @@ async function save() {
     saving = true;
     try {
         await onsave({
+            version: openedVersion,
             config: pruneConfig(snapshot as RouteConfig),
             // Only when the switch moved: sending "paused" for an untouched
             // stopped route would overwrite why it stopped.
@@ -231,8 +241,15 @@ async function save() {
         // What was saved is the new baseline, or Save stays lit and
         // backing out asks about changes already written.
         openedConfig = withDefaults($state.snapshot(config));
+        openedVersion = route.version;
     } catch (e) {
         await alert("Could not save", api.message(e));
+        // Saved again as it is, this edit would undo the change it lost to.
+        // Let go of, the form takes up the newer route the parent has loaded.
+        if (e instanceof api.ApiError && e.code === "CONFLICT") {
+            config = withDefaults(openedConfig);
+            active = serverActive;
+        }
     } finally {
         saving = false;
     }

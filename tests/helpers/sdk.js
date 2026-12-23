@@ -1,5 +1,5 @@
 // The platform's `sdk`, faked: the tables of tgcloud/schema.js in SQLite, `kv`
-// in a Map, and `api` and `tasks` recorded. It refuses what the docs say the
+// and `cache` in Maps, and `api` and `tasks` recorded. It refuses what the docs say the
 // platform refuses. Import this before anything from tgcloud/ that uses `sdk`.
 
 import { Database } from "bun:sqlite";
@@ -80,52 +80,65 @@ const tasks = {
     },
 };
 
-// --- kv ----------------------------------------------------------------------
-
-const stored = new Map(); // key -> { json, until }
+// --- kv and cache -----------------------------------------------------------
 
 const checkKey = (key) => {
     if (!/^[\w\-.:/]{1,128}$/.test(key)) throw new KvError(`bad key ${key}`);
 };
-const readKey = (key) => {
-    checkKey(key);
-    const row = stored.get(key);
-    return row && row.until > Date.now() ? JSON.parse(row.json) : null;
-};
-const writeKey = (key, value, { ttl } = {}) => {
-    checkKey(key);
-    const json = JSON.stringify(value);
-    if (json === undefined || json === "null") throw new TypeError("no value");
-    if (Buffer.byteLength(json) > 65_536) throw new KvError("LIMIT_EXCEEDED");
-    if (ttl !== undefined && !(Number.isInteger(ttl) && ttl > 0))
-        throw new TypeError(`ttl ${ttl}`);
-    const until = ttl ? Date.now() + ttl * 1000 : Number.POSITIVE_INFINITY;
-    stored.set(key, { json, until });
-};
 
-const kv = {
-    get: async (key) => readKey(key),
-    async getMany(keys) {
-        if (keys.length > 100) throw new KvError("LIMIT_EXCEEDED");
-        return keys.map(readKey);
-    },
-    async set(key, value, options) {
-        writeKey(key, value, options);
-        return true;
-    },
-    async delete(key) {
-        const had = readKey(key) !== null;
-        stored.delete(key);
-        return had;
-    },
-    async compareAndSwap(key, expected, value, options) {
-        const current = readKey(key);
-        if (JSON.stringify(current) !== JSON.stringify(expected))
-            return { ok: false, value: current };
-        writeKey(key, value, options);
-        return { ok: true, value };
-    },
-};
+/** One store: `kv` and `cache` have the same methods and separate keys. */
+function keyValue() {
+    const stored = new Map(); // key -> { json, until }
+    const readKey = (key) => {
+        checkKey(key);
+        const row = stored.get(key);
+        return row && row.until > Date.now() ? JSON.parse(row.json) : null;
+    };
+    const writeKey = (key, value, { ttl } = {}) => {
+        checkKey(key);
+        const json = JSON.stringify(value);
+        if (json === undefined || json === "null")
+            throw new TypeError("no value");
+        if (Buffer.byteLength(json) > 65_536)
+            throw new KvError("LIMIT_EXCEEDED");
+        if (ttl !== undefined && !(Number.isInteger(ttl) && ttl > 0))
+            throw new TypeError(`ttl ${ttl}`);
+        const until = ttl ? Date.now() + ttl * 1000 : Number.POSITIVE_INFINITY;
+        stored.set(key, { json, until });
+    };
+    return {
+        clear: () => stored.clear(),
+        get: async (key) => readKey(key),
+        async getMany(keys) {
+            if (keys.length > 100) throw new KvError("LIMIT_EXCEEDED");
+            return keys.map(readKey);
+        },
+        async set(key, value, options) {
+            writeKey(key, value, options);
+            return true;
+        },
+        async delete(key) {
+            const had = readKey(key) !== null;
+            stored.delete(key);
+            return had;
+        },
+        async incr(key, delta = 1, options) {
+            const next = (readKey(key) ?? 0) + delta;
+            writeKey(key, next, options);
+            return next;
+        },
+        async compareAndSwap(key, expected, value, options) {
+            const current = readKey(key);
+            if (JSON.stringify(current) !== JSON.stringify(expected))
+                return { ok: false, value: current };
+            writeKey(key, value, options);
+            return { ok: true, value };
+        },
+    };
+}
+
+const kv = keyValue();
+const cache = keyValue();
 
 // --- db ----------------------------------------------------------------------
 
@@ -166,6 +179,7 @@ for (const verb of ["select", "insert", "update", "delete"])
 mock.module("sdk", () => ({
     db,
     kv,
+    cache,
     tasks,
     api: new Proxy(
         {},
@@ -221,14 +235,15 @@ const { saveBotFacts } = await import("../../tgcloud/lib/store.js");
 
 async function reset() {
     for (const { name } of tables) sqlite.run(`DELETE FROM ${name}`);
-    stored.clear();
+    kv.clear();
+    cache.clear();
     answers.clear();
     calls.length = 0;
     enqueued.length = 0;
     unexpected.length = 0;
     platform.tasksDown = false;
     // A run starts with nothing remembered; saving a setting forgets the rest.
-    await saveBotFacts({ ...BOT, at: Date.now() });
+    await saveBotFacts(BOT);
 }
 
 /** Call once at the top of a test file. */

@@ -117,6 +117,8 @@ export const routes = table(
         sourceChatId: integer("source_chat_id").notNull(),
         destChatId: integer("dest_chat_id").notNull(),
         config: json("config").notNull().default({}),
+        // Goes up with each edit by its owner: a save names the one it saw.
+        version: integer("version").notNull().default(0),
         // 'active' | 'paused' | a stopped reason from lib/health.js.
         status: text("status").notNull().default("active"),
         forwarded: integer("forwarded").notNull().default(0),

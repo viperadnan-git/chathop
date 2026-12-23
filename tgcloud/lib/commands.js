@@ -2,11 +2,11 @@ import { api } from "sdk";
 import { NAME, SHORT } from "./about.js";
 import { settingsButton } from "./app.js";
 import * as broadcast from "./broadcast.js";
-import { resolveChat, resolveChatId } from "./chatref.js";
-import { createForward } from "./forwards.js";
+import { resolveChatId } from "./chatref.js";
+import { createForward, findChat, refusalText } from "./forwards.js";
 import { statusLabel } from "./health.js";
+import { overLimit, TOO_OFTEN } from "./limit.js";
 import { describeUser, findToken, HAND_OVER, isOurToken } from "./ownership.js";
-import { capturePhoto } from "./photos.js";
 import { refreshFor } from "./refresh.js";
 import * as store from "./store.js";
 import { chatTitle, escapeHtml } from "./text.js";
@@ -67,16 +67,11 @@ function help(isAdmin) {
 const cannotUse = (raw, why) =>
     `Could not use <code>${escapeHtml(raw)}</code>: ${escapeHtml(why)}`;
 
-async function claimChat(raw) {
-    const resolved = await resolveChat(raw);
-    if (!resolved.ok)
-        return {
-            ok: false,
-            error: cannotUse(raw, resolved.error),
-        };
-
-    await capturePhoto(resolved.chat, await store.saveChat(resolved.chat));
-    return { ok: true, chat: resolved.chat };
+async function claimChat(userId, raw) {
+    const resolved = await findChat(userId, raw);
+    return resolved.ok
+        ? resolved
+        : { ok: false, error: cannotUse(raw, resolved.error) };
 }
 
 async function cmdSet({ userId, chatId, args }) {
@@ -100,10 +95,15 @@ async function cmdSet({ userId, chatId, args }) {
         return;
     }
 
-    const source = await claimChat(from);
-    if (!source.ok) return send(chatId, source.error);
+    // Counted with the app's own way of adding one.
+    if (await overLimit(userId, "addRoute")) return send(chatId, TOO_OFTEN);
 
-    const dest = await claimChat(to);
+    // Together: each asks Telegram, and a handler has 3 s.
+    const [source, dest] = await Promise.all([
+        claimChat(userId, from),
+        claimChat(userId, to),
+    ]);
+    if (!source.ok) return send(chatId, source.error);
     if (!dest.ok) return send(chatId, dest.error);
 
     const made = await createForward(userId, source.chat, dest.chat);
@@ -119,7 +119,7 @@ function forwardReply(made, source, dest) {
             ? `Forwarding ${from} → ${to}.`
             : `${from} → ${to} was already set.`;
     }
-    if (made.code === "SAME_CHAT") return "A chat cannot forward to itself.";
+    if (!made.why) return refusalText(made);
     return made.end === "source"
         ? `Cannot forward out of ${from}: ${escapeHtml(made.why)}.`
         : `Cannot forward into ${to}: ${escapeHtml(made.why)}.`;
@@ -208,6 +208,8 @@ async function cmdReload({ userId, chatId }) {
             chatId,
             "You have no forwards yet, so there is nothing to refresh.",
         );
+
+    if (await overLimit(userId, "refreshChats")) return send(chatId, TOO_OFTEN);
 
     const { total, updated, revived, unreachable } = await refreshFor(userId);
 

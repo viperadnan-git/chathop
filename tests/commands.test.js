@@ -117,3 +117,35 @@ test("what is not a command is forwarded", async () => {
     assert.equal(sent("copyMessage").length, 2);
     assert.equal(sent("sendMessage").length, 0);
 });
+
+test("/reload is held to the app's own limit on refreshing", async () => {
+    addRoute("r", OTHER, -1, -2);
+    respond("getChat", ({ chat_id }) => ({ id: chat_id, type: "channel" }));
+    respond("getChatMember", {
+        status: "administrator",
+        can_post_messages: true,
+    });
+    for (let i = 0; i < 6; i++) await say(OTHER, "/reload");
+    assert.match(lastReply(), /Refreshed 2 of 2/);
+    const asked = calls.length;
+    await say(OTHER, "/reload");
+    assert.match(lastReply(), /too often/);
+    assert.equal(
+        sent("getChat").length,
+        12,
+        "the seventh asked Telegram nothing",
+    );
+    assert.ok(calls.length > asked);
+});
+
+test("/set names a chat only to someone in it", async () => {
+    respond("getChat", ({ chat_id }) => ({
+        id: chat_id,
+        type: "supergroup",
+        title: "Secret plans",
+    }));
+    respond("getChatMember", { status: "left" });
+    await say(OTHER, "/set -100111 -100222");
+    assert.match(lastReply(), /only look up a chat you are in/);
+    assert.doesNotMatch(lastReply(), /Secret plans/);
+});

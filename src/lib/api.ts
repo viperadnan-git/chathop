@@ -61,6 +61,53 @@ function call<T>(
     });
 }
 
+// Whatever asks Telegram is queued (tgcloud/lib/ops.js): its endpoint answers
+// with an op, and getOp says how it went. About 18 s of asking: a job starts
+// within a tenth of a second, and is seldom held longer than a few.
+const ASKS = 30;
+
+// Ops still running when the wait for them ended, by what was asked. Asking
+// for the same thing again goes on waiting for that op, where a second one
+// would be refused for what the first is doing.
+const running = new Map<string, string>();
+
+type Settled<R> = { route?: Route; routes?: Route[]; result?: R };
+
+async function settled<R = undefined>(
+    name: string,
+    input: Record<string, unknown>,
+): Promise<Settled<R>> {
+    const asked = name + JSON.stringify(input);
+    let op = running.get(asked);
+    if (!op) {
+        op = (await call<{ op: string }>(name, input)).op;
+        running.set(asked, op);
+    }
+    for (let i = 0; i < ASKS; i++) {
+        // Most are done by the first ask; one that is not, soon after.
+        await new Promise((r) =>
+            setTimeout(r, i === 0 ? 150 : i < 3 ? 200 : 400),
+        );
+        let state: { done: boolean } & Settled<R>;
+        try {
+            state = await call("getOp", { id: op });
+        } catch (e) {
+            // No code: the call was cut off, which says nothing about the op.
+            if (!(e as ApiError).code) continue;
+            running.delete(asked);
+            throw e;
+        }
+        if (state.done) {
+            running.delete(asked);
+            return state;
+        }
+    }
+    throw new ApiError(
+        "That is taking longer than usual. Give it a moment and try again.",
+        "SLOW",
+    );
+}
+
 export type ResolvedChat = {
     chatId: number;
     title?: string;
@@ -69,65 +116,54 @@ export type ResolvedChat = {
 };
 
 export const resolveChat = (input: string) =>
-    call<ResolvedChat>("resolveChat", { input });
+    settled<ResolvedChat>("resolveChat", { input }).then(
+        (r) => r.result as ResolvedChat,
+    );
 
-/**
- * Asking Telegram about both chats can outlast the endpoint's 3 s, and the
- * call then fails with no code. It is made once more, and a forward the first
- * try did make counts as made.
- */
-export async function createRoute(sourceChatId: number, destChatId: number) {
-    const add = () =>
-        call<{ route: Route; routes: Route[] }>("addRoute", {
-            sourceChatId,
-            destChatId,
-        });
-    try {
-        return await add();
-    } catch (first) {
-        if ((first as ApiError).code) throw first;
-    }
-    try {
-        return await add();
-    } catch (second) {
-        if ((second as ApiError).code !== "DUPLICATE") throw second;
-        const all = await listRoutes();
-        const route = all.find(
-            (r) =>
-                r.sourceChatId === sourceChatId && r.destChatId === destChatId,
-        );
-        if (!route) throw second;
-        return { route, routes: all };
-    }
-}
+export const createRoute = (sourceChatId: number, destChatId: number) =>
+    settled("addRoute", { sourceChatId, destChatId }).then(
+        (r) => r.route as Route,
+    );
 
 /** Points one end of a route at another chat, keeping its settings. */
 export const swapChat = (
-    routeId: string,
+    route: Pick<Route, "id" | "version">,
     end: "source" | "destination",
     chatId: number,
 ) =>
-    call<{ route: Route; routes: Route[] }>("swapChat", {
-        routeId,
+    settled("swapChat", {
+        routeId: route.id,
+        version: route.version,
         end,
         chatId,
-    });
+    }).then((r) => r.route as Route);
 
 export const listRoutes = () =>
     call<{ routes: Route[] }>("getRoutes").then((r) => r.routes);
 
-export const refreshChatNames = (routeId?: string) =>
-    call<{
-        updated: number;
-        failed: number;
-        revived: number;
-        stopped: number;
-        routes: Route[];
-    }>("refreshChats", { routeId });
+export const getRoute = (id: string) =>
+    call<{ route: Route }>("getRoute", { id }).then((r) => r.route);
 
+type Refreshed = {
+    updated: number;
+    failed: number;
+    revived: number;
+    stopped: number;
+};
+
+/** What it finds is about the chats, so other routes through them may change
+ * too: the whole list comes back. */
+export const refreshChatNames = (routeId?: string) =>
+    settled<Refreshed>("refreshChats", { routeId }).then((r) => ({
+        ...(r.result as Refreshed),
+        routes: r.routes as Route[],
+    }));
+
+/** `version`: the route's, as loaded. A save over a newer one is refused with
+ * the code CONFLICT. */
 export const updateRoute = (
     id: string,
-    patch: { config?: RouteConfig; status?: string },
+    patch: { version: number; config?: RouteConfig; status?: string },
 ) => call<{ route: Route }>("saveRoute", { id, ...patch }).then((r) => r.route);
 
 export const deleteRoute = (id: string) =>

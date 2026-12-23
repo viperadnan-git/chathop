@@ -5,7 +5,13 @@ import {
     replacementIssue,
     ruleIssue,
 } from "../lib/config.js";
-import { caller, forApp, ownedRoute } from "../lib/endpoint.js";
+import {
+    caller,
+    ownedRoute,
+    refusal,
+    routeFor,
+    versionOf,
+} from "../lib/endpoint.js";
 import { CAPTION_LIMIT } from "../lib/forwarding/transforms.js";
 import { brokenEnds, isStopped, stuckReason } from "../lib/health.js";
 import * as store from "../lib/store.js";
@@ -34,6 +40,9 @@ function refuse(config) {
 export default async function (input, ctx) {
     const user = await caller(ctx);
     const route = await ownedRoute(user.id, input.id);
+    // The whole config is written, so one loaded before another edit would
+    // undo that edit.
+    const version = versionOf(input.version, route);
 
     const patch = {};
 
@@ -72,6 +81,8 @@ export default async function (input, ctx) {
         throw new EndpointError("Nothing to save.", { code: "EMPTY_PATCH" });
     }
 
-    const updated = await store.updateRoute(route.id, patch);
-    return { route: forApp(updated ?? { ...route, ...patch }) };
+    // Checked again by the write itself: another save may have landed since.
+    if (!(await store.updateRoute(route.id, patch, version)))
+        throw refusal({ code: "CONFLICT" });
+    return { route: await routeFor(user.id, route.id) };
 }

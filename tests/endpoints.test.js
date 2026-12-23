@@ -4,6 +4,7 @@ import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
 import { addChat, addRoute, message, statusOf } from "./helpers/data.js";
+import { runJobs } from "./helpers/jobs.js";
 import { calls, refuse, respond, setup, sqlite } from "./helpers/sdk.js";
 
 const folder = new URL("../tgcloud/endpoints/", import.meta.url);
@@ -30,6 +31,12 @@ const refused = (promise, code) =>
         return true;
     });
 const allRoutes = () => sqlite.query("SELECT * FROM routes").all();
+/** An endpoint that queues its work: the job is run, and getOp asked. */
+const settle = async (name, input, userId = ME) => {
+    const { op } = await call(name, input, userId);
+    await runJobs();
+    return call("getOp", { id: op }, userId);
+};
 
 test("every endpoint refuses a stranger", async () => {
     await store.setAdmin(ME);
@@ -56,9 +63,13 @@ test("nobody can touch another user's forward", async () => {
     addRoute("theirs", OTHER, -1, -2);
     const before = allRoutes();
     for (const [name, input] of [
-        ["saveRoute", { id: "theirs", status: "paused" }],
+        ["saveRoute", { id: "theirs", status: "paused", version: 0 }],
         ["removeRoute", { id: "theirs" }],
-        ["swapChat", { routeId: "theirs", end: "source", chatId: -3 }],
+        ["getRoute", { id: "theirs" }],
+        [
+            "swapChat",
+            { routeId: "theirs", end: "source", chatId: -3, version: 0 },
+        ],
     ])
         await refused(call(name, input), "NOT_FOUND");
     assert.deepEqual(allRoutes(), before);
@@ -91,7 +102,8 @@ test("a chat id has to be one", async () => {
 });
 
 test("adding a forward takes the right to both chats", async () => {
-    const add = () => call("addRoute", { sourceChatId: -1, destChatId: "-2" });
+    const add = () =>
+        settle("addRoute", { sourceChatId: -1, destChatId: "-2" });
     const members = { [-1]: "member", [-2]: "member" };
     respond("getChat", ({ chat_id }) => ({ id: chat_id, type: "supergroup" }));
     respond("getChatMember", ({ chat_id, user_id }) => {
@@ -106,9 +118,10 @@ test("adding a forward takes the right to both chats", async () => {
     assert.equal(allRoutes().length, 0);
 
     members[-1] = "member";
-    const { route, routes } = await add();
-    assert.equal(routes.length, 1);
+    const { route } = await add();
+    assert.equal(allRoutes().length, 1);
     assert.equal(route.status, "active");
+    assert.deepEqual((await call("getRoute", { id: route.id })).route, route);
     assert.match(route.createdAt, /^\d{4}-.*Z$/, "a Date would arrive as {}");
     await refused(add(), "DUPLICATE");
     await refused(
@@ -119,7 +132,8 @@ test("adding a forward takes the right to both chats", async () => {
 
 test("saving checks the rules and the status", async () => {
     addRoute("r", ME, -1, -2);
-    const save = (input) => call("saveRoute", { id: "r", ...input });
+    const save = (input) =>
+        call("saveRoute", { id: "r", version: 0, ...input });
     const block = (rule) => ({ config: { filters: { blacklist: [rule] } } });
 
     await refused(save({}), "EMPTY_PATCH");
@@ -143,7 +157,8 @@ test("a broken forward cannot be switched on until it is fixed", async () => {
     addChat(-1, { title: "News" });
     addChat(-2, { title: "Team", facts: { canPost: false } });
     addRoute("r", ME, -1, -2, { status: "no_rights" });
-    const start = () => call("saveRoute", { id: "r", status: "active" });
+    const start = () =>
+        call("saveRoute", { id: "r", status: "active", version: 0 });
 
     await assert.rejects(start(), /cannot post in Team/);
     assert.equal(statusOf("r"), "no_rights");
@@ -157,7 +172,12 @@ test("swapping a chat clears a stop but keeps a pause", async () => {
     addRoute("stopped", ME, -1, -2, { status: "removed" });
     addRoute("paused", ME, -1, -3, { status: "paused" });
     const swap = (routeId, chatId) =>
-        call("swapChat", { routeId, end: "destination", chatId });
+        settle("swapChat", {
+            routeId,
+            end: "destination",
+            chatId,
+            version: 0,
+        });
 
     await refused(swap("stopped", -3), "DUPLICATE");
     await refused(swap("stopped", -2), "UNCHANGED");
@@ -205,4 +225,117 @@ test("a chat picked in Telegram reaches the app", async () => {
 
     assert.deepEqual(await call("clearPicker", {}), { cleared: true });
     assert.equal((await call("pickState", {})).source, null);
+});
+
+test("a save over a newer one is refused", async () => {
+    addRoute("r", ME, -1, -2);
+    const save = (version, status) =>
+        call("saveRoute", { id: "r", version, status });
+
+    await refused(save(undefined, "paused"), "BAD_INPUT");
+    const { route } = await save(0, "paused");
+    assert.equal(route.version, 1);
+    // The other device still holds what it loaded.
+    await refused(save(0, "active"), "CONFLICT");
+    assert.equal(statusOf("r"), "paused");
+    await save(1, "active");
+    assert.equal(statusOf("r"), "active");
+});
+
+test("a swap made over a newer edit is refused", async () => {
+    await store.setAdmin(ME);
+    addRoute("r", ME, -1, -2);
+    const swap = (version) => ({
+        routeId: "r",
+        end: "destination",
+        chatId: -3,
+        version,
+    });
+    const { op } = await call("swapChat", swap(0));
+    // Saved while the swap waited its turn.
+    await call("saveRoute", { id: "r", version: 0, status: "paused" });
+    await runJobs();
+    await refused(call("getOp", { id: op }), "CONFLICT");
+    await refused(call("swapChat", swap(0)), "CONFLICT");
+    assert.equal(allRoutes()[0].dest_chat_id, -2);
+});
+
+test("an op is its owner's, and a job run twice ends the same", async () => {
+    await store.setAdmin(ME);
+    const { op } = await call("addRoute", { sourceChatId: -1, destChatId: -2 });
+    assert.deepEqual(await call("getOp", { id: op }), { done: false });
+    await refused(call("getOp", { id: op }, OTHER), "NOT_FOUND");
+    await refused(call("getOp", { id: "../x" }), "NOT_FOUND");
+
+    await runJobs();
+    const first = await call("getOp", { id: op });
+    assert.equal(first.route.destChatId, -2);
+    // Tapped twice: the second op finds the forward made.
+    const again = await call("addRoute", { sourceChatId: -1, destChatId: -3 });
+    const twin = await call("addRoute", { sourceChatId: -1, destChatId: -3 });
+    await runJobs();
+    assert.equal(
+        (await call("getOp", { id: again.op })).route.id,
+        (await call("getOp", { id: twin.op })).route.id,
+    );
+    assert.equal(allRoutes().length, 2);
+});
+
+test("a typed chat is found by an op", async () => {
+    respond("getChat", { id: -5, type: "channel", title: "News" });
+    // A private chat is named only to someone in it.
+    respond("getChatMember", { status: "left" });
+    await assert.rejects(
+        settle("resolveChat", { input: "-5" }),
+        /only look up a chat you are in/,
+    );
+    assert.equal(sqlite.query("SELECT count(*) AS n FROM chats").get().n, 0);
+    respond("getChatMember", { status: "member" });
+    const { result } = await settle("resolveChat", { input: "-5" });
+    assert.deepEqual(result, {
+        chatId: -5,
+        title: "News",
+        type: "channel",
+    });
+    await refused(call("resolveChat", { input: "?" }), "UNRESOLVED");
+    respond("getChat", refuse(400, "Bad Request: chat not found"));
+    await refused(settle("resolveChat", { input: "-6" }), "UNRESOLVED");
+});
+
+test("a refresh is an op that answers with the list", async () => {
+    addRoute("r", ME, -1, -2);
+    respond("getChat", ({ chat_id }) => ({
+        id: chat_id,
+        type: "channel",
+        title: `Chat ${chat_id}`,
+    }));
+    respond("getChatMember", {
+        status: "administrator",
+        can_post_messages: true,
+    });
+    const { result, routes } = await settle("refreshChats", { routeId: "r" });
+    assert.equal(result.updated, 2);
+    assert.equal(routes[0].sourceName, "Chat -1");
+});
+
+test("one user cannot spend the bot's calls to Telegram", async () => {
+    for (let i = 0; i < 6; i++) await call("refreshChats", {});
+    await refused(call("refreshChats", {}), "RATE_LIMITED");
+    // Someone else is not held to it.
+    await call("refreshChats", {}, OTHER);
+});
+
+test("a user is held to a hundred forwards; whoever runs the bot is not", async () => {
+    await store.setAdmin(OTHER);
+    for (let i = 1; i <= 100; i++) {
+        addRoute(`m${i}`, ME, -1, -1000 - i);
+        addRoute(`o${i}`, OTHER, -1, -1000 - i);
+    }
+    const next = { sourceChatId: -1, destChatId: -5 };
+    await assert.rejects(call("addRoute", next), (error) => {
+        assert.equal(error.parameters.code, "TOO_MANY");
+        assert.match(error.message, /github\.com\/viperadnan-git\/chathop/);
+        return true;
+    });
+    assert.ok((await call("addRoute", next, OTHER)).op);
 });

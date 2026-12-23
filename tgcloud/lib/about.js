@@ -8,6 +8,8 @@
 
 export const NAME = "chathop";
 
+export const REPO = "https://github.com/viperadnan-git/chathop";
+
 /** A few words, for a hero beside the name. */
 export const TAGLINE = "From one chat to others.";
 

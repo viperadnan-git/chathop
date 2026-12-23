@@ -1,8 +1,6 @@
 import { api } from "sdk";
 import * as store from "./store.js";
 
-const TTL_MS = 6 * 60 * 60 * 1000;
-
 let memo;
 
 // The promise, not the value: concurrent callers would each buy their own
@@ -15,21 +13,18 @@ function facts() {
     return memo;
 }
 
+// Whatever its age: an app launch must not wait on Telegram. tasks/setup
+// reads it again after each deploy.
 async function resolve() {
-    // `username` is checked too: a row cached before it was recorded is stale
-    // whatever its age.
     const stored = await store.botFacts();
-    if (
-        stored?.id &&
-        stored.username &&
-        Date.now() - (stored.at ?? 0) < TTL_MS
-    ) {
-        return stored;
-    }
+    return stored?.id && stored.username ? stored : refreshBotFacts();
+}
 
+export async function refreshBotFacts() {
     const me = await api.getMe();
-    const fresh = { id: me.id, username: me.username, at: Date.now() };
+    const fresh = { id: me.id, username: me.username };
     await store.saveBotFacts(fresh);
+    memo = undefined;
     return fresh;
 }
 

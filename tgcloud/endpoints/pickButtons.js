@@ -1,5 +1,5 @@
 import { EndpointError } from "sdk";
-import { caller } from "../lib/endpoint.js";
+import { caller, limit } from "../lib/endpoint.js";
 import { prepare } from "../lib/picker.js";
 import * as store from "../lib/store.js";
 
@@ -13,6 +13,7 @@ export default async function (input, ctx) {
         });
     }
     const user = await caller(ctx);
+    await limit(user.id, "pickButtons");
 
     // Forgotten first, so the app knows the tap landed when the end fills
     // again — re-picking the same chat changes nothing otherwise.

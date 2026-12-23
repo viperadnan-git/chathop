@@ -395,9 +395,24 @@ export async function listRoutes(userId) {
         .all();
 }
 
+export const listRoutesWithNames = async (userId) =>
+    named(await listRoutes(userId));
+
+export async function getRouteWithNames(userId, id) {
+    const row = await getUserRoute(userId, id);
+    return row ? (await named([row]))[0] : undefined;
+}
+
+export async function countRoutes(userId) {
+    const [{ n }] = await db.all(
+        "SELECT count(*) AS n FROM routes WHERE user_id = :user",
+        { ":user": userId },
+    );
+    return n;
+}
+
 /** Two lookups rather than a self-join: `sdk/db` documents no `alias`. */
-export async function listRoutesWithNames(userId) {
-    const rows = await listRoutes(userId);
+async function named(rows) {
     if (rows.length === 0) return [];
 
     const { byId, name } = await chatLookup(
@@ -463,24 +478,32 @@ export async function createRoute(userId, sourceChatId, destChatId) {
     const existing = await findRoute(userId, sourceChatId, destChatId);
     if (existing) return { created: false, route: existing };
 
-    const [route] = await db
-        .insert(routes)
-        .values({ id: newId(), userId, sourceChatId, destChatId })
-        .returning()
-        .run();
-    return { created: true, route };
+    try {
+        const [route] = await db
+            .insert(routes)
+            .values({ id: newId(), userId, sourceChatId, destChatId })
+            .returning()
+            .run();
+        return { created: true, route };
+    } catch (error) {
+        // Made between the look and the insert: a double tap, or a job run twice.
+        const raced = await findRoute(userId, sourceChatId, destChatId);
+        if (!raced) throw error;
+        return { created: false, route: raced };
+    }
 }
 
-/**
- * Would a copy come back round? Across everyone's routes, since a copy
- * landing in a chat is a new message there whoever set the next hop up, and
- * across every status, since a paused route can be resumed.
- */
-export async function updateRoute(id, patch) {
+/** `version`: the one the caller saw. Nothing is written, and nothing
+ * returned, if the route has been edited since. */
+export async function updateRoute(id, patch, version) {
     const [row] = await db
         .update(routes)
-        .set({ ...patch, updatedAt: new Date() })
-        .where(eq(routes.id, id))
+        .set({
+            ...patch,
+            updatedAt: new Date(),
+            version: sql`${routes.version} + 1`,
+        })
+        .where(and(eq(routes.id, id), eq(routes.version, version)))
         .returning()
         .run();
     return row;

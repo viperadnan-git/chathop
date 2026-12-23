@@ -187,8 +187,8 @@ test("a forward that waited goes only where its route still sends", async () => 
     busy();
     for (const i of ids.keys()) await post(message(-10 - i));
     assert.equal(calls.length, 0);
-    await store.updateRoute("paused", { status: "paused" });
-    await store.updateRoute("swapped", { destChatId: -3 });
+    await store.updateRoute("paused", { status: "paused" }, 0);
+    await store.updateRoute("swapped", { destChatId: -3 }, 0);
     sqlite.run("DELETE FROM routes WHERE id = 'removed'");
     await store.setAdmin(1);
     await store.setPrivate(true);

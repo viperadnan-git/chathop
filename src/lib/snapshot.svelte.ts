@@ -7,10 +7,10 @@ export type Snapshot = {
     settings: Settings | null;
 };
 
-// Bumped when the shape changes: a cached settings object from before `bot`
-// existed would be read as if it had one.
+// Bumped when the shape changes: a cached route from before `version` existed
+// would be saved without one.
 const EMPTY: Snapshot = { routes: [], settings: null };
-const store = slot<Snapshot>("chathop:snapshot:2", EMPTY);
+const store = slot<Snapshot>("chathop:snapshot:3", EMPTY);
 
 const held = store.read();
 export const cached = Array.isArray(held.routes) && held.settings ? held : null;

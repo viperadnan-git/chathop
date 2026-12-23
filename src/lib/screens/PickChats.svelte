@@ -1,5 +1,6 @@
 <script lang="ts" module>
 import type { PickedChat } from "../api";
+import type { Route } from "../types";
 
 export type Role = "source" | "destination";
 
@@ -11,7 +12,7 @@ export type PickMode =
     | { kind: "add"; source: PickedChat }
     | {
           kind: "swap";
-          routeId: string;
+          route: Pick<Route, "id" | "version">;
           end: Role;
           source: PickedChat;
           dest: PickedChat;
@@ -23,10 +24,10 @@ import * as api from "../api";
 import Chat from "../components/Chat.svelte";
 import ChatChooser from "../components/ChatChooser.svelte";
 import CopyId from "../components/CopyId.svelte";
+import RepoCard from "../components/RepoCard.svelte";
 import { run } from "../haptics";
 import { until } from "../poll";
 import { requestChat, TOO_OLD } from "../telegram";
-import type { Route } from "../types";
 import Alert from "../ui/Alert.svelte";
 import Button from "../ui/Button.svelte";
 import Card from "../ui/Card.svelte";
@@ -45,10 +46,13 @@ let {
     mode,
     onclose,
     oncreated,
+    onstale,
 }: {
     mode: PickMode;
     onclose: () => void;
-    oncreated: (route: Route, routes: Route[]) => void;
+    oncreated: (route: Route) => void;
+    /** A swap was refused as made over a newer route: load that one. */
+    onstale?: () => Promise<void>;
 } = $props();
 
 const other = (role: Role): Role =>
@@ -103,6 +107,8 @@ const current = $derived(
 let asking = $state<Role | null>(null);
 let waiting = $state<Role | null>(null);
 let error = $state("");
+// At the limit of forwards: the way on is the project itself.
+let full = $state(false);
 let creating = $state(false);
 let finding = $state<Role | null>(null);
 
@@ -204,20 +210,25 @@ async function create() {
     if (!ready || creating || !start || !to) return;
     creating = true;
     error = "";
+    full = false;
     try {
         const made = await run(() =>
             mode.kind === "swap"
                 ? api.swapChat(
-                      mode.routeId,
+                      mode.route,
                       open,
                       (open === "source" ? start : to).chatId,
                   )
                 : api.createRoute(start.chatId, to.chatId),
         );
         await api.clearPicker().catch(() => {});
-        oncreated(made.route, made.routes);
+        oncreated(made);
     } catch (e) {
         error = api.message(e);
+        full = e instanceof api.ApiError && e.code === "TOO_MANY";
+        // Or trying again sends the same version, and is refused the same.
+        if (e instanceof api.ApiError && e.code === "CONFLICT")
+            await onstale?.().catch(() => {});
     } finally {
         creating = false;
     }
@@ -308,6 +319,7 @@ async function startOver() {
 
     {#if error}
         <Alert>{error}</Alert>
+        {#if full}<RepoCard />{/if}
     {/if}
 
     <Heading title="Forward from" />

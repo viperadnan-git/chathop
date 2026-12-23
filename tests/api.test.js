@@ -17,32 +17,50 @@ globalThis.Telegram = {
 };
 const api = await import("../src/lib/api.ts");
 
-const killed = [{ message: "Internal error", type: "error" }, null];
 const refusal = (code) => [
     { message: "no", type: "endpoint", parameters: { code } },
     null,
 ];
-const route = { id: "r", sourceChatId: -1, destChatId: -2 };
+const route = { id: "r", sourceChatId: -1, destChatId: -2, version: 0 };
+const op = [null, { op: "o" }];
 
 beforeEach(() => {
     asked.length = answers.length = 0;
 });
 
-test("a forward whose making was cut off is made on a second try", async () => {
-    answers.push(killed, [null, { route, routes: [route] }]);
-    expect((await api.createRoute(-1, -2)).route).toEqual(route);
+test("a forward is made by an op, asked about until it is done", async () => {
+    answers.push(op, [null, { done: false }], [null, { done: true, route }]);
+    expect(await api.createRoute(-1, -2)).toEqual(route);
+    expect(asked).toEqual(["addRoute", "getOp", "getOp"]);
 });
 
-test("a forward the cut-off try did make counts as made", async () => {
-    answers.push(killed, refusal("DUPLICATE"), [null, { routes: [route] }]);
-    expect((await api.createRoute(-1, -2)).route).toEqual(route);
-    expect(asked).toEqual(["addRoute", "addRoute", "getRoutes"]);
-});
-
-test("a refusal is not asked twice", async () => {
+test("a refusal before the op is not asked about", async () => {
     answers.push(refusal("DUPLICATE"));
     await expect(api.createRoute(-1, -2)).rejects.toMatchObject({
         code: "DUPLICATE",
     });
     expect(asked).toEqual(["addRoute"]);
+});
+
+test("what the op was refused for reaches the caller", async () => {
+    answers.push(op, refusal("FORBIDDEN"));
+    await expect(api.swapChat(route, "source", -3)).rejects.toMatchObject({
+        code: "FORBIDDEN",
+    });
+});
+
+test("a refresh answers with its counts and the list", async () => {
+    const result = { updated: 2, failed: 0, revived: 1, stopped: 0 };
+    answers.push(op, [null, { done: true, result, routes: [route] }]);
+    expect(await api.refreshChatNames("r")).toEqual({
+        ...result,
+        routes: [route],
+    });
+});
+
+test("an ask that was cut off is asked again", async () => {
+    const cut = [{ message: "Internal error", type: "error" }, null];
+    answers.push(op, cut, [null, { done: true, route }]);
+    expect(await api.createRoute(-1, -2)).toEqual(route);
+    expect(asked).toEqual(["addRoute", "getOp", "getOp"]);
 });

@@ -1,7 +1,9 @@
 import { EndpointError } from "sdk";
 import { botUsername } from "./app.js";
 import { parseConfig } from "./config.js";
+import { refusalText } from "./forwards.js";
 import { statusLabel } from "./health.js";
+import { overLimit, TOO_OFTEN } from "./limit.js";
 import * as store from "./store.js";
 
 export async function caller(ctx, { admin: mustAdmin = false } = {}) {
@@ -30,7 +32,7 @@ const iso = (value) => {
     return undefined;
 };
 
-export const forApp = (route) => ({
+const forApp = (route) => ({
     ...route,
     createdAt: iso(route.createdAt),
     updatedAt: iso(route.updatedAt),
@@ -41,10 +43,7 @@ export const forApp = (route) => ({
 
 export async function ownedRoute(userId, id) {
     const route = await store.getUserRoute(userId, String(id ?? ""));
-    if (!route)
-        throw new EndpointError("That forward no longer exists.", {
-            code: "NOT_FOUND",
-        });
+    if (!route) throw refusal({ code: "NOT_FOUND" });
     return route;
 }
 
@@ -61,23 +60,36 @@ export function chatIdOf(value, message) {
     return id;
 }
 
-const REFUSAL = {
-    SAME_CHAT: "A chat cannot forward to itself.",
-    UNCHANGED: "That is the chat it uses now.",
-    DUPLICATE: "You already forward between those two.",
-};
+/** A refusal from lib/forwards.js, as the app shows it. */
+export const refusal = (why) =>
+    new EndpointError(refusalText(why), { code: why.code });
 
-/** A refused createForward or swapForward, as the app shows it. */
-export function refusal({ code, end, why }) {
-    const where = end === "source" ? "out of that chat" : "there";
-    return new EndpointError(
-        why ? `Cannot forward ${where}: ${why}.` : REFUSAL[code],
-        { code },
-    );
+/** The version of `route` the app says it is editing, refused if it is no
+ * longer the one stored. */
+export function versionOf(value, route) {
+    if (!Number.isInteger(value) || value < 0)
+        throw new EndpointError(
+            "This screen is out of date. Close the app and open it again.",
+            { code: "BAD_INPUT" },
+        );
+    if (value !== route.version) throw refusal({ code: "CONFLICT" });
+    return value;
+}
+
+/** Refuses a user who is over the limit for `what`: see lib/limit.js. */
+export async function limit(userId, what) {
+    if (await overLimit(userId, what))
+        throw new EndpointError(TOO_OFTEN, { code: "RATE_LIMITED" });
 }
 
 export const routeList = async (userId) =>
     (await store.listRoutesWithNames(userId)).map(forApp);
+
+/** One route as the list carries it, or undefined. */
+export async function routeFor(userId, id) {
+    const route = await store.getRouteWithNames(userId, id);
+    return route && forApp(route);
+}
 
 export async function settingsFor(userId) {
     const { private: locked, admin } = await store.access();

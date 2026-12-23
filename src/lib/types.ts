@@ -35,6 +35,8 @@ export type Route = {
     forwarded: number;
     lastForwardedAt?: string | null;
     config: RouteConfig;
+    // Sent back with an edit: the server refuses one made over a newer version.
+    version: number;
     statusLabel?: string;
     sourceName: string;
     destName: string;

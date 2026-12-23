@@ -68,6 +68,19 @@ const layers = $derived.by(() => {
 
 const findRoute = (id: string) => routes.find((r) => r.id === id) ?? null;
 
+/** Takes up a route as the server holds it now. */
+async function reload(id: string) {
+    keep(await api.getRoute(id));
+}
+
+/** Puts a route the server answered with in the list, new or changed. */
+function keep(route: Route) {
+    generation++;
+    routes = findRoute(route.id)
+        ? routes.map((r) => (r.id === route.id ? route : r))
+        : [...routes, route];
+}
+
 let refreshing = $state(false);
 
 // What the next launch paints. It follows the state rather than only the load
@@ -141,6 +154,8 @@ async function recheck(id: string, end?: BrokenEnd["end"]) {
                 : !isStopped(route.status);
         };
 
+        // The list, not the one route: a repair is the chat's, so its other
+        // forwards change with it.
         if (await until(() => api.listRoutes(), settled)) return;
         if (mine !== generation) return;
 
@@ -268,13 +283,18 @@ async function setPrivate(on: boolean) {
 
 async function save(
     id: string,
-    patch: { config: RouteConfig; status?: string },
+    patch: { version: number; config: RouteConfig; status?: string },
 ) {
-    const updated = await run(() => api.updateRoute(id, patch));
-    generation++;
-    routes = routes.map((r) =>
-        r.id === updated.id ? { ...r, ...updated } : r,
-    );
+    let updated: Route;
+    try {
+        updated = await run(() => api.updateRoute(id, patch));
+    } catch (e) {
+        // Edited somewhere else since this screen loaded it: show that one,
+        // which the editor takes up once it has let go of this edit.
+        if (e instanceof ApiError && e.code === "CONFLICT") await reload(id);
+        throw e;
+    }
+    keep(updated);
     dirty[id] = false;
 }
 
@@ -365,8 +385,8 @@ else loading = false;
                 ? { kind: "add", source: { chatId: from, name } }
                 : { kind: "new" }}
             onclose={back}
-            oncreated={(route, all) => {
-                routes = all;
+            oncreated={(route) => {
+                keep(route);
                 // Replaces the picker rather than popping it and pushing: the
                 // popstate lands after the push and would undo it. Its own
                 // settings are where anyone goes next anyway.
@@ -380,14 +400,15 @@ else loading = false;
             <PickChats
                 mode={{
                     kind: "swap",
-                    routeId: route.id,
+                    route,
                     end: loc.end,
                     source: { chatId: route.sourceChatId, name: route.sourceName },
                     dest: { chatId: route.destChatId, name: route.destName },
                 }}
                 onclose={back}
-                oncreated={(_route, all) => {
-                    routes = all;
+                onstale={() => reload(route.id)}
+                oncreated={(swapped) => {
+                    keep(swapped);
                     // Its editor is underneath, already showing the change.
                     back();
                 }}

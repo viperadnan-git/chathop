@@ -7,6 +7,7 @@ import {
     lostForward,
     sendForward,
 } from "../lib/forwarding/forward.js";
+import { lostOp, runOp } from "../lib/ops.js";
 import { runJobs } from "../lib/queue.js";
 
 // Return: done, or `{ next, delay }` to go on. Throw: retried, unless Telegram
@@ -20,8 +21,14 @@ const handlers = {
     album: flushAlbum,
     hold: holdForAlbum,
     broadcast: sendBatch,
+    op: runOp,
 };
-const dropped = { broadcast: gaveUp, forward: lostForward, album: lostAlbum };
+const dropped = {
+    broadcast: gaveUp,
+    forward: lostForward,
+    album: lostAlbum,
+    op: lostOp,
+};
 
 export default (_input, ctx) =>
     runJobs(handlers, { sweep: Boolean(ctx?.task?.schedule), dropped });
