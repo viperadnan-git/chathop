@@ -1,3 +1,4 @@
+import type { StatsDoc } from "$stats";
 import type { Route, RouteConfig } from "./types";
 
 /**
@@ -70,11 +71,35 @@ export type ResolvedChat = {
 export const resolveChat = (input: string) =>
     call<ResolvedChat>("resolveChat", { input });
 
-export const createRoute = (sourceChatId: number, destChatId: number) =>
-    call<{ route: Route; routes: Route[] }>("addRoute", {
-        sourceChatId,
-        destChatId,
-    });
+/**
+ * Asking Telegram about both chats can outlast the endpoint's 3 s, and the
+ * call then fails with no code. It is made once more, and a forward the first
+ * try did make counts as made.
+ */
+export async function createRoute(sourceChatId: number, destChatId: number) {
+    const add = () =>
+        call<{ route: Route; routes: Route[] }>("addRoute", {
+            sourceChatId,
+            destChatId,
+        });
+    try {
+        return await add();
+    } catch (first) {
+        if ((first as ApiError).code) throw first;
+    }
+    try {
+        return await add();
+    } catch (second) {
+        if ((second as ApiError).code !== "DUPLICATE") throw second;
+        const all = await listRoutes();
+        const route = all.find(
+            (r) =>
+                r.sourceChatId === sourceChatId && r.destChatId === destChatId,
+        );
+        if (!route) throw second;
+        return { route, routes: all };
+    }
+}
 
 /** Points one end of a route at another chat, keeping its settings. */
 export const swapChat = (
@@ -142,6 +167,23 @@ export type Settings = {
 
 export const setPrivate = (on: boolean) =>
     call<{ private: boolean }>("setPrivate", { private: on });
+
+export type Stats = { stats: StatsDoc; hour: number };
+export type BotStats = Stats & {
+    users: { total: number; recent: number; unreachable: number };
+    forwards: { active: number; paused: number; stopped: number };
+    waiting: number;
+};
+
+export const routeStats = (route: string) => stats<Stats>({ route });
+/** The whole bot's: only whoever runs it may ask. */
+export const botStats = () => stats<BotStats>();
+
+// The document crosses the bridge as JSON text: see endpoints/getStats.js.
+const stats = <T extends Stats>(input?: Record<string, unknown>) =>
+    call<Omit<T, "stats"> & { stats: string }>("getStats", input).then(
+        (answer) => ({ ...answer, stats: JSON.parse(answer.stats) }) as T,
+    );
 
 export const message = (error: unknown) =>
     error instanceof Error ? error.message : String(error);

@@ -103,12 +103,15 @@ There is nothing to set by hand in @BotFather, and nothing to remember after
 changing a command — it is applied on the next deploy, and skipped when
 nothing changed.
 
+To work on the code, start with [AGENTS.md](AGENTS.md): the layout, the
+platform's rules and the commands.
+
 ## Known limits
 
 - **Albums arrive a few seconds late.** The bot waits until every item is in
   (usually about 3 seconds) and sends them as one album; an item that comes
-  later goes out as a second album. **Split albums** sends each item on its
-  own.
+  later goes out as a second album. Posts made after an album wait for it, so
+  the order stays. **Split albums** sends each item on its own.
 - **Patterns run on native `RegExp`**, not RE2. A pattern with a repeated group
   inside a repeated group is refused at save time; that is a heuristic, not the
   linear-time guarantee RE2 gave.

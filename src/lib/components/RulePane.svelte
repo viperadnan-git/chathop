@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { Pane } from "../router";
+import type { RulePane as Pane } from "../router";
 import type { RouteConfig } from "../types";
 import Button from "../ui/Button.svelte";
 import Card from "../ui/Card.svelte";

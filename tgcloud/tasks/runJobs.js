@@ -1,6 +1,12 @@
 import { api } from "sdk";
 import { gaveUp, sendBatch } from "../lib/broadcast.js";
-import { sendForward } from "../lib/forwarding/forward.js";
+import {
+    flushAlbum,
+    holdForAlbum,
+    lostAlbum,
+    lostForward,
+    sendForward,
+} from "../lib/forwarding/forward.js";
 import { runJobs } from "../lib/queue.js";
 
 // Return: done, or `{ next, delay }` to go on. Throw: retried, unless Telegram
@@ -11,9 +17,11 @@ const handlers = {
         await api[method](params);
     },
     forward: sendForward,
+    album: flushAlbum,
+    hold: holdForAlbum,
     broadcast: sendBatch,
 };
-const dropped = { broadcast: gaveUp };
+const dropped = { broadcast: gaveUp, forward: lostForward, album: lostAlbum };
 
 export default (_input, ctx) =>
     runJobs(handlers, { sweep: Boolean(ctx?.task?.schedule), dropped });

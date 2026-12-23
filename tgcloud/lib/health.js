@@ -51,6 +51,62 @@ export function canRead(verdict) {
     return verdict.status !== "not_admin";
 }
 
+// Why a post did not arrive, as the app words it: `[label, fix]`. A closed
+// set: these are keys in a route's stats, so Telegram's text never is one.
+export const FAILURES = {
+    expired: [
+        "Waited over 24 hours",
+        "The chat was too busy for me to post in time, so I let these go.",
+    ],
+    too_slow: [
+        "Your patterns took too long",
+        "Simplify the regex rules under Filters or Caption.",
+    ],
+    stopped: [
+        "The forward had stopped",
+        "These were waiting when it stopped. Once it works again, new posts go through.",
+    ],
+    too_long: [
+        "Too long after your edits",
+        "Shorten the text you add under Caption, or remove it.",
+    ],
+    not_allowed: [
+        "Not allowed in the destination",
+        "Check what I may send there, in the chat's permissions.",
+    ],
+    source_gone: [
+        "The original was deleted",
+        "It was gone before I could send it on.",
+    ],
+    protected: [
+        "The source does not allow copying",
+        "Its owner has to let content be saved and forwarded.",
+    ],
+    bad_file: [
+        "The file could not be sent",
+        "It was too big for a bot, or no longer there.",
+    ],
+    other: ["Something else", "An error I do not recognise yet."],
+};
+
+const FAILED = [
+    [/not enough rights to send/i, "not_allowed"],
+    [/(is too long|entities too long)/i, "too_long"],
+    [/(wrong file identifier|invalid file id|file is too big)/i, "bad_file"],
+    [/failed to get HTTP URL content/i, "bad_file"],
+    [/message to (copy|forward) not found/i, "source_gone"],
+    [/MESSAGE_ID_INVALID/i, "source_gone"],
+    [/messages? can't be (copied|forwarded)/i, "protected"],
+];
+
+/** What an error said, for whoever has to fix it. */
+export const errorText = (error) => error?.description ?? error?.message;
+
+/** The failure code for an error that lost a post. */
+export const failureOf = (error) =>
+    FAILED.find(([test]) => test.test(error?.description ?? ""))?.[1] ??
+    "other";
+
 export const isStopped = (status) =>
     status !== "active" && status !== "paused" && status in ROUTE_STATUS;
 

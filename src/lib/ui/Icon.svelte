@@ -17,6 +17,8 @@ const PATHS: Record<string, string | string[]> = {
         "M12 16v-4",
         "M12 8h.01",
     ],
+    // chart-column
+    stats: ["M3 3v16a2 2 0 0 0 2 2h16", "M18 17V9", "M13 17V5", "M8 17v-3"],
     owner: [
         "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2",
         "M12.0 3.0a4.0 4.0 0 1 0 0 8.0a4.0 4.0 0 1 0 0 -8.0",

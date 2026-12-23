@@ -4,7 +4,13 @@ import { selection } from "../haptics";
 let {
     value = $bindable(),
     options,
-}: { value: string; options: { value: string; label: string }[] } = $props();
+    stretch = false,
+}: {
+    value: string;
+    options: { value: string; label: string }[];
+    /** As wide as what holds it. */
+    stretch?: boolean;
+} = $props();
 
 const active = $derived(options.findIndex((o) => o.value === value));
 
@@ -17,6 +23,7 @@ function pick(next: string) {
 
 <div
     class="ui-segmented"
+    class:stretch
     role="group"
     style="--ui-seg-count: {options.length}; --ui-seg-at: {Math.max(active, 0)}"
 >
@@ -45,6 +52,12 @@ function pick(next: string) {
     padding: 2px;
     border-radius: var(--ui-r-button);
     background: color-mix(in srgb, var(--ui-text) 8%, transparent);
+}
+.stretch {
+    display: grid;
+}
+.stretch button {
+    padding-inline: 0;
 }
 .thumb {
     position: absolute;

@@ -1,6 +1,7 @@
 import {
     checkPattern,
     complexity,
+    cost,
     MAX_COMPLEXITY,
 } from "./forwarding/regex.js";
 
@@ -236,6 +237,13 @@ export const regexRules = (config) => [
     ...arr(config.filters?.blacklist).filter((r) => r.type === "regex"),
     ...arr(config.caption?.replace).filter((r) => r.isRegex),
 ];
+
+/** What the config's patterns cost to run, added up: see `newWork`. */
+export const weightOf = (config) =>
+    regexRules(config).reduce(
+        (sum, r) => sum + cost(r.pattern, r.caseSensitive),
+        0,
+    );
 
 export function configIssue(config) {
     for (const [what, list] of [

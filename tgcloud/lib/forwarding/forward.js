@@ -1,11 +1,12 @@
-import { api, tasks } from "sdk";
+import { api } from "sdk";
 import { judge } from "../access.js";
-import { hasCaptionTransform, parseConfig, regexRules } from "../config.js";
+import { hasCaptionTransform, parseConfig, weightOf } from "../config.js";
+import { errorText, failureOf } from "../health.js";
 import { stopRoutes } from "../notify.js";
-import { clearLane, enqueueInLanes } from "../queue.js";
+import { clearLane, enqueue, enqueueInLanes } from "../queue.js";
 import * as store from "../store.js";
 import { mediaKind, passes } from "./filters.js";
-import { cost, newWork } from "./regex.js";
+import { newWork, TooSlow } from "./regex.js";
 import { captionRules, rewrite } from "./transforms.js";
 
 // The kinds Telegram lets a caption ride on. A sticker, poll or dice has no
@@ -122,18 +123,33 @@ function albumCallFor(config, sourceChatId, parts, work) {
     return { method: "sendMediaGroup", params: { ...common, media } };
 }
 
+/** Telegram messages in one saved forward: an album counts its parts. */
+const sizeOf = ({ params }) =>
+    (params.message_ids ?? params.media)?.length ?? 1;
+
+/** The queue gave up on a forward. `why` as `dropped` in ../queue.js. */
+export const lostForward = (forward, why) =>
+    store.countStat(
+        forward.route,
+        outcomeOf(why),
+        sizeOf(forward),
+        errorText(why),
+    );
+
+const outcomeOf = (why) => (why === "expired" ? "expired" : failureOf(why));
+
 /** The queue's handler for one saved forward. Its lane is the destination. */
-export async function sendForward(forward, { lane, killed }) {
+export async function sendForward(forward, { lane }) {
     const { route, method, params } = forward;
-    const count = (params.message_ids ?? params.media)?.length ?? 1;
+    const count = sizeOf(forward);
     const dest = Number(lane);
     // It is out by now: a throw here would have the queue send it again.
     const sent = () =>
         store
             .countForwarded(route, count)
             .catch((e) => console.warn(`route ${route}: not counted`, e));
-    // Telegram may have posted it all the same, and twice is worse.
-    if (killed) return sent();
+    // A send cut off with its run is sent again, not taken as out: a call
+    // that got no answer was not posted (docs/forwarding-under-load.md).
     if (!(await store.stillFires(route, dest))) return;
     try {
         await api[method]({ chat_id: dest, ...params });
@@ -153,11 +169,23 @@ async function onFailure(forward, dest, error) {
         // Recorded against the chat it was posting into: a status alone
         // cannot say which end to go and fix. Every route into it is as dead,
         // and stopping them together is one notice, not one per source.
-        await Promise.all([
+        const [, , waiting] = await Promise.all([
             stopRoutes(dest, verdict.status, "destination"),
             store.notePostRights(dest, { ok: false, status: verdict.status }),
             clearLane(String(dest)),
         ]);
+        // This post and what waited behind it, each against its own route.
+        const lost = new Map();
+        const posts = waiting
+            .filter((job) => job.kind === "forward")
+            .map((job) => job.input);
+        for (const one of [forward, ...posts])
+            lost.set(one.route, (lost.get(one.route) ?? 0) + sizeOf(one));
+        await Promise.all(
+            [...lost].map(([id, n]) =>
+                store.countStat(id, "stopped", n, errorText(error)),
+            ),
+        );
         return;
     }
 
@@ -175,6 +203,12 @@ async function onFailure(forward, dest, error) {
     if (!moved) {
         console.warn(
             `route ${route}: a chat moved to ${verdict.toChatId}, but which end is unclear`,
+        );
+        await store.countStat(
+            route,
+            "other",
+            sizeOf(forward),
+            errorText(error),
         );
         return;
     }
@@ -260,43 +294,83 @@ export async function fanOut(msg) {
         msg.media_group_id &&
         routes.some((r) => !parseConfig(r.config).splitAlbums)
     )
-        return holdAlbumPart(msg);
+        return holdAlbumPart(routes, msg);
     await sendParts(routes, msg.chat.id, [msg]);
 }
 
 // --- albums ------------------------------------------------------------------
 // Each part of an album is its own update. The parts are held in store, and
-// the first queues a flush that sends the group once no part has arrived for
-// QUIET seconds. A flush empties the group, so parts arriving after it
-// collect into a second group the same way.
+// the first queues two jobs: a flush that saves the group's forwards once no
+// part has arrived for QUIET seconds, and a hold in each destination's lane,
+// so a post that came after the album does not go out before it. Parts
+// arriving after a flush collect into a second group the same way.
 
 const QUIET = 1.5;
-const MAX_CHECKS = 10;
+const FLUSH = QUIET * 2; // seconds from the first part to the first flush
 
-async function holdAlbumPart(msg) {
+async function holdAlbumPart(routes, msg) {
     const key = await store.holdAlbumPart(msg);
-    if (key) await tasks.enqueue("forwardAlbum", { key }, { delay: QUIET * 2 });
+    if (!key) return;
+    const lanes = [...new Set(routes.map((r) => String(r.destChatId)))];
+    const holds = lanes.map((lane) => ({
+        lane,
+        seq: placeOf(msg),
+        input: { key },
+    }));
+    await Promise.all([
+        enqueueInLanes("hold", holds, { ttl: store.ALBUM_TTL }),
+        enqueue("album", [{ key, source: msg.chat.id }], { delay: FLUSH }),
+    ]);
 }
 
-/** Run by tasks/forwardAlbum. */
-export async function flushAlbum(key, checks = 0) {
+/** The queue's handler for an album's flush. */
+export async function flushAlbum(album) {
+    const { key } = album;
     const state = await store.albumState(key);
     if (!state?.ids?.length) return;
     // Still arriving: look again rather than split the album in two.
     const quietFor = (Date.now() - state.at) / 1000;
-    if (quietFor < QUIET && checks < MAX_CHECKS) {
-        await tasks.enqueue(
-            "forwardAlbum",
-            { key, checks: checks + 1 },
-            { delay: Math.ceil(QUIET - quietFor) },
-        );
-        return;
+    if (quietFor < QUIET)
+        return { next: album, delay: Math.ceil(QUIET - quietFor) };
+    const parts = await store.albumParts(key, state);
+    if (parts.length > 0) {
+        const sourceChatId = parts[0].chat.id;
+        const routes = await store.activeRoutes(sourceChatId);
+        await sendParts(routes, sourceChatId, parts);
     }
-    const parts = await store.takeAlbum(key, state);
-    if (parts.length === 0) return;
-    const sourceChatId = parts[0].chat.id;
-    const routes = await store.activeRoutes(sourceChatId);
-    await sendParts(routes, sourceChatId, parts);
+    // Saved first, let go second: a run killed in between sends the album
+    // twice, not never.
+    if (await store.dropAlbumParts(key, state))
+        return { next: album, delay: 1 };
+}
+
+/** The queue gave up on an album's flush: it counts against every route it
+ * was for, and the lanes held for it are let go. */
+export async function lostAlbum({ key, source }, why) {
+    const state = await store.albumState(key);
+    if (!state?.ids?.length) return;
+    const routes = await store.activeRoutes(source);
+    await Promise.all([
+        store.dropAlbumParts(key, state),
+        ...routes.map((r) =>
+            store.countStat(
+                r.id,
+                outcomeOf(why),
+                state.ids.length,
+                errorText(why),
+            ),
+        ),
+    ]);
+}
+
+/** The queue's handler for an album's place in a lane: kept until the flush
+ * has saved the album there. */
+export async function holdForAlbum({ key }) {
+    const state = await store.albumState(key);
+    if (!state?.ids?.length) return;
+    // No use looking before the flush is due.
+    const due = Math.ceil(FLUSH - (Date.now() - state.at) / 1000);
+    return { next: { key }, delay: Math.max(1, due) };
 }
 
 // A text rule judges the album by its caption, which sits on one part only.
@@ -313,21 +387,17 @@ function withAlbumCaption(parts) {
     );
 }
 
-/** A route that cannot be worked out goes without this post; the rest go on. */
-function safely(route, fn) {
+/** A route that cannot be worked out goes without this post; the rest go on.
+ * `lost` gets what to count against it. */
+function safely(route, lost, fn) {
     try {
         return fn();
     } catch (error) {
         console.error(`route ${route.id}: ${error?.message}`);
+        lost(error instanceof TooSlow ? "too_slow" : "other", error?.message);
         return [];
     }
 }
-
-const weightOf = (config) =>
-    regexRules(config).reduce(
-        (sum, r) => sum + cost(r.pattern, r.caseSensitive),
-        0,
-    );
 
 /** Sorts posts by time, then by id. Handlers run at once, so the order in which
  * they save is not the order of the posts. */
@@ -337,8 +407,9 @@ const placeOf = (msg) => msg.date * 1e6 + (msg.message_id % 1e6);
  * Telegram slows a busy chat by holding the call, which outlives a handler. */
 async function sendParts(routes, sourceChatId, parts) {
     const judged = withAlbumCaption(parts);
-    // One budget for the whole post, lightest route first: when someone's
-    // patterns use it up, it is their own routes that go without.
+    // One budget for the whole post, lightest route first, and of it each
+    // route gets what its patterns' weight allows: when someone's patterns
+    // want more, it is their own routes that go without.
     const work = newWork();
     const weighed = routes
         .map((route) => {
@@ -347,23 +418,44 @@ async function sendParts(routes, sourceChatId, parts) {
         })
         .sort((a, b) => a.weight - b.weight);
 
-    const jobs = weighed.flatMap(({ route, config }) =>
-        safely(route, () => {
-            const passing = parts.filter((_, i) =>
-                passes(config, judged[i], work),
-            );
-            const calls =
-                passing.length > 1 && !config.splitAlbums
-                    ? [albumCallFor(config, sourceChatId, passing, work)]
-                    : passing
-                          .map((m) => callFor(config, sourceChatId, m, work))
-                          .filter(Boolean);
-            return calls.map((call) => ({
-                lane: String(route.destChatId),
-                seq: placeOf(parts[0]),
-                input: { route: route.id, source: sourceChatId, ...call },
-            }));
-        }),
-    );
-    await enqueueInLanes("forward", jobs, { ttl: TTL });
+    // What each route goes without: `[route id, outcome, messages]`.
+    const counts = [];
+    const jobs = weighed.flatMap(({ route, config, weight }) => {
+        const own = newWork(weight * parts.length);
+        own.left = Math.min(own.left, work.left);
+        const had = own.left;
+        const made = safely(
+            route,
+            (outcome, said) =>
+                counts.push([route.id, outcome, parts.length, said]),
+            () => {
+                const passing = parts.filter((_, i) =>
+                    passes(config, judged[i], own),
+                );
+                const calls =
+                    passing.length > 1 && !config.splitAlbums
+                        ? [albumCallFor(config, sourceChatId, passing, own)]
+                        : passing
+                              .map((m) => callFor(config, sourceChatId, m, own))
+                              .filter(Boolean);
+                // Left out by the route's own rules, or emptied by its edits.
+                const skipped =
+                    parts.length -
+                    calls.reduce((n, call) => n + sizeOf(call), 0);
+                if (skipped > 0) counts.push([route.id, "skipped", skipped]);
+                return calls.map((call) => ({
+                    lane: String(route.destChatId),
+                    seq: placeOf(parts[0]),
+                    input: { route: route.id, source: sourceChatId, ...call },
+                }));
+            },
+        );
+        work.left -= had - own.left;
+        return made;
+    });
+    // Together: the counts must not add to what the handler waits for.
+    await Promise.all([
+        enqueueInLanes("forward", jobs, { ttl: TTL }),
+        ...counts.map((count) => store.countStat(...count)),
+    ]);
 }

@@ -4,6 +4,7 @@ import { chats, routes, settings } from "../schema.js";
 import { ABSENT, brokenEnds } from "./health.js";
 import { newId } from "./id.js";
 import { moveLane } from "./queue.js";
+import { bump, hourOf, merge } from "./stats.js";
 import { chatTitle } from "./text.js";
 
 // --- settings --------------------------------------------------------------
@@ -298,7 +299,8 @@ export async function readPick(userId) {
 // A part is stored under its own key (one message stays well under kv's 64 KB;
 // ten with long captions may not), and its id joins the album's list.
 
-const ALBUM_TTL = 120;
+// Seconds. Outlasts the flush's retries; a lane held for an album lets go by then.
+export const ALBUM_TTL = 300;
 
 const albumKey = (msg) => `album:${msg.chat.id}:${msg.media_group_id}`;
 
@@ -316,22 +318,26 @@ export async function holdAlbumPart(msg) {
 
 export const albumState = (key) => kv.get(key, { consistent: true });
 
-/** Empties the group and returns its parts in order. Taking the ids is one
- * swap, so a part arriving meanwhile is either here or starts the next. */
-export async function takeAlbum(key, state) {
-    const taken = await swap(
-        key,
-        (c) => (c?.ids?.length ? { ids: [] } : undefined),
-        ALBUM_TTL,
-        state,
-    );
-    const ids = (taken?.ids ?? []).sort((a, b) => a - b);
-    if (ids.length === 0) return [];
+/** The group's parts in order. They stay held. */
+export async function albumParts(key, { ids }) {
     const parts = await kv.getMany(
-        ids.map((id) => `${key}:${id}`),
+        [...ids].sort((a, b) => a - b).map((id) => `${key}:${id}`),
         { consistent: true },
     );
     return parts.filter(Boolean); // expired: the flush ran later than the TTL
+}
+
+/** Lets go of the parts in `state`, as read. Returns how many others still
+ * wait: they arrived meanwhile. */
+export async function dropAlbumParts(key, state) {
+    const left = (c) => (c?.ids ?? []).filter((id) => !state.ids.includes(id));
+    const before = await swap(
+        key,
+        (c) => (c?.ids?.length ? { ...c, ids: left(c) } : undefined),
+        ALBUM_TTL,
+        state,
+    );
+    return left(before).length;
 }
 
 // --- routes ----------------------------------------------------------------
@@ -559,19 +565,81 @@ export async function deleteRoutesFrom(userId, sourceChatId, destChatId) {
                   eq(routes.destChatId, destChatId),
               );
     const gone = await db.delete(routes).where(where).returning().run();
+    await Promise.all(gone.map((route) => kv.delete(statKey(route.id))));
     return gone.length;
 }
 
 /** `sent`: Telegram messages delivered, so an album of five counts five. */
 export async function countForwarded(routeId, sent) {
-    await db
-        .update(routes)
-        .set({
-            forwarded: sql`${routes.forwarded} + ${sent}`,
-            lastForwardedAt: sql`(unixepoch())`,
-        })
-        .where(eq(routes.id, routeId))
-        .run();
+    // Together: a second write in turn would double the time this takes.
+    await Promise.all([
+        db
+            .update(routes)
+            .set({
+                forwarded: sql`${routes.forwarded} + ${sent}`,
+                lastForwardedAt: sql`(unixepoch())`,
+            })
+            .where(eq(routes.id, routeId))
+            .run(),
+        countStat(routeId, "sent", sent),
+    ]);
+}
+
+// --- stats: see ./stats.js -------------------------------------------------
+
+const statKey = (routeId) => `stat:${routeId}`;
+
+/** Never throws: a count must not cost a forward. */
+export async function countStat(routeId, outcome, n = 1, text) {
+    try {
+        const hour = hourOf();
+        await swap(statKey(routeId), (doc) =>
+            bump(doc, outcome, n, hour, text),
+        );
+    } catch (error) {
+        console.warn(`route ${routeId}: ${outcome} not counted`, error);
+    }
+}
+
+export const routeStats = (routeId) => kv.get(statKey(routeId));
+
+/** Every route's stats as one document.
+ * shortcut: a removed route's history leaves the total, and the read grows
+ * with routes; keep bot-wide counters past a few thousand routes. */
+export async function botStats() {
+    const ids = (await db.all("SELECT id FROM routes")).map((r) => r.id);
+    // One page at a time: kv refuses two of 100 keys at once.
+    const docs = [];
+    for (let i = 0; i < ids.length; i += 100)
+        docs.push(...(await kv.getMany(ids.slice(i, i + 100).map(statKey))));
+    return merge(docs);
+}
+
+/** What the admin's page counts, beyond the forwards themselves. */
+export async function botCounts() {
+    const [[users], [forwards], [jobs]] = await Promise.all([
+        db.all(
+            `SELECT count(*) AS total,
+                    count(CASE WHEN last_seen_at >= unixepoch() - 7 * 86400 THEN 1 END) AS recent,
+                    count(CASE WHEN status != 'active' THEN 1 END) AS unreachable
+             FROM users`,
+        ),
+        db.all(
+            `SELECT count(CASE WHEN status = 'active' THEN 1 END) AS active,
+                    count(CASE WHEN status = 'paused' THEN 1 END) AS paused,
+                    count(CASE WHEN status NOT IN ('active', 'paused') THEN 1 END) AS stopped
+             FROM routes`,
+        ),
+        // In messages, as the stats count them: an album is its parts.
+        db.all(
+            `SELECT coalesce(sum(coalesce(
+                        json_array_length(input, '$.params.message_ids'),
+                        json_array_length(input, '$.params.media'),
+                        1)), 0) AS waiting
+             FROM jobs WHERE kind = 'forward'`,
+        ),
+    ]);
+    return { users, forwards, waiting: jobs.waiting };
 }
 
 /**

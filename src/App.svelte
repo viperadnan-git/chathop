@@ -17,6 +17,7 @@ import {
     undo,
 } from "./lib/router";
 import BotSettings from "./lib/screens/BotSettings.svelte";
+import BotStats from "./lib/screens/BotStats.svelte";
 import Help from "./lib/screens/Help.svelte";
 import PickChats from "./lib/screens/PickChats.svelte";
 import Private from "./lib/screens/Private.svelte";
@@ -347,8 +348,15 @@ else loading = false;
         {/if}
     {:else if loc.name === "bot"}
         {#if settings}
-            <BotSettings {settings} onclose={back} onprivate={setPrivate} />
+            <BotSettings
+                {settings}
+                onclose={back}
+                onprivate={setPrivate}
+                onstats={() => go({ name: "stats" })}
+            />
         {/if}
+    {:else if loc.name === "stats"}
+        <BotStats onclose={back} />
     {:else if loc.name === "pick"}
         {@const from = loc.from}
         {@const name = routes.find((r) => r.sourceChatId === from)?.sourceName}

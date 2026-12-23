@@ -9,10 +9,13 @@ import {
     replacementIssue,
     ruleIssue,
 } from "$config";
+import { bars, type Period, total } from "$stats";
 import { isStopped, statusLabel } from "$status";
 import * as api from "../api";
+import Activity from "../components/Activity.svelte";
 import ChatId from "../components/ChatId.svelte";
 import Deliveries from "../components/Deliveries.svelte";
+import Reasons from "../components/Reasons.svelte";
 import RouteLink from "../components/RouteLink.svelte";
 import RoutePath from "../components/RoutePath.svelte";
 import RulePane from "../components/RulePane.svelte";
@@ -81,6 +84,23 @@ let openedConfig = $state<RouteConfig>(seed);
 // Its own copy: withDefaults is deep, so editing one is not editing the other.
 let config = $state<RouteConfig>(withDefaults(seed));
 let saving = $state(false);
+
+// Asked for once the screen is up, and never waited for: the editor works
+// without it, so a failure only leaves the section out.
+// undefined: still asking. null: it failed.
+let stats = $state<api.Stats | null | undefined>(undefined);
+let period = $state<Period>("7d");
+api.routeStats(untrack(() => route.id)).then(
+    (answer) => {
+        stats = answer;
+    },
+    () => {
+        stats = null;
+    },
+);
+const lost = $derived(
+    stats?.stats ? total(bars(stats.stats, period, stats.hour)) : null,
+);
 
 const changed = $derived(relativeTime(route.updatedAt));
 const delivered = $derived(relativeTime(route.lastForwardedAt ?? undefined));
@@ -265,7 +285,11 @@ const addedText = $derived(
     </HeaderAction>
 {/snippet}
 
-<Sheet title="Destination" onback={onclose} action={saveAction}>
+<Sheet
+    title="Destination"
+    onback={onclose}
+    action={dirty ? saveAction : undefined}
+>
     <RoutePath
         sourceChatId={route.sourceChatId}
         sourceName={route.sourceName}
@@ -418,6 +442,23 @@ const addedText = $derived(
         <Deliveries forwarded={route.forwarded} last={delivered} />
     </Card>
 
+    <!-- While asking, only a forward that has delivered is sure to have any. -->
+    {#if stats === undefined ? route.forwarded : stats?.stats}
+        <Heading title="Activity" />
+        <Card>
+            <Activity doc={stats?.stats} hour={stats?.hour} bind:period />
+            {#if lost?.failed}
+                <Row
+                    label="Not delivered"
+                    value={lost.failed.toLocaleString()}
+                    valueTone="danger"
+                    chevron
+                    onclick={() => onpane("reasons")}
+                />
+            {/if}
+        </Card>
+    {/if}
+
     <Heading title="Delivery" />
     <Card>
         <Row label="How to send">
@@ -553,16 +594,18 @@ const addedText = $derived(
 
     <Heading title="Actions" />
     <Card>
-        <Row
-            label="Save changes"
-            tone="accent"
-            disabled={saving || conflict || incomplete}
-            onclick={save}
-        >
-            {#snippet leading()}
-                <Icon name={saving ? "spinner" : "check"} size={22} />
-            {/snippet}
-        </Row>
+        {#if dirty}
+            <Row
+                label="Save changes"
+                tone="accent"
+                disabled={saving || conflict || incomplete}
+                onclick={save}
+            >
+                {#snippet leading()}
+                    <Icon name={saving ? "spinner" : "check"} size={22} />
+                {/snippet}
+            </Row>
+        {/if}
         <Row
             label="Reset to defaults"
             disabled={isDefault || saving}
@@ -588,7 +631,9 @@ const addedText = $derived(
     </Note>
 </Sheet>
 
-{#if pane}
+{#if pane === "reasons"}
+    <Reasons sum={lost} {period} onclose={() => onpane(null)} />
+{:else if pane}
     <RulePane
         {pane}
         bind:config

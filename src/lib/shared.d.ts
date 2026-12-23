@@ -42,7 +42,8 @@ declare module "$filters" {
         slow?: boolean;
     };
     export type Work = { left: number };
-    export function newWork(): Work;
+    export function newWork(weight?: number): Work;
+    export function weightOf(config: RouteConfig): number;
     export class TooSlow extends Error {}
     export function explain(
         config: RouteConfig,
@@ -68,8 +69,35 @@ declare module "$status" {
     export const ROUTE_STATUS: Record<string, string>;
     export function statusLabel(status: string): string;
     export function isStopped(status: string): boolean;
+    /** A failure code's `[label, fix]`. */
+    export const FAILURES: Record<string, [string, string]>;
     export function stuckReason(
         broken: { end: "source" | "destination"; name: string }[],
         options?: { fix?: string },
     ): string;
+}
+
+declare module "$stats" {
+    export type Counts = Record<string, number>;
+    export type StatsDoc = {
+        h?: Record<string, Counts>;
+        d?: Record<string, Counts>;
+        /** What each unrecognised error said, and the hour it last did. */
+        e?: Record<string, number>;
+    } | null;
+    export type Period = "24h" | "7d" | "30d" | "90d";
+    export type Sum = {
+        sent: number;
+        skipped: number;
+        failed: number;
+        why: Counts;
+    };
+    export type Bar = Sum & { at: number };
+    export const PERIODS: Record<
+        Period,
+        { by: "h" | "d"; bars: number; span: number }
+    >;
+    export function bars(doc: StatsDoc, period: Period, hour: number): Bar[];
+    export function total(list: Sum[]): Sum;
+    export function reasons(sum: Sum | null): [string, number][];
 }

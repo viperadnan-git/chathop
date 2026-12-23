@@ -13,10 +13,12 @@ import Toggle from "../ui/Toggle.svelte";
 let {
     settings,
     onprivate,
+    onstats,
     onclose,
 }: {
     settings: Settings;
     onprivate: (on: boolean) => void;
+    onstats: () => void;
     onclose: () => void;
 } = $props();
 </script>
@@ -54,6 +56,17 @@ let {
         Left open, anyone can use it, and each person sees only their own
         forwards.
     </Note>
+
+    <Card>
+        <Row
+            label="Stats"
+            description="What was forwarded, and what was not"
+            chevron
+            onclick={onstats}
+        >
+            {#snippet leading()}<Icon name="stats" size={22} />{/snippet}
+        </Row>
+    </Card>
 
     <Heading title="Handing it over" />
     <Card>

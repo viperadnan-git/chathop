@@ -4,6 +4,13 @@ import { pooled } from "./pool.js";
 // Jobs a run starts at once. Each may end in a wake-up, and a run gets ten.
 const BATCH = 8;
 const TRIES = 4;
+// Runs of one try that may be killed before the job is given up on. A killed
+// run is not a failed try: about 1 send in 60 is never answered
+// (docs/forwarding-under-load.md).
+const KILLS = 10;
+// Not spent: may still be claimed. A try that was started and killed is run
+// again even when it is the last.
+const LIVE = `((tries < ${TRIES} OR started > 0) AND started < ${KILLS})`;
 // Measured: a task is killed after 30 s, a handler after 3 s. LEASE (seconds)
 // outlasts a run. KEEP (ms) is how long one goes on taking jobs: short, because
 // Telegram may hold a call for many seconds, and one cut off is lost.
@@ -67,19 +74,24 @@ export const moveLane = (from, to) =>
         ":from": from,
     });
 
-/** Drops what waits in a lane. The job running in it is left to finish. */
-export const clearLane = (lane) =>
-    db.run("DELETE FROM jobs WHERE lane = :lane AND due_at IS NULL", {
-        ":lane": lane,
-    });
+/** Drops what waits in a lane, and returns those jobs as `{ kind, input }`.
+ * The job running in it is left to finish. */
+export async function clearLane(lane) {
+    const { rows } = await db.run(
+        "DELETE FROM jobs WHERE lane = :lane AND due_at IS NULL RETURNING kind, input",
+        { ":lane": lane },
+    );
+    return rows.map(({ kind, input }) => ({ kind, input: JSON.parse(input) }));
+}
 
 /**
  * Run by tasks/runJobs. A step may run twice if its run is killed.
- * A handler gets the input and `{ lane, killed }`: `killed` when an earlier run
- * of this step was cut off. It returns nothing when the job is done, or
+ * A handler gets the input and `{ lane }`. It returns nothing when the job is
+ * done, or
  * `{ next, delay }` to run again in `delay` seconds with `next` as its input:
  * a cursor, say. A step that throws is retried from the last `next` saved.
- * `dropped[kind]` gets the input of a job given up on.
+ * `dropped[kind]` gets the input of a job given up on, and why: `"expired"`,
+ * the error that ended it, or nothing when its runs kept being killed.
  */
 export async function runJobs(handlers, { sweep = false, dropped = {} } = {}) {
     const until = Date.now() + KEEP;
@@ -87,10 +99,10 @@ export async function runJobs(handlers, { sweep = false, dropped = {} } = {}) {
     // Claiming pushes the job into the future: if this run dies, it simply
     // comes due again.
     const { rows: jobs } = await db.run(
-        `UPDATE jobs SET started = started + 1, tries = tries + 1,
+        `UPDATE jobs SET started = started + 1, tries = tries + (started = 0),
                          due_at = unixepoch() + ${LEASE}
          WHERE id IN (SELECT id FROM jobs
-                      WHERE due_at <= unixepoch() AND tries < ${TRIES}
+                      WHERE due_at <= unixepoch() AND ${LIVE}
                       ORDER BY priority, due_at, id LIMIT ${BATCH})
          RETURNING ${JOB}`,
     );
@@ -152,13 +164,11 @@ async function step({ id, kind, lane, input, ...job }, handlers, dropped) {
     };
     if (job.expired) {
         console.warn(`job ${id} (${kind}) waited too long`);
-        return drop();
+        await Promise.all([giveUp(dropped, kind, input, "expired"), drop()]);
+        return true;
     }
     try {
-        const result = await handlers[kind](JSON.parse(input), {
-            lane,
-            killed: job.started > 1,
-        });
+        const result = await handlers[kind](JSON.parse(input), { lane });
         if (result?.next)
             return await again(
                 result.delay ?? 0,
@@ -175,7 +185,7 @@ async function step({ id, kind, lane, input, ...job }, handlers, dropped) {
         // No code: a network fault, or a bug a deploy may fix.
         if (!(error?.code < 500) && job.tries < TRIES)
             return again(5 * 4 ** (job.tries - 1), job.tries, input);
-        await giveUp(dropped, kind, input);
+        await giveUp(dropped, kind, input, error);
     }
     return drop();
 }
@@ -185,15 +195,16 @@ async function step({ id, kind, lane, input, ...job }, handlers, dropped) {
 async function tidy(dropped) {
     const { rows } = await db.run(
         `DELETE FROM jobs
-         WHERE (tries >= ${TRIES} OR expires_at <= unixepoch())
+         WHERE (NOT (${LIVE}) OR expires_at <= unixepoch())
            AND coalesce(due_at, 0) <= unixepoch()
-         RETURNING kind, input`,
+         RETURNING kind, input, expires_at <= unixepoch() AS expired`,
     );
     if (rows.length)
         console.warn(
             `dropped ${rows.length} jobs, spent or too old: ${[...new Set(rows.map((r) => r.kind))].join(", ")}`,
         );
-    for (const { kind, input } of rows) await giveUp(dropped, kind, input);
+    for (const { kind, input, expired } of rows)
+        await giveUp(dropped, kind, input, expired ? "expired" : undefined);
     await db.run(
         `UPDATE jobs SET due_at = unixepoch()
          WHERE id IN (SELECT id FROM (SELECT id, min(seq) FROM jobs
@@ -203,10 +214,10 @@ async function tidy(dropped) {
 }
 
 /** Tells the job's feature it was dropped, so it is not left half done. */
-async function giveUp(dropped, kind, input) {
+async function giveUp(dropped, kind, input, why) {
     if (!dropped[kind]) return;
     try {
-        await dropped[kind](JSON.parse(input));
+        await dropped[kind](JSON.parse(input), why);
     } catch (error) {
         console.warn(`could not report a dropped ${kind}: ${error?.message}`);
     }
@@ -229,7 +240,7 @@ async function wakeForNext() {
     try {
         const [{ wait }] = await db.all(
             `SELECT min(due_at) - unixepoch() AS wait FROM jobs
-             WHERE due_at IS NOT NULL AND tries < ${TRIES}`,
+             WHERE due_at IS NOT NULL AND ${LIVE}`,
         );
         if (wait === null) return;
         const delay = Math.min(Math.max(wait, 0), 3600);

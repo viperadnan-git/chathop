@@ -1,4 +1,4 @@
-import { explain, newWork, TooSlow, type Verdict } from "$filters";
+import { explain, newWork, TooSlow, type Verdict, weightOf } from "$filters";
 import { type Entity, rewrite } from "$transforms";
 import type { MediaKind, RouteConfig } from "./config-types";
 
@@ -69,7 +69,7 @@ export function preview(config: RouteConfig, draft: Draft): Preview {
     let verdict: Verdict;
     let out = { text: draft.body, entities };
     try {
-        const work = newWork();
+        const work = newWork(weightOf(config));
         verdict = explain(config, asMessage(draft, entities), work);
         if (!forwarded) out = rewrite(config.caption, out, isText, work);
     } catch (error) {

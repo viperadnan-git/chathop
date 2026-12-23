@@ -2,17 +2,26 @@
 // it, so a reload or a deep link restores the whole stack. Add a screen here,
 // and to the round trip in tests/router.test.js.
 
-export type Pane = "allow" | "block" | "replace" | "text" | "test";
+export type Pane = "allow" | "block" | "replace" | "text" | "test" | "reasons";
+/** The panes that edit the config; `reasons` only reads. */
+export type RulePane = Exclude<Pane, "reasons">;
 
 export type Loc =
-    | { name: "settings" | "help" | "bot" }
+    | { name: "settings" | "help" | "bot" | "stats" }
     | { name: "pick"; from?: number }
     | { name: "swap"; id: string; end: "source" | "destination" }
     | { name: "route"; id: string; pane: Pane | null };
 
-const TOP = ["settings", "help", "pick", "bot"] as const;
+const TOP = ["settings", "help", "pick", "bot", "stats"] as const;
 
-const PANES: readonly string[] = ["allow", "block", "replace", "text", "test"];
+const PANES: readonly string[] = [
+    "allow",
+    "block",
+    "replace",
+    "text",
+    "test",
+    "reasons",
+];
 
 export function parse(path: string = location.pathname): Loc {
     const parts = path

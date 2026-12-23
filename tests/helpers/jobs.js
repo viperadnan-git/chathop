@@ -13,7 +13,7 @@ export const sweep = () => run(() => task({}, { task: { schedule: {} } }));
 export const jobs = () =>
     sqlite
         .query(
-            "SELECT id, lane, input, tries, started, due_at - unixepoch() AS wait FROM jobs ORDER BY id",
+            "SELECT id, kind, lane, input, tries, started, due_at - unixepoch() AS wait FROM jobs ORDER BY id",
         )
         .all()
         .map((job) => ({ ...job, input: JSON.parse(job.input) }));

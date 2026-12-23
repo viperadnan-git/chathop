@@ -6,7 +6,6 @@ import { addRoute, message, statusOf } from "./helpers/data.js";
 import { isDue, jobs, runJobs } from "./helpers/jobs.js";
 import {
     calls,
-    enqueued,
     refuse,
     respond,
     run,
@@ -16,9 +15,6 @@ import {
 } from "./helpers/sdk.js";
 
 const { fanOut } = await import("../tgcloud/lib/forwarding/forward.js");
-const { default: forwardAlbum } = await import(
-    "../tgcloud/tasks/forwardAlbum.js"
-);
 const { default: onMessage } = await import("../tgcloud/handlers/message.js");
 const store = await import("../tgcloud/lib/store.js");
 const { configIssue, parseConfig } = await import("../tgcloud/lib/config.js");
@@ -231,7 +227,7 @@ test("a line follows a chat that became a supergroup", async () => {
     );
 });
 
-test("a send cut off with its run is counted, not repeated", async () => {
+test("a send cut off with its run is sent again", async () => {
     addRoute("r", 1, -1, -2);
     respond("copyMessage", () => new Promise(() => {}));
     post(message(-1));
@@ -240,7 +236,7 @@ test("a send cut off with its run is counted, not repeated", async () => {
     respond("copyMessage", {});
     isDue();
     await runJobs();
-    assert.equal(sent("copyMessage").length, 1);
+    assert.equal(sent("copyMessage").length, 2);
     assert.equal(forwarded("r"), 1);
 });
 
@@ -294,6 +290,31 @@ test("patterns that take too long cost only their own routes the post", async ()
     assert.ok(lanes.length < 41, "the budget ran out on the heavy ones");
 });
 
+test("cheap patterns that read a post over and over cost only their own route", async () => {
+    // Each character is a match, and each search reads on to the end.
+    const greedy = [0, 1].map((i) => ({
+        isRegex: true,
+        pattern: `[\\s\\S]*\\x0${i}|[\\s\\S]`,
+        replacement: "",
+    }));
+    addRoute("greedy", 5, -1, -3, { config: { caption: { replace: greedy } } });
+    addRoute("heavier", 6, -1, -2, {
+        config: {
+            filters: {
+                blacklist: [
+                    { type: "regex", pattern: "\\d+ (off|%) deal" },
+                    { type: "regex", pattern: "https?://\\S+/promo" },
+                ],
+            },
+        },
+    });
+    await run(() => fanOut(message(-1, { text: "hello world ".repeat(330) })));
+    assert.deepEqual(
+        jobs().map((j) => j.lane),
+        ["-2"],
+    );
+});
+
 // --- albums ------------------------------------------------------------------
 
 const part = (over = {}) =>
@@ -303,14 +324,15 @@ const part = (over = {}) =>
         ...over,
     });
 
-const flushes = () => enqueued.filter((t) => t.name === "forwardAlbum").length;
+const flushes = () => jobs().filter((j) => j.kind === "album").length;
 
-/** Runs the album tasks that are waiting, `seconds` from now. */
+/** Runs what waits, `seconds` from now: the flush, then the lanes it fed. */
 async function later(seconds) {
     setSystemTime(new Date(Date.now() + seconds * 1000));
-    for (const { name, input } of enqueued.splice(0))
-        if (name === "forwardAlbum") await run(() => forwardAlbum(input));
-    await runJobs();
+    for (let i = 0; i < 3; i++) {
+        isDue();
+        await runJobs();
+    }
 }
 
 test("an album goes out once, as one group, in order", async () => {
@@ -338,6 +360,40 @@ test("an album goes out once, as one group, in order", async () => {
     assert.equal(forwarded("copy"), 3);
     await later(3);
     assert.equal(calls.length, 3);
+    assert.equal(jobs().length, 0);
+});
+
+test("a post after an album arrives after it", async () => {
+    addRoute("r", 1, -1, -2);
+    await post(part());
+    await post(part());
+    await post(message(-1));
+    assert.equal(calls.length, 0, "it waits its turn behind the album");
+    await later(3);
+    assert.deepEqual(
+        calls.map((c) => c.method),
+        ["copyMessages", "copyMessage"],
+    );
+});
+
+test("an album whose run died after saving its forwards is not lost", async () => {
+    addRoute("r", 1, -1, -2);
+    await post(part());
+    await post(part());
+    // The flush saved the forwards and was killed before it let the parts go.
+    const { kv } = await import("sdk");
+    const cas = kv.compareAndSwap;
+    let died = false;
+    kv.compareAndSwap = (...args) => {
+        if (died) return cas(...args);
+        died = true;
+        throw new Error("killed");
+    };
+    await later(3);
+    kv.compareAndSwap = cas;
+    await later(3);
+    assert.ok(sent("copyMessages").length >= 1);
+    assert.equal(jobs().length, 0);
 });
 
 test("an album still arriving is waited for", async () => {
@@ -362,6 +418,25 @@ test("a part that comes after the album went is not lost", async () => {
     assert.equal(sent("copyMessages").length, 1);
     assert.equal(sent("copyMessage").length, 1);
     assert.equal(forwarded("r"), 3);
+});
+
+test("an album that could not be sent is counted, and its place let go", async () => {
+    addRoute("r", 1, -1, -2);
+    await post(part());
+    await post(part());
+    const { kv } = await import("sdk");
+    const getMany = kv.getMany;
+    kv.getMany = () => {
+        throw new Error("down");
+    };
+    await later(3);
+    await later(3);
+    kv.getMany = getMany;
+    const doc = await store.routeStats("r");
+    assert.deepEqual(Object.values(doc.h), [{ other: 2 }]);
+    await later(3);
+    assert.equal(calls.length, 0);
+    assert.equal(jobs().length, 0);
 });
 
 test("a text rule judges an album by its one caption", async () => {

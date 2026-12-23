@@ -249,11 +249,11 @@ test("a stuck lane does not hold up another", async () => {
     assert.deepEqual(ran, ["b1", "s1", "s2"]);
 });
 
-test("a killed run is noticed, and its lane goes on", async () => {
+test("a job whose run was killed runs again, and its lane goes on", async () => {
     const { save } = recorder();
     const seen = [];
     const handlers = {
-        lane: ({ name }, { killed }) => void seen.push([name, killed]),
+        lane: ({ name }) => void seen.push(name),
     };
     await save(inLane("a", 1));
     run(() => work({ lane: () => new Promise(() => {}) })); // killed here
@@ -264,10 +264,7 @@ test("a killed run is noticed, and its lane goes on", async () => {
     assert.ok(enqueued.at(-1).delay >= 34, "someone will look again");
     isDue();
     await run(() => work(handlers));
-    assert.deepEqual(seen, [
-        [1, true],
-        [2, false],
-    ]);
+    assert.deepEqual(seen, [1, 2]);
 });
 
 test("a run killed between two jobs of a lane does not stop it", async () => {
@@ -325,9 +322,35 @@ test("wake-ups do not multiply while lanes wait", async () => {
     assert.ok(enqueued.length <= 3, `${enqueued.length} for 20 idle runs`);
 });
 
+test("a killed run does not use up a try", async () => {
+    await enqueue("slow", [{}]);
+    for (let i = 0; i < 5; i++) {
+        run(() => work({ slow: () => new Promise(() => {}) })); // killed here
+        await Bun.sleep(5);
+        isDue();
+    }
+    assert.equal(jobs()[0].tries, 1);
+    let ran = 0;
+    await run(() => work({ slow: () => void ran++ }));
+    assert.equal(ran, 1);
+    assert.equal(jobs().length, 0);
+});
+
+test("a run killed on the last try is run again too", async () => {
+    await enqueue("slow", [{}]);
+    sqlite.run("UPDATE jobs SET tries = 3");
+    run(() => work({ slow: () => new Promise(() => {}) })); // killed here
+    await Bun.sleep(5);
+    isDue();
+    let ran = 0;
+    await run(() => work({ slow: () => void ran++ }));
+    assert.equal(ran, 1);
+    assert.equal(jobs().length, 0);
+});
+
 test("a call killed every time is given up on", async () => {
     await enqueue("call", [job(1)]);
-    sqlite.run("UPDATE jobs SET tries = 4, started = 4");
+    sqlite.run("UPDATE jobs SET tries = 1, started = 10");
     await runJobs();
     assert.equal(messages.length, 0);
     await sweep();

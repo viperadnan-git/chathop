@@ -90,7 +90,7 @@ export const jobs = table(
         input: json("input").notNull(),
         priority: integer("priority").notNull().default(0), // lowest first
         tries: integer("tries").notNull().default(0),
-        // Starts with no outcome yet: above 1, an earlier run was killed.
+        // Runs of this try so far: above 1, an earlier one was killed.
         started: integer("started").notNull().default(0),
         // Unix seconds. Null: waiting for its turn in the lane.
         dueAt: integer("due_at"),

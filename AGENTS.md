@@ -1,10 +1,14 @@
 # AGENTS.md
 
-Orientation for AI coding assistants (and humans). Keep it short and true; the
-platform docs are the reference:
+Orientation for AI coding assistants (and humans). Keep it short and true: a
+rule that is no longer followed gets fixed or deleted, not worked around.
 
-- https://core.telegram.org/bots/serverless.md — machine-readable, for agents
+- https://core.telegram.org/bots/serverless.md — the platform, machine-readable
 - https://core.telegram.org/bots/serverless — same page, with section anchors
+- [docs/platform-limits.md](docs/platform-limits.md) — limits the platform
+  docs leave out, measured
+- [docs/forwarding-under-load.md](docs/forwarding-under-load.md) — how
+  forwarding behaves under load, and why the queue is built as it is
 
 ## What this is
 
@@ -22,6 +26,8 @@ the `tgcloud` CLI syncs it with the cloud. The rest of the root is ours.
 | `src/`               | The Mini App (Svelte 5 + Vite), built to `dist/`.              |
 | `tgcloud.jsonc`      | Project config; `"static"` names the build folder to host.     |
 | `tests/`             | Offline `bun test` checks. `helpers/sdk.js` fakes the platform. |
+| `docs/`              | Reference that outlives a task. Checked in.                    |
+| `.local/`            | Your notes, plans and scratch. Git-ignored: never commit it.   |
 | `.tgcloud/`          | CLI state. **Never read or edit.**                             |
 
 Only `.js` files in those `tgcloud/` folders deploy, plus `dist/` as the Mini
@@ -33,11 +39,15 @@ App at `https://app<app_id>.tgcloud.ai/`.
   `import { db, api, fetch, kv, tasks } from 'sdk'`, `import { eq } from 'sdk/db'`.
 - **No npm packages, no filesystem**, and nothing outside `tgcloud/` is
   reachable at runtime. Validation and helpers are hand-written in `lib/`.
-- No timers (`setTimeout`) and no Node `Buffer` — use `tasks` and `Uint8Array`.
+- No timers (`setTimeout`), no Node `Buffer`, no `structuredClone` — use
+  `tasks`, `Uint8Array` and a JSON round trip.
 - A handler's default export gets the update's payload (`update.message` for
   `handlers/message`); the full `Update` is `ctx.update`.
 - `api.<method>()` returns the unwrapped result and throws `BotApiError`
   (`.code`, `.description`, `.parameters`).
+- A run is killed at about 1 s of CPU, or at 3 s of wall time (30 s for a
+  task). Before writing code that loops, waits or stores, read
+  [docs/platform-limits.md](docs/platform-limits.md).
 
 ## Endpoints
 
@@ -73,8 +83,7 @@ import `sdk`.
   any other fails the test.
 - The fake cannot prove how the platform behaves: use `tgcloud run` for that.
 - A user's regex runs only through `lib/forwarding/regex.js`, which bounds its
-  time. A handler is killed after 3 s and a task after 30 s, wall
-  time (measured, not documented).
+  work.
 
 ## Front-end rules
 
@@ -90,6 +99,7 @@ import `sdk`.
 ## Workflow
 
 ```sh
+bun install
 bun run dev      # Mini App in a browser; endpoint calls fail without a bot
 bun run check    # biome + svelte-check + tsc + bun test
 bun run deploy   # build, push, then run tasks/setup
@@ -98,9 +108,17 @@ bunx tgcloud migrate   # apply schema.js changes (push never touches the DB)
 bunx tgcloud webhook sync   # repair the webhook if status flags it
 ```
 
+- Use `bun` and `bunx`, never `npm` or `npx` (the platform docs write `npx`).
+- Run `bun run check` before calling a change done. It is what CI runs.
+- **A push to `main` deploys to production** (`.github/workflows/deploy.yml`):
+  check, build, `tgcloud push`, `migrate --safe`, setup. Locally the CLI
+  deploys to whichever bot `tgcloud login` linked, so link a test bot.
+- Commits follow Conventional Commits, as `git log` shows:
+  `fix(forwards): queue each chat's forwards so none are lost`.
 - **Build before pushing**: `push` uploads `dist/` as it is.
 - `tgcloud run` hits the **real** database and Bot API, and a task it enqueues
-  is real. Test handlers and endpoints there without deploying:
+  is real. It allows 3 s, a task included. Test handlers and endpoints there
+  without deploying:
 
 ```sh
 bunx tgcloud run handlers/message '{ chat: { id: 1, type: "private" }, text: "/help", from: { id: 1 } }'

@@ -27,6 +27,10 @@ export async function createForward(userId, source, dest) {
     dest = { ...dest, id: await store.movedTo(dest.id) };
     if (source.id === dest.id) return { ok: false, code: "SAME_CHAT" };
 
+    // One lookup; no use asking Telegram about a forward that is there.
+    const existing = await store.findRoute(userId, source.id, dest.id);
+    if (existing) return { ok: true, created: false, route: existing };
+
     const refused = await vet(userId, [
         ["source", source],
         ["destination", dest],

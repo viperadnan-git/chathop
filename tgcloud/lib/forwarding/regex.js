@@ -11,8 +11,11 @@ const MAX_INPUT = 4096;
 export const MAX_COMPLEXITY = 5000;
 
 /** The steps one message's patterns share, over every route it goes to: twice
- * what one route at the limit needs for the longest message. */
-export const newWork = () => ({ left: 2 * MAX_COMPLEXITY * MAX_INPUT });
+ * what one route at the limit needs for the longest message. With `weight`,
+ * the patterns' `cost` added up, the steps one route gets of them. */
+export const newWork = (weight = MAX_COMPLEXITY) => ({
+    left: Math.max(1, 2 * weight * MAX_INPUT),
+});
 
 /** Thrown when the steps run out. The answer is unknown, so the caller must not
  * act as if nothing matched. */
