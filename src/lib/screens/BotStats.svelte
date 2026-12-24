@@ -46,6 +46,7 @@ const unknown = $derived(
         {description}
         value={n(number)}
         valueTone={danger ? "danger" : ""}
+        tabular
         trailing={stats ? undefined : blank}
     />
 {/snippet}

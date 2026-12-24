@@ -15,7 +15,7 @@ const reasons = $derived(reasonsOf(sum));
 <Section title="Not delivered">
     {#each reasons as [code, n] (code)}
         {const [label, fix] = $derived(FAILURES[code] ?? FAILURES.other)}
-        <Row {label} description={fix} value={n.toLocaleString()} />
+        <Row {label} description={fix} value={n.toLocaleString()} tabular />
     {/each}
     {#snippet note()}
         <Footnote>

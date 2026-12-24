@@ -13,6 +13,7 @@ let {
     detail,
     value = "",
     valueTone = "",
+    tabular = false,
     strong = false,
     chevron = false,
     tone = "",
@@ -33,6 +34,8 @@ let {
     /** Muted by default. plain: like the label. accent: an action
      * rather than a reading. */
     valueTone?: "" | "plain" | "danger" | "accent";
+    /** Digits of one width in the value, for a column of numbers. */
+    tabular?: boolean;
     /** A name, not a setting. */
     strong?: boolean;
     chevron?: boolean;
@@ -100,7 +103,7 @@ function tap() {
     {/if}
 
     {#if value}
-        <span class="value {valueTone}" id="{id}-value">{value}</span>
+        <span class={["value", valueTone, { tabular }]} id="{id}-value">{value}</span>
     {/if}
     {#if chevron}
         <Chevron accent={valueTone === "accent"} />
@@ -272,6 +275,8 @@ function tap() {
     color: var(--ui-muted);
     font-size: var(--ui-body);
     line-height: 20px;
+}
+.value.tabular {
     font-variant-numeric: tabular-nums;
 }
 .value.plain {
