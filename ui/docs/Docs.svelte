@@ -1,5 +1,13 @@
 <script lang="ts">
 import "../base.css";
+import AvatarBlock from "./blocks/Avatar.svelte";
+import BadgeBlock from "./blocks/Badge.svelte";
+import ButtonBlock from "./blocks/Button.svelte";
+import IconBlock from "./blocks/Icon.svelte";
+import IconButtonBlock from "./blocks/IconButton.svelte";
+import LinkBlock from "./blocks/Link.svelte";
+import TextButtonBlock from "./blocks/TextButton.svelte";
+import ToggleBlock from "./blocks/Toggle.svelte";
 import Tokens from "./blocks/Tokens.svelte";
 
 const themes = {
@@ -54,10 +62,30 @@ $effect(() => {
         {/each}
     </fieldset>
     <Tokens />
+    <IconBlock />
+    <AvatarBlock />
+    <BadgeBlock />
+    <LinkBlock />
+    <ButtonBlock />
+    <TextButtonBlock />
+    <IconButtonBlock />
+    <ToggleBlock />
 </main>
 
 <style>
 main {
     padding: var(--ui-gutter);
+}
+main :global(h2) {
+    margin: var(--ui-section-gap) 0 var(--ui-gap);
+    font-size: var(--ui-heading);
+    font-weight: var(--ui-weight-heading);
+}
+main :global(.line) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ui-gap);
+    margin-bottom: var(--ui-gap);
 }
 </style>

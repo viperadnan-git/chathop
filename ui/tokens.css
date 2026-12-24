@@ -10,6 +10,7 @@
     --ui-body: 14px; /* row label, field text, button, s08 */
     --ui-note: 13px; /* note under a card, lede, s08 */
     --ui-caption: 12px; /* a row's second line, s01 s10 */
+    --ui-badge: 11px; /* s03 */
 
     /* One bold everywhere: its stems match SF at 600. s01 s09 s16 */
     --ui-weight-title: 600;
@@ -30,6 +31,7 @@
     --ui-r-field: 8px; /* s12 s17 */
     --ui-r-button: 6px; /* s02 s16 */
     --ui-r-main-button: 10px; /* s04 */
+    --ui-r-badge: 4px; /* s03 */
     --ui-r-pill: 999px;
 
     /*
@@ -105,6 +107,12 @@
     --ui-page: var(--tg-theme-secondary-bg-color, #1a2026);
     --ui-card: var(--tg-theme-section-bg-color, #202932);
     --ui-inset: color-mix(in srgb, var(--ui-muted) 12%, var(--ui-card));
+    /* A quiet button's fill, the same on the page and a card. s04 s05 */
+    --ui-quiet: color-mix(
+        in srgb,
+        color-mix(in srgb, var(--ui-muted), var(--ui-accent)) 20%,
+        var(--ui-page)
+    );
 
     --ui-text: var(--tg-theme-text-color, #fff);
     --ui-muted: var(--tg-theme-hint-color, #8794a1);
@@ -124,6 +132,7 @@
 
     /* Telegram's peer colours, by id % 7: red, orange, violet, green, cyan,
        blue, pink. Orange and green are on s01. */
+    --ui-on-peer: #fff;
     --ui-peer-1: linear-gradient(#ff885e, #ff516a);
     --ui-peer-2: linear-gradient(#ffcd6a, #ffa85c);
     --ui-peer-3: linear-gradient(#82b1ff, #665fff);

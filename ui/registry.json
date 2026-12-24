@@ -15,6 +15,54 @@
                 { "path": "telegram/haptics.ts" }
             ],
             "registryDependencies": []
+        },
+        {
+            "name": "Icon",
+            "type": "registry:ui",
+            "files": [{ "path": "primitives/Icon.svelte" }],
+            "registryDependencies": ["tokens"]
+        },
+        {
+            "name": "Avatar",
+            "type": "registry:ui",
+            "files": [{ "path": "primitives/Avatar.svelte" }],
+            "registryDependencies": ["tokens"]
+        },
+        {
+            "name": "Badge",
+            "type": "registry:ui",
+            "files": [{ "path": "primitives/Badge.svelte" }],
+            "registryDependencies": ["tokens"]
+        },
+        {
+            "name": "Link",
+            "type": "registry:ui",
+            "files": [{ "path": "primitives/Link.svelte" }],
+            "registryDependencies": ["tokens", "telegram"]
+        },
+        {
+            "name": "Button",
+            "type": "registry:ui",
+            "files": [{ "path": "primitives/Button.svelte" }],
+            "registryDependencies": ["tokens", "telegram", "Icon"]
+        },
+        {
+            "name": "TextButton",
+            "type": "registry:ui",
+            "files": [{ "path": "primitives/TextButton.svelte" }],
+            "registryDependencies": ["tokens", "telegram"]
+        },
+        {
+            "name": "IconButton",
+            "type": "registry:ui",
+            "files": [{ "path": "primitives/IconButton.svelte" }],
+            "registryDependencies": ["tokens", "telegram", "Icon"]
+        },
+        {
+            "name": "Toggle",
+            "type": "registry:ui",
+            "files": [{ "path": "primitives/Toggle.svelte" }],
+            "registryDependencies": ["tokens", "telegram"]
         }
     ]
 }
