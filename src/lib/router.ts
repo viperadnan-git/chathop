@@ -11,14 +11,14 @@ export type Pane =
     | "replace"
     | "text"
     | "test"
-    | "reasons";
-/** The panes that edit the config; `reasons` only reads. */
-export type RulePane = Exclude<Pane, "reasons">;
+    | "activity";
+export type RulePane = Pane;
 
 /** The page a pane belongs to, which stays under a rule pane. */
 export const PAGE_OF: Partial<
-    Record<Pane, "delivery" | "filters" | "caption">
+    Record<Pane, "delivery" | "filters" | "caption" | "activity">
 > = {
+    activity: "activity",
     delivery: "delivery",
     filters: "filters",
     allow: "filters",
@@ -45,7 +45,7 @@ const PANES: readonly string[] = [
     "replace",
     "text",
     "test",
-    "reasons",
+    "activity",
 ];
 
 export function parse(path: string = location.pathname): Loc {

@@ -72,6 +72,11 @@ const META: Record<Pane, { title: string; icon: IconName; lede: string }> = {
         icon: "keyword",
         lede: "Text of your own around the caption. Each part goes on its own line.",
     },
+    activity: {
+        title: "Activity",
+        icon: "stats",
+        lede: "What I delivered to this destination, what its rules skipped, and what did not arrive.",
+    },
     test: {
         title: "Try your rules",
         icon: "tryout",

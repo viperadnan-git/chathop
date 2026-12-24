@@ -11,8 +11,10 @@ let {
 </script>
 
 {#if forwarded}
-    <Row label="Last forwarded" value={last ?? "a while ago"} />
-    <Row label="Delivered" value={forwarded.toLocaleString()} />
+    <Row
+        label="{forwarded.toLocaleString()} delivered"
+        value="last {last ?? 'a while ago'}"
+    />
 {:else}
     <Row
         label="Nothing forwarded yet"

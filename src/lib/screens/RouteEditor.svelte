@@ -485,6 +485,22 @@ function wayOut(on: "editor" | "delivery" | "caption") {
     {#if transforms}{@render conflictAlert("caption")}{/if}
 {/snippet}
 
+{#snippet activity()}
+    {#if stats === null || (stats && !stats.stats)}
+        <Section>
+            <Row
+                label="Nothing to show yet"
+                description="I count each new message from the moment it arrives"
+            />
+        </Section>
+    {:else}
+        <Section>
+            <Activity doc={stats?.stats} hour={stats?.hour} bind:period />
+        </Section>
+        {#if lost?.failed}<Reasons sum={lost} {period} />{/if}
+    {/if}
+{/snippet}
+
 <Sheet covered={!!pane}>
     {const to = $derived(route.destName || route.destChatId)}
     <Hero title={String(to)}>
@@ -606,23 +622,19 @@ function wayOut(on: "editor" | "delivery" | "caption") {
             {#snippet trailing()}<Toggle bind:checked={active} disabled={switching} label="Forwarding active" onchange={setActive} />{/snippet}
         </Row>
         <Deliveries forwarded={route.forwarded} last={delivered} />
+        <!-- While asking, only a forward that has delivered is sure to have any. -->
+        {#if stats === undefined ? route.forwarded : stats?.stats}
+            <Row
+                label="Activity"
+                value={lost?.failed
+                    ? `${lost.failed.toLocaleString()} not delivered`
+                    : ""}
+                valueTone="danger"
+                chevron
+                onclick={() => onpane("activity")}
+            />
+        {/if}
     </Section>
-
-    <!-- While asking, only a forward that has delivered is sure to have any. -->
-    {#if stats === undefined ? route.forwarded : stats?.stats}
-        <Section title="Activity">
-            <Activity doc={stats?.stats} hour={stats?.hour} bind:period />
-            {#if lost?.failed}
-                <Row
-                    label="Not delivered"
-                    value={lost.failed.toLocaleString()}
-                    valueTone="danger"
-                    chevron
-                    onclick={() => onpane("reasons")}
-                />
-            {/if}
-        </Section>
-    {/if}
 
     <Section title="Settings">
         <Row
@@ -732,12 +744,10 @@ function wayOut(on: "editor" | "delivery" | "caption") {
         {dirty}
         {saving}
         onsave={save}
-        children={{ delivery, filters, caption }[page]}
+        children={{ delivery, filters, caption, activity }[page]}
     />
 {/if}
-{#if pane === "reasons"}
-    <Reasons sum={lost} {period} />
-{:else if pane && pane !== page}
+{#if pane && pane !== page}
     <RulePane {pane} bind:config {from} {dirty} {saving} onsave={save} />
 {/if}
 

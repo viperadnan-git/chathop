@@ -31,7 +31,7 @@ test("href and parse round-trip", async () => {
         { name: "route", id: "mgq1x8k2abc", pane: "caption" },
         { name: "route", id: "mgq1x8k2abc", pane: "allow" },
         { name: "route", id: "mgq1x8k2abc", pane: "replace" },
-        { name: "route", id: "mgq1x8k2abc", pane: "reasons" },
+        { name: "route", id: "mgq1x8k2abc", pane: "activity" },
         { name: "stats" },
     ]) {
         assert.deepEqual(parse(href(loc)), loc, `round trip: ${href(loc)}`);
