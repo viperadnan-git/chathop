@@ -63,6 +63,60 @@
             "type": "registry:ui",
             "files": [{ "path": "primitives/Toggle.svelte" }],
             "registryDependencies": ["tokens", "telegram"]
+        },
+        {
+            "name": "Input",
+            "type": "registry:ui",
+            "files": [{ "path": "primitives/Input.svelte" }],
+            "registryDependencies": ["tokens", "telegram", "Icon"]
+        },
+        {
+            "name": "Textarea",
+            "type": "registry:ui",
+            "files": [{ "path": "primitives/Textarea.svelte" }],
+            "registryDependencies": ["tokens"]
+        },
+        {
+            "name": "SearchField",
+            "type": "registry:ui",
+            "files": [{ "path": "primitives/SearchField.svelte" }],
+            "registryDependencies": ["tokens", "Icon"]
+        },
+        {
+            "name": "SecretField",
+            "type": "registry:ui",
+            "files": [{ "path": "primitives/SecretField.svelte" }],
+            "registryDependencies": ["tokens", "Icon"]
+        },
+        {
+            "name": "Select",
+            "type": "registry:ui",
+            "files": [{ "path": "primitives/Select.svelte" }],
+            "registryDependencies": ["tokens", "telegram", "Icon"]
+        },
+        {
+            "name": "Dropzone",
+            "type": "registry:ui",
+            "files": [{ "path": "primitives/Dropzone.svelte" }],
+            "registryDependencies": ["tokens", "telegram", "Icon"]
+        },
+        {
+            "name": "Check",
+            "type": "registry:ui",
+            "files": [{ "path": "primitives/Check.svelte" }],
+            "registryDependencies": ["tokens", "telegram"]
+        },
+        {
+            "name": "Segmented",
+            "type": "registry:ui",
+            "files": [{ "path": "primitives/Segmented.svelte" }],
+            "registryDependencies": ["tokens", "telegram"]
+        },
+        {
+            "name": "Choices",
+            "type": "registry:ui",
+            "files": [{ "path": "primitives/Choices.svelte" }],
+            "registryDependencies": ["tokens", "telegram", "Icon"]
         }
     ]
 }

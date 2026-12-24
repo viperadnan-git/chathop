@@ -3,9 +3,18 @@ import "../base.css";
 import AvatarBlock from "./blocks/Avatar.svelte";
 import BadgeBlock from "./blocks/Badge.svelte";
 import ButtonBlock from "./blocks/Button.svelte";
+import CheckBlock from "./blocks/Check.svelte";
+import ChoicesBlock from "./blocks/Choices.svelte";
+import DropzoneBlock from "./blocks/Dropzone.svelte";
 import IconBlock from "./blocks/Icon.svelte";
 import IconButtonBlock from "./blocks/IconButton.svelte";
+import InputBlock from "./blocks/Input.svelte";
 import LinkBlock from "./blocks/Link.svelte";
+import SearchFieldBlock from "./blocks/SearchField.svelte";
+import SecretFieldBlock from "./blocks/SecretField.svelte";
+import SegmentedBlock from "./blocks/Segmented.svelte";
+import SelectBlock from "./blocks/Select.svelte";
+import TextareaBlock from "./blocks/Textarea.svelte";
 import TextButtonBlock from "./blocks/TextButton.svelte";
 import ToggleBlock from "./blocks/Toggle.svelte";
 import Tokens from "./blocks/Tokens.svelte";
@@ -70,6 +79,15 @@ $effect(() => {
     <TextButtonBlock />
     <IconButtonBlock />
     <ToggleBlock />
+    <InputBlock />
+    <TextareaBlock />
+    <SearchFieldBlock />
+    <SecretFieldBlock />
+    <SelectBlock />
+    <DropzoneBlock />
+    <CheckBlock />
+    <SegmentedBlock />
+    <ChoicesBlock />
 </main>
 
 <style>
@@ -87,5 +105,11 @@ main :global(.line) {
     align-items: center;
     gap: var(--ui-gap);
     margin-bottom: var(--ui-gap);
+}
+main :global(.ui-card) {
+    margin-bottom: var(--ui-gap);
+    overflow: hidden;
+    border-radius: var(--ui-r-card);
+    background: var(--ui-card);
 }
 </style>

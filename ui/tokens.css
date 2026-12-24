@@ -31,6 +31,7 @@
     --ui-r-field: 8px; /* s12 s17 */
     --ui-r-button: 6px; /* s02 s16 */
     --ui-r-main-button: 10px; /* s04 */
+    --ui-r-media: 14px; /* a picture's frame, s05 */
     --ui-r-badge: 4px; /* s03 */
     --ui-r-pill: 999px;
 
@@ -54,6 +55,7 @@
 
     /* Rhythm. */
     --ui-gutter: 16px; /* s13 */
+    --ui-row-pad: 14px; /* a row's text from the card's edge, s04 */
     --ui-row: 42px; /* s02; the 1px separator makes the pitch 43 */
     --ui-row-tall: 52px; /* two lines beside an avatar, s01; pitch 53 */
     --ui-button: 44px; /* s02 s16 */
@@ -126,6 +128,7 @@
     /* The fill is deeper than the text: #e3695d on s02, off one theme colour. */
     --ui-danger-bg: color-mix(in srgb, var(--ui-danger) 80%, #8f0500);
     --ui-on-danger: #fff;
+    --ui-alert: color-mix(in srgb, var(--ui-danger), #ff2e4f); /* s17 */
     --ui-toggle-off: var(--ui-danger-bg); /* s09 */
     /* The page showing through the card, s02. */
     --ui-separator: var(--tg-theme-section-separator-color, var(--ui-page));
@@ -140,6 +143,9 @@
     --ui-peer-5: linear-gradient(#53edd6, #28c9b7);
     --ui-peer-6: linear-gradient(#72d5fd, #2a9ef1);
     --ui-peer-7: linear-gradient(#e0a2f3, #d669ed);
+
+    /* Lifts Segmented's thumb off a light track. */
+    --ui-thumb-shadow: 0 0 0 0.5px rgb(0 0 0 / 4%), 0 1px 2px rgb(0 0 0 / 16%);
 
     /* The rail joining a source to its destinations is drawn, not a gap, so
        it has to lift off the card rather than sink into it. */
