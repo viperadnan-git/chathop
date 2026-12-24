@@ -109,7 +109,13 @@ if ("scrollRestoration" in history) history.scrollRestoration = "manual";
  */
 type Entry = { stack: Loc[] };
 
-let stack: Loc[] = (history.state as Partial<Entry> | null)?.stack ?? [parse()];
+/** An older build may have written the entry, with a pane that is gone since. */
+const restore = (state: unknown): Loc[] =>
+    (state as Partial<Entry> | null)?.stack?.map((loc) => parse(path(loc))) ?? [
+        parse(),
+    ];
+
+let stack: Loc[] = restore(history.state);
 
 export const currentStack = () => stack;
 
@@ -152,7 +158,7 @@ export const undo = (steps: number) => history.go(-steps);
 export function onLocation(cb: (next: Loc[], prev: Loc[]) => void) {
     addEventListener("popstate", (event) => {
         const prev = stack;
-        stack = (event.state as Partial<Entry> | null)?.stack ?? [parse()];
+        stack = restore(event.state);
         cb(stack, prev);
     });
 }

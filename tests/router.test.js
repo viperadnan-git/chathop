@@ -112,3 +112,30 @@ test("a link to a sheet opens what it is opened from under it", async () => {
     delete globalThis.history;
     delete globalThis.addEventListener;
 });
+
+test("a stack saved by an older build loses the panes that are gone", async () => {
+    let popped;
+    globalThis.location = { pathname: "/", search: "", hash: "" };
+    globalThis.history = { state: null };
+    globalThis.addEventListener = (_, listener) => {
+        popped = listener;
+    };
+
+    const router = await import("../src/lib/router.ts");
+    router.onLocation(() => {});
+    const route = { name: "route", id: "1", pane: "activity" };
+    popped({
+        state: {
+            stack: [{ name: "settings" }, route, { ...route, pane: "reasons" }],
+        },
+    });
+    assert.deepEqual(router.currentStack(), [
+        { name: "settings" },
+        route,
+        { ...route, pane: null },
+    ]);
+
+    delete globalThis.location;
+    delete globalThis.history;
+    delete globalThis.addEventListener;
+});
