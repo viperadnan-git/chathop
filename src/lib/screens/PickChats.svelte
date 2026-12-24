@@ -286,7 +286,7 @@ async function startOver() {
                 choose. Its other destinations stay as they are.
             {:else}
                 New messages in the first chat get copied into the second.
-                Nothing happens until you tap <b>Start forwarding</b>.
+                Choose both, then tap <b>Start forwarding</b>.
             {/if}
         {/snippet}
     </Hero>
@@ -334,10 +334,11 @@ async function startOver() {
         </Section>
     {/if}
 
-    <MainButton
-        label={creating ? copy.busy : copy.go}
-        disabled={!ready}
-        busy={creating}
-        onclick={create}
-    />
+    {#if ready}
+        <MainButton
+            label={creating ? copy.busy : copy.go}
+            busy={creating}
+            onclick={create}
+        />
+    {/if}
 </Sheet>

@@ -62,6 +62,10 @@ const motion = $derived({
     line-height: 20px;
     overflow-wrap: anywhere;
 }
+/* A round icon reads as further in than text does. */
+.success {
+    padding-left: 12px;
+}
 .danger {
     background: var(--ui-danger-bg);
     color: var(--ui-on-danger);

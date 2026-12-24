@@ -3,6 +3,7 @@ import type { Attachment } from "svelte/attachments";
 import Item from "$ui/patterns/Item.svelte";
 import Chevron from "$ui/primitives/Chevron.svelte";
 import Icon, { type IconName } from "$ui/primitives/Icon.svelte";
+import IconButton from "$ui/primitives/IconButton.svelte";
 import { impact } from "../haptics";
 import { type Route, statusLabel } from "../types";
 import Chat from "./Chat.svelte";
@@ -19,6 +20,7 @@ let {
     routes,
     marks,
     onopen,
+    onchange,
     ids = false,
 }: {
     sourceChatId: number;
@@ -26,6 +28,8 @@ let {
     routes: Route[];
     marks?: (route: Route) => IconName[];
     onopen?: (route: Route) => void;
+    /** Puts a button on each chat that swaps it for another. */
+    onchange?: (end: "source" | "destination") => void;
     /** The detail view: a copyable id on every row in place of the status,
      * which the page around it already spells out. */
     ids?: boolean;
@@ -212,6 +216,12 @@ $effect(() => {
     {/if}
 {/snippet}
 
+{#snippet change(end: "source" | "destination")}
+    <IconButton name="edit" label="Change {end}" onclick={() => onchange?.(end)} />
+{/snippet}
+{#snippet changeSource()}{@render change("source")}{/snippet}
+{#snippet changeDest()}{@render change("destination")}{/snippet}
+
 <Item>
     <div class="tree" bind:this={tree}>
         <div class={["source", { down: sourceDown }]}>
@@ -219,7 +229,12 @@ $effect(() => {
             {#snippet sourceDetail()}
                 {@render detail(sourceChatId, sourceDown ? "I can't read this chat" : "", true)}
             {/snippet}
-            <Chat chatId={sourceChatId} name={sourceName} description={sourceDetail} />
+            <Chat
+                chatId={sourceChatId}
+                name={sourceName}
+                description={sourceDetail}
+                trailing={onchange && changeSource}
+            />
         </div>
 
         {#each routes as route, i (route.id)}
@@ -252,6 +267,7 @@ $effect(() => {
                     muted={state.flow === "idle" || state.flow === "paused"}
                     faded={state.flow !== "on"}
                     description={destDetail}
+                    trailing={onchange && changeDest}
                 />
                 {#if glyphs.length}
                     <span class="marks" aria-hidden="true">

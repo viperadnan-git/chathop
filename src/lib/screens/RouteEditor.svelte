@@ -660,6 +660,14 @@ function wayOut(on: "editor" | "delivery" | "caption") {
         >
             {#snippet leading()}<Icon name="edit" size={19} />{/snippet}
         </Row>
+        <Row
+            label="Try your rules"
+            description="Preview one before saving"
+            chevron
+            onclick={() => onpane("test")}
+        >
+            {#snippet leading()}<Icon name="tryout" size={19} />{/snippet}
+        </Row>
     </Section>
 
     {@render conflictAlert("editor")}
@@ -668,7 +676,7 @@ function wayOut(on: "editor" | "delivery" | "caption") {
         <Alert>{unfinished}</Alert>
     {/if}
 
-    <Section title="Route">
+    <Section title="Chats">
         {#snippet trailing()}
             <IconButton
                 name={refreshing ? "spinner" : "refresh"}
@@ -682,7 +690,11 @@ function wayOut(on: "editor" | "delivery" | "caption") {
             sourceName={route.sourceName}
             routes={[route]}
             ids
+            onchange={onswap}
         />
+        <Row label="Add another destination" tone="accent" onclick={onadd}>
+            {#snippet leading()}<Icon name="plus" size={22} />{/snippet}
+        </Row>
         {#snippet note()}
             {#if changed}<Footnote>Changed {changed}</Footnote>{/if}
         {/snippet}
@@ -690,28 +702,11 @@ function wayOut(on: "editor" | "delivery" | "caption") {
 
     <Section title="Actions">
         <Row
-            label="Try your rules"
-            description="Preview one before saving"
-            chevron
-            onclick={() => onpane("test")}
-        >
-            {#snippet leading()}<Icon name="tryout" size={19} />{/snippet}
-        </Row>
-        <Row
             label="Reset to defaults"
             disabled={isDefault || saving}
             onclick={reset}
         >
             {#snippet leading()}<Icon name="undo" size={19} />{/snippet}
-        </Row>
-        <Row label="Change source" onclick={() => onswap("source")}>
-            {#snippet leading()}<Icon name="swap" size={19} />{/snippet}
-        </Row>
-        <Row label="Change destination" onclick={() => onswap("destination")}>
-            {#snippet leading()}<Icon name="swap" size={19} />{/snippet}
-        </Row>
-        <Row label="Add another destination" onclick={onadd}>
-            {#snippet leading()}<Icon name="plus" size={19} />{/snippet}
         </Row>
         <Row label="Delete this destination" tone="danger" onclick={ondelete}>
             {#snippet leading()}<Icon name="trash" size={19} />{/snippet}
