@@ -11,7 +11,7 @@ import {
 } from "$config";
 import { stopReason } from "$notice";
 import { bars, type Period, total } from "$stats";
-import { isStopped, statusLabel } from "$status";
+import { ABSENT, isStopped, statusLabel } from "$status";
 import Alert from "$ui/patterns/Alert.svelte";
 import { alert, ask } from "$ui/patterns/confirm.svelte";
 import Footnote from "$ui/patterns/Footnote.svelte";
@@ -312,6 +312,9 @@ const subtitle = $derived.by(() => {
             return "I need access to both chats again.";
         // Either end may be the one: do not name the wrong chat.
         if (fixable && !brokenEnd) return `${statusLabel(route.status)}.`;
+        // It stopped over the destination, which works again since.
+        if (brokenEnd === "source" && !ABSENT.includes(route.status))
+            return `I can't read ${from} any more.`;
         const { happened, next } = stopReason(
             route.status,
             brokenEnd === "source" ? from : to,
@@ -556,9 +559,7 @@ function conflictText(on: "editor" | "delivery" | "caption") {
                                 <span class="whatis">
                                     <ChatId id={fixme.chatId} />
                                     <span>·</span>
-                                    {CHAT_KINDS.find(
-                                        (k) => k.value === fixme.kind,
-                                    )?.label}
+                                    {fixme.what}
                                 </span>
                             {/if}
                         {/snippet}

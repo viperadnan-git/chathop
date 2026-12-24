@@ -289,6 +289,9 @@ async function load() {
             forget();
             evict(() => false);
             routes = [];
+            // Telegram's Settings item and its question on closing follow these.
+            settings = null;
+            for (const id in dirty) delete dirty[id];
             locked = true;
             return;
         }

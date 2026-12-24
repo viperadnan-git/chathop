@@ -68,6 +68,7 @@ declare module "$transforms" {
 
 declare module "$status" {
     export const ROUTE_STATUS: Record<string, string>;
+    export const ABSENT: string[];
     export function statusLabel(status: string): string;
     export function isStopped(status: string): boolean;
     /** A failure code's `[label, fix]`. */
