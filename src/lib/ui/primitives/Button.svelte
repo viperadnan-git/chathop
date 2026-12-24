@@ -106,6 +106,12 @@ let {
     display: grid;
     place-items: center;
 }
+.ui-button:disabled {
+    cursor: default;
+}
+.ui-button:disabled:not(.busy) {
+    opacity: var(--ui-disabled);
+}
 /* The fill darkens, at once; a quiet one changes under a finger only. */
 @media (hover: hover) and (pointer: fine) {
     .ui-button:hover:not(:disabled, .quiet) {
@@ -115,11 +121,5 @@ let {
 .ui-button:is(:active, :global(.ui-pressed *)):not(:disabled) {
     background-color: var(--dark);
     transition: background-color 0s var(--ui-press-delay);
-}
-.ui-button:disabled {
-    cursor: default;
-}
-.ui-button:disabled:not(.busy) {
-    opacity: var(--ui-disabled);
 }
 </style>

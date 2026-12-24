@@ -121,14 +121,14 @@ function tap() {
 .ui-row:not(:last-child) {
     margin-bottom: 1px;
 }
-/* Not over a closed Expand that ends the card: nothing follows. */
-.ui-row:not(:last-child, :has(+ :global(.ui-expand:last-child:not(.open)))) {
-    box-shadow: 0 1px 0 var(--ui-separator);
-}
 /* The right edge belongs to what stands on it. */
 .ui-row:has(> .value):not(.chevroned),
 .ui-row:has(> .trailing:last-child) {
     padding-right: var(--ui-row-end);
+}
+/* Not over a closed Expand that ends the card: nothing follows. */
+.ui-row:not(:last-child, :has(+ :global(.ui-expand:last-child:not(.open)))) {
+    box-shadow: 0 1px 0 var(--ui-separator);
 }
 .ui-row:has(> .trailing:last-child > :global(.ui-toggle:last-child)) {
     padding-right: var(--ui-row-toggle-end);

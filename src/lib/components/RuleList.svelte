@@ -185,8 +185,7 @@ function toggleKind(rule: Extract<Rule, { type: "media" }>, kind: MediaKind) {
             {@render textOptions(rule)}
         {:else if rule.type === "media"}
             <Item>
-                <div
-                    role="group"
+                <fieldset
                     aria-label="Media types"
                     aria-describedby={field.describedby}
                 >
@@ -200,7 +199,7 @@ function toggleKind(rule: Extract<Rule, { type: "media" }>, kind: MediaKind) {
                             }
                         />
                     {/each}
-                </div>
+                </fieldset>
             </Item>
         {:else}
             <Input

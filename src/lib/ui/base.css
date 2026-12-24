@@ -27,6 +27,14 @@ body {
     touch-action: manipulation;
 }
 
+/* A group of controls, with none of the form look. */
+fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
 button {
     padding: 0;
     font: inherit;

@@ -51,7 +51,7 @@ let stack = $state<Loc[]>(currentStack());
 const top = $derived(stack[stack.length - 1]);
 const depth = $derived(stack.length - 1);
 // Unsaved edits, by route id: two editors can be open at once.
-let dirty = $state<Record<string, boolean>>({});
+const dirty = $state<Record<string, boolean>>({});
 
 type Entry = { key: string; loc: Loc };
 

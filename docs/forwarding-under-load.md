@@ -25,20 +25,20 @@ Source for rounds 1 to 4 was a private chat, for the rest a channel.
 "Injected" rounds fed updates in with `tgcloud run`; "real" rounds were posts
 typed into the source through a Telegram client.
 
-| # | Load, into five groups unless noted | Input | Lost | Duplicated | Order |
-|---|---|---|---|---|---|
-| 1 | 100 texts, two groups | injected | 1 | 0 | kept |
-| 2 | 100 texts | injected | 2 | 0 | kept |
-| 3 | 150 texts | injected | 0 | 0 | kept |
-| 4 | 40 texts | real | 0 | 0 | kept |
-| 5 | 8 albums, 2 photos, 1 document, 2 texts | real | 0 | 0 | texts overtook albums |
-| 6 | 250 texts, sent as fast as allowed | injected | 0 | 0 | a few swaps at the start |
-| 7 | 250 texts, 18 a minute per group | injected | 0 | 1 | same |
-| 8 | 171 texts, two sends at a time | injected | 0 | 0 | same |
-| 9 | 10 albums, 9 texts, 1 photo, 1 document | real | 0 | 0 | as the source |
-| 10 | 10 albums, each followed by 2 texts | real | 0 | 0 | as the source |
-| 11 | 215 texts, 5 albums, posted in 40 s | real | 0 | 0 | as the source, one adjacent swap in one group |
-| 12 | 425 texts, with timing probes | real | 0 | 0 | not compared |
+| #   | Load, into five groups unless noted     | Input    | Lost | Duplicated | Order                                         |
+| --- | --------------------------------------- | -------- | ---- | ---------- | --------------------------------------------- |
+| 1   | 100 texts, two groups                   | injected | 1    | 0          | kept                                          |
+| 2   | 100 texts                               | injected | 2    | 0          | kept                                          |
+| 3   | 150 texts                               | injected | 0    | 0          | kept                                          |
+| 4   | 40 texts                                | real     | 0    | 0          | kept                                          |
+| 5   | 8 albums, 2 photos, 1 document, 2 texts | real     | 0    | 0          | texts overtook albums                         |
+| 6   | 250 texts, sent as fast as allowed      | injected | 0    | 0          | a few swaps at the start                      |
+| 7   | 250 texts, 18 a minute per group        | injected | 0    | 1          | same                                          |
+| 8   | 171 texts, two sends at a time          | injected | 0    | 0          | same                                          |
+| 9   | 10 albums, 9 texts, 1 photo, 1 document | real     | 0    | 0          | as the source                                 |
+| 10  | 10 albums, each followed by 2 texts     | real     | 0    | 0          | as the source                                 |
+| 11  | 215 texts, 5 albums, posted in 40 s     | real     | 0    | 0          | as the source, one adjacent swap in one group |
+| 12  | 425 texts, with timing probes           | real     | 0    | 0          | not compared                                  |
 
 Rounds 1 and 2 ran the old code, which took a cut-off send as delivered.
 Rounds 9 to 12 ran the album change. In round 12 one group was read back only
@@ -83,11 +83,11 @@ a loss is silent, so the resend stays.
 
 Rounds 6, 7 and 8 compared three ways of sending the same load:
 
-| Approach | Sends | Time | Extra attempts |
-|---|---|---|---|
-| As fast as allowed | 1,200 | 848 s | 66 |
-| At most 18 a minute per chat | 1,200 | 878 s | 32 |
-| Two sends at a time | 822 | 560 s | 42 |
+| Approach                     | Sends | Time  | Extra attempts |
+| ---------------------------- | ----- | ----- | -------------- |
+| As fast as allowed           | 1,200 | 848 s | 66             |
+| At most 18 a minute per chat | 1,200 | 878 s | 32             |
+| Two sends at a time          | 822   | 560 s | 42             |
 
 Throughput was the same in all three (1.4 to 1.5 sends a second over five
 groups), and so was the share of held sends. Pacing halved the retries and

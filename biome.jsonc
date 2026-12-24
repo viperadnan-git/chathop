@@ -1,5 +1,5 @@
 {
-    "$schema": "https://biomejs.dev/schemas/2.5.15/schema.json",
+    "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
     "vcs": {
         "enabled": true,
         "clientKind": "git",
@@ -40,8 +40,6 @@
             }
         }
     },
-    // Svelte support is experimental: these fire on props, snippets and
-    // spread attributes Biome cannot follow. svelte-check covers a11y.
     "overrides": [
         {
             // App code reaches the kit through $ui.
@@ -93,20 +91,6 @@
                                 ]
                             }
                         }
-                    }
-                }
-            }
-        },
-        {
-            "includes": ["**/*.svelte"],
-            "linter": {
-                "rules": {
-                    "style": { "useConst": "off", "useImportType": "off" },
-                    "a11y": "off",
-                    "correctness": {
-                        "noUnusedVariables": "off",
-                        "noUnusedImports": "off",
-                        "noUnusedFunctionParameters": "off"
                     }
                 }
             }

@@ -140,6 +140,7 @@ function openByArrow(event: KeyboardEvent) {
 <svelte:window onkeydown={openByArrow} />
 
 {#if open}
+    <!-- biome-ignore lint/a11y/noStaticElementInteractions: a tap outside closes it; Escape does by key -->
     <div class="scrim" role="presentation" onclick={close}></div>
     <div
         {id}
@@ -153,6 +154,7 @@ function openByArrow(event: KeyboardEvent) {
         {@attach show}
     >
         {#each items as item}
+            <!-- biome-ignore lint/a11y/useAriaPropsSupportedByRole: set only when the role is menuitemradio -->
             <button
                 type="button"
                 class={item.tone}

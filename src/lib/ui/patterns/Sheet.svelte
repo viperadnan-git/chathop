@@ -18,7 +18,13 @@ const id = $props.id();
 const layer = openLayer(id);
 </script>
 
-<div class="ui-sheet" inert={covered} aria-label={label} {...layer}>
+<!-- biome-ignore lint/a11y/useAriaPropsSupportedByRole: the spread gives it role="dialog" -->
+<div
+    class="ui-sheet"
+    inert={covered}
+    aria-label={label}
+    {...layer}
+>
     <Screen {covered}>{@render children()}</Screen>
 </div>
 

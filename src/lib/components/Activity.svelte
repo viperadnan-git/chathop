@@ -239,11 +239,11 @@ const said = (bar: Bar, i: number) =>
     min-height: 2px;
 }
 /* Rounded at the data end, square at the baseline. */
-.up .mark:first-child {
-    border-radius: 4px 4px 0 0;
-}
 .down .mark {
     border-radius: 0 0 4px 4px;
+}
+.up .mark:first-child {
+    border-radius: 4px 4px 0 0;
 }
 .sent {
     background: var(--ui-accent);

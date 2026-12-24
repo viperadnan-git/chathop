@@ -20,6 +20,7 @@ function settle(ok: boolean) {
 </script>
 
 {#if req}
+    <!-- biome-ignore lint/a11y/useKeyWithClickEvents: Escape cancels it, through oncancel -->
     <dialog
         bind:this={el}
         class="ui-dialog"

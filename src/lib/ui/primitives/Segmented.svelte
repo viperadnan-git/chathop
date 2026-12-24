@@ -23,9 +23,8 @@ function pick(next: string) {
 }
 </script>
 
-<div
+<fieldset
     class={["ui-segmented", { stretch }]}
-    role="group"
     aria-label={label}
     style:--count={options.length}
     style:--at={active}
@@ -41,7 +40,7 @@ function pick(next: string) {
             <span>{option.label}</span>
         </button>
     {/each}
-</div>
+</fieldset>
 
 <style>
 /* A grid, so every segment is as wide as the longest: a switch must not

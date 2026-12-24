@@ -16,20 +16,20 @@ A Telegram bot on Telegram's serverless platform, with a Svelte Mini App.
 Everything the platform runs lives in **`tgcloud/`** and runs in a V8 isolate;
 the `tgcloud` CLI syncs it with the cloud. The rest of the root is ours.
 
-| Path                 | What it is                                                     |
-|----------------------|----------------------------------------------------------------|
-| `tgcloud/schema.js`  | Database tables, as named exports. One file.                   |
-| `tgcloud/lib/`       | Shared modules. The only folder that may have subfolders.      |
-| `tgcloud/handlers/`  | One file per Bot API update type (`message.js`, …). Flat.      |
-| `tgcloud/endpoints/` | Functions the Mini App calls: `POST /api/<name>`. Flat.        |
-| `tgcloud/tasks/`     | Background jobs (`tasks.enqueue`, a schedule, or `tgcloud run`). Flat. |
-| `src/`               | The Mini App (Svelte 5 + Vite), built to `dist/`.              |
+| Path                 | What it is                                                                                      |
+| -------------------- | ----------------------------------------------------------------------------------------------- |
+| `tgcloud/schema.js`  | Database tables, as named exports. One file.                                                    |
+| `tgcloud/lib/`       | Shared modules. The only folder that may have subfolders.                                       |
+| `tgcloud/handlers/`  | One file per Bot API update type (`message.js`, …). Flat.                                       |
+| `tgcloud/endpoints/` | Functions the Mini App calls: `POST /api/<name>`. Flat.                                         |
+| `tgcloud/tasks/`     | Background jobs (`tasks.enqueue`, a schedule, or `tgcloud run`). Flat.                          |
+| `src/`               | The Mini App (Svelte 5 + Vite), built to `dist/`.                                               |
 | `src/lib/ui/`        | The UI kit: tokens, base, Telegram layer, primitives, patterns. Copied by hand into other apps. |
-| `tgcloud.jsonc`      | Project config; `"static"` names the build folder to host.     |
-| `tests/`             | Offline `bun test` checks. `helpers/sdk.js` fakes the platform. |
-| `docs/`              | Reference that outlives a task. Checked in.                    |
-| `.local/`            | Your notes, plans and scratch. Git-ignored: never commit it.   |
-| `.tgcloud/`          | CLI state. **Never read or edit.**                             |
+| `tgcloud.jsonc`      | Project config; `"static"` names the build folder to host.                                      |
+| `tests/`             | Offline `bun test` checks. `helpers/sdk.js` fakes the platform.                                 |
+| `docs/`              | Reference that outlives a task. Checked in.                                                     |
+| `.local/`            | Your notes, plans and scratch. Git-ignored: never commit it.                                    |
+| `.tgcloud/`          | CLI state. **Never read or edit.**                                                              |
 
 Only `.js` files in those `tgcloud/` folders deploy, plus `dist/` as the Mini
 App at `https://app<app_id>.tgcloud.ai/`.

@@ -21,7 +21,7 @@ let {
 const picker = $derived(value !== undefined);
 </script>
 
-<div class={["ui-choices", { picker }]} role="group" aria-label={label}>
+<fieldset class={["ui-choices", { picker }]} aria-label={label}>
     {#each options as option (option.value)}
         <button
             type="button"
@@ -37,7 +37,7 @@ const picker = $derived(value !== undefined);
             <span>{option.label}</span>
         </button>
     {/each}
-</div>
+</fieldset>
 
 <style>
 .ui-choices {
@@ -63,15 +63,6 @@ button {
 }
 button:not(:first-child) {
     border-left: 1px solid var(--ui-separator);
-}
-@media (hover: hover) and (pointer: fine) {
-    .ui-choices:not(.picker) > button:hover:not(:disabled) {
-        background: var(--ui-hover);
-    }
-}
-.ui-choices:not(.picker) > button:active:not(:disabled) {
-    background: var(--ui-hover);
-    transition: background-color 0s var(--ui-press-delay);
 }
 button:disabled {
     opacity: var(--ui-disabled);
@@ -104,5 +95,14 @@ button:disabled {
 .picker [aria-pressed="true"] > span {
     background: var(--ui-button-bg);
     color: var(--ui-on-accent);
+}
+@media (hover: hover) and (pointer: fine) {
+    .ui-choices:not(.picker) > button:hover:not(:disabled) {
+        background: var(--ui-hover);
+    }
+}
+.ui-choices:not(.picker) > button:active:not(:disabled) {
+    background: var(--ui-hover);
+    transition: background-color 0s var(--ui-press-delay);
 }
 </style>

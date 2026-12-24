@@ -45,12 +45,12 @@ let {
 .danger {
     color: var(--ui-danger);
 }
-.ui-text-button:is(:active, :global(.ui-pressed *)):not(:disabled) {
-    opacity: var(--ui-press-fade);
-    transition-delay: var(--ui-press-delay);
-}
 .ui-text-button:disabled {
     opacity: var(--ui-disabled);
     cursor: default;
+}
+.ui-text-button:is(:active, :global(.ui-pressed *)):not(:disabled) {
+    opacity: var(--ui-press-fade);
+    transition-delay: var(--ui-press-delay);
 }
 </style>

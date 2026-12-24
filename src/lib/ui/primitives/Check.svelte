@@ -37,6 +37,7 @@ let {
         {/snippet}
     </Row>
 {:else}
+    <!-- biome-ignore lint/a11y/noLabelWithoutControl: the snippet renders its input -->
     <label class="ui-check page">
         {@render control()}
         <span>{label}</span>
