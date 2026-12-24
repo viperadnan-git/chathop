@@ -16,6 +16,7 @@ import { alert, ask } from "$ui/patterns/confirm.svelte";
 import Footnote from "$ui/patterns/Footnote.svelte";
 import Hero from "$ui/patterns/Hero.svelte";
 import MainButton from "$ui/patterns/MainButton.svelte";
+import { toast } from "$ui/patterns/notice.svelte";
 import Row from "$ui/patterns/Row.svelte";
 import Section from "$ui/patterns/Section.svelte";
 import Sheet from "$ui/patterns/Sheet.svelte";
@@ -123,12 +124,12 @@ $effect(() => {
 
 // An empty box and an absent field are the same stored config, so typing a
 // character and deleting it is not an edit.
-const fingerprint = (config: RouteConfig, active: boolean) =>
-    JSON.stringify({ config, active }, (_, v) => (v === "" ? undefined : v));
+const fingerprint = (config: RouteConfig) =>
+    JSON.stringify(config, (_, v) => (v === "" ? undefined : v));
 
 const snapshot = $derived($state.snapshot(config));
-const opened = $derived(fingerprint(openedConfig, serverActive));
-const dirty = $derived(fingerprint(snapshot, active) !== opened);
+const opened = $derived(fingerprint(openedConfig));
+const dirty = $derived(fingerprint(snapshot) !== opened);
 
 $effect(() => ondirty(dirty));
 
@@ -139,7 +140,7 @@ $effect(() => {
     if (dirty) return;
     openedVersion = route.version;
     const fresh = withDefaults(route.config);
-    if (fingerprint(fresh, serverActive) === opened) return;
+    if (fingerprint(fresh) === opened) return;
     openedConfig = fresh;
     config = withDefaults(route.config);
 });
@@ -208,6 +209,18 @@ const badReplacements = $derived(
     ).length,
 );
 const incomplete = $derived(badRules + badReplacements > 0);
+const needs = (n: number, what: string, where: string) =>
+    n
+        ? `${n === 1 ? `A ${what} needs` : `${n} ${what}s need`} finishing in ${where}.`
+        : "";
+const unfinished = $derived(
+    [
+        needs(badRules, "rule", "Filters"),
+        needs(badReplacements, "replacement", "Find and replace"),
+    ]
+        .filter(Boolean)
+        .join(" "),
+);
 
 // Leaves the status alone: resuming a paused destination would start
 // delivering, which is not what "reset the settings" implies.
@@ -227,31 +240,59 @@ async function reset() {
 }
 
 async function save() {
+    // Said on the tap: the page that explains it may not be the one open.
+    if (conflict || incomplete) {
+        await alert(
+            "Not saved yet",
+            conflict
+                ? `Forward sends the original as it is, so I cannot change the text or drop buttons. ${wayOut("editor")}`
+                : unfinished,
+        );
+        return;
+    }
     saving = true;
     try {
         await onsave({
             version: openedVersion,
             config: pruneConfig(snapshot as RouteConfig),
-            // Only when the switch moved: sending "paused" for an untouched
-            // stopped route would overwrite why it stopped.
-            ...(active === serverActive
-                ? {}
-                : { status: active ? "active" : "paused" }),
         });
         // What was saved is the new baseline, or Save stays lit and
         // backing out asks about changes already written.
         openedConfig = withDefaults($state.snapshot(config));
         openedVersion = route.version;
+        toast("Saved");
     } catch (e) {
         await alert("Could not save", api.message(e));
         // Saved again as it is, this edit would undo the change it lost to.
         // Let go of, the form takes up the newer route the parent has loaded.
-        if (e instanceof api.ApiError && e.code === "CONFLICT") {
+        if (e instanceof api.ApiError && e.code === "CONFLICT")
             config = withDefaults(openedConfig);
-            active = serverActive;
-        }
     } finally {
         saving = false;
+    }
+}
+
+let switching = $state(false);
+
+/** The switch acts at once, as a switch does. It saves the settings as
+ * they were opened, so an edit in progress stays unsaved. */
+async function setActive(on: boolean) {
+    switching = true;
+    try {
+        await onsave({
+            version: openedVersion,
+            config: pruneConfig($state.snapshot(openedConfig) as RouteConfig),
+            status: on ? "active" : "paused",
+        });
+        openedVersion = route.version;
+        toast(on ? "Forwarding is on" : "Forwarding is paused");
+    } catch (e) {
+        active = serverActive;
+        await alert("Could not save", api.message(e));
+        if (e instanceof api.ApiError && e.code === "CONFLICT")
+            config = withDefaults(openedConfig);
+    } finally {
+        switching = false;
     }
 }
 
@@ -446,7 +487,7 @@ function wayOut(on: "editor" | "delivery" | "caption") {
 
 <Sheet covered={!!pane}>
     {const to = $derived(route.destName || route.destChatId)}
-    <Hero title="Destination">
+    <Hero title={String(to)}>
         {#snippet media()}
             <RoutePath
                 sourceChatId={route.sourceChatId}
@@ -458,35 +499,14 @@ function wayOut(on: "editor" | "delivery" | "caption") {
         {/snippet}
         {#snippet lede()}
             {#if serverActive}
-                Every new message in <b>{from}</b> is copied to <b>{to}</b>.
+                Gets every new message from <b>{from}</b>.
             {:else if stopped}
-                {statusLabel(route.status)}{#if culprit}: <b>{culprit}</b>{/if} —
-                nothing goes from <b>{from}</b> to <b>{to}</b>.
+                Stopped — nothing arrives from <b>{from}</b>.
             {:else}
-                Paused — nothing goes from <b>{from}</b> to <b>{to}</b>.
+                Paused — nothing arrives from <b>{from}</b>.
             {/if}
         {/snippet}
     </Hero>
-
-    <Section title="Route">
-        {#snippet trailing()}
-            <IconButton
-                name={refreshing ? "spinner" : "refresh"}
-                label="Refresh chat names"
-                disabled={refreshing}
-                onclick={onrefresh}
-            />
-        {/snippet}
-        <RouteLink
-            sourceChatId={route.sourceChatId}
-            sourceName={route.sourceName}
-            routes={[route]}
-            ids
-        />
-        {#snippet note()}
-            {#if changed}<Footnote>Changed {changed}</Footnote>{/if}
-        {/snippet}
-    </Section>
 
     {#if stopped}
         <Alert>
@@ -583,7 +603,7 @@ function wayOut(on: "editor" | "delivery" | "caption") {
     <Section title="Status">
         <Row label="Forwarding active">
             {#snippet detail()}{@render statusHint()}{/snippet}
-            {#snippet trailing()}<Toggle bind:checked={active} label="Forwarding active" />{/snippet}
+            {#snippet trailing()}<Toggle bind:checked={active} disabled={switching} label="Forwarding active" onchange={setActive} />{/snippet}
         </Row>
         <Deliveries forwarded={route.forwarded} last={delivered} />
     </Section>
@@ -604,7 +624,7 @@ function wayOut(on: "editor" | "delivery" | "caption") {
         </Section>
     {/if}
 
-    <Section>
+    <Section title="Settings">
         <Row
             label="Delivery"
             value={config.mode === "copy" ? "Copy" : "Forward"}
@@ -645,18 +665,28 @@ function wayOut(on: "editor" | "delivery" | "caption") {
     {@render conflictAlert("editor")}
 
     {#if incomplete}
-        <Alert>
-            {#if badRules}
-                {badRules === 1 ? "A rule needs" : `${badRules} rules need`}
-                finishing.
-            {/if}
-            {#if badReplacements}
-                {badReplacements === 1
-                    ? "A replacement needs"
-                    : `${badReplacements} replacements need`} finishing.
-            {/if}
-        </Alert>
+        <Alert>{unfinished}</Alert>
     {/if}
+
+    <Section title="Route">
+        {#snippet trailing()}
+            <IconButton
+                name={refreshing ? "spinner" : "refresh"}
+                label="Refresh chat names"
+                disabled={refreshing}
+                onclick={onrefresh}
+            />
+        {/snippet}
+        <RouteLink
+            sourceChatId={route.sourceChatId}
+            sourceName={route.sourceName}
+            routes={[route]}
+            ids
+        />
+        {#snippet note()}
+            {#if changed}<Footnote>Changed {changed}</Footnote>{/if}
+        {/snippet}
+    </Section>
 
     <Section title="Actions">
         <Row
@@ -694,12 +724,7 @@ function wayOut(on: "editor" | "delivery" | "caption") {
     </Section>
 
     {#if dirty}
-        <MainButton
-            label="Save"
-            disabled={conflict || incomplete}
-            busy={saving}
-            onclick={save}
-        />
+        <MainButton label="Save" busy={saving} onclick={save} />
     {/if}
 </Sheet>
 
@@ -709,14 +734,16 @@ function wayOut(on: "editor" | "delivery" | "caption") {
         covered={pane !== page}
         bind:config
         {from}
-        onclose={() => onpane(null)}
+        {dirty}
+        {saving}
+        onsave={save}
         children={{ delivery, filters, caption }[page]}
     />
 {/if}
 {#if pane === "reasons"}
     <Reasons sum={lost} {period} />
 {:else if pane && pane !== page}
-    <RulePane {pane} bind:config {from} onclose={() => onpane(null)} />
+    <RulePane {pane} bind:config {from} {dirty} {saving} onsave={save} />
 {/if}
 
 <style>

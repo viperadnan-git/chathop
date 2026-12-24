@@ -18,7 +18,9 @@ let {
     config = $bindable(),
     from,
     covered = false,
-    onclose,
+    dirty,
+    saving,
+    onsave,
     children,
 }: {
     pane: Pane;
@@ -26,7 +28,10 @@ let {
     from: string;
     /** Another pane is on top. */
     covered?: boolean;
-    onclose: () => void;
+    dirty: boolean;
+    saving: boolean;
+    /** The whole destination, from whichever page the edit was made on. */
+    onsave: () => void;
     /** The rows of a page the editor fills itself. */
     children?: Snippet;
 } = $props();
@@ -114,5 +119,7 @@ const meta = $derived(META[pane]);
         <RuleList bind:rules={config.filters.blacklist} />
     {/if}
 
-    <MainButton label="Done" onclick={onclose} />
+    {#if dirty}
+        <MainButton label="Save" busy={saving} onclick={onsave} />
+    {/if}
 </Sheet>

@@ -86,9 +86,6 @@ const plural = (n: number, one: string, many = `${one}s`) =>
     {/if}
 
     <Section>
-        <Row label="Add forwarding" tone="accent" onclick={onpick}>
-            {#snippet leading()}<Icon name="plus" size={22} />{/snippet}
-        </Row>
         {#if loading}
             <RouteSkeleton destinations={2} />
             <RouteSkeleton />
@@ -103,10 +100,13 @@ const plural = (n: number, one: string, many = `${one}s`) =>
                 />
             {/each}
         {/if}
+        <Row label="Add forwarding" tone="accent" onclick={onpick}>
+            {#snippet leading()}<Icon name="plus" size={22} />{/snippet}
+        </Row>
     </Section>
 
     <Section title="This bot">
-        <Row label="How it works" chevron onclick={onhelp}>
+        <Row label="Help" chevron onclick={onhelp}>
             {#snippet leading()}<Icon name="help" size={19} />{/snippet}
         </Row>
         {#if settings?.isAdmin}

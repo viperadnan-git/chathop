@@ -1,6 +1,7 @@
 <script lang="ts">
 import { alert, ask } from "$ui/patterns/confirm.svelte";
 import Dialog from "$ui/patterns/Dialog.svelte";
+import Toast from "$ui/patterns/Toast.svelte";
 import * as api from "./lib/api";
 import { ApiError } from "./lib/api";
 import Layer from "./lib/components/Layer.svelte";
@@ -314,7 +315,6 @@ async function save(
         throw e;
     }
     keep(updated);
-    dirty[id] = false;
 }
 
 async function remove(id: string) {
@@ -437,3 +437,4 @@ else loading = false;
 {/if}
 
 <Dialog />
+<Toast />

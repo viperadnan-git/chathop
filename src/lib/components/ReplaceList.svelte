@@ -85,7 +85,7 @@ const remove = (i: number) => (rules = rules.filter((_, n) => n !== i));
     </Section>
 {/each}
 
-<Section title={rules.length ? "Add another replacement" : "Add a replacement"}>
+<Section>
     <Row label="Add a replacement" tone="accent" onclick={add}>
         {#snippet leading()}<Icon name="plus" size={22} />{/snippet}
     </Row>

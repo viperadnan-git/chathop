@@ -326,18 +326,13 @@ async function startOver() {
         {/snippet}
     </Section>
 
-    <Section title="Actions">
-        <Row
-            label="Clear"
-            tone="danger"
-            disabled={kept
-                ? !(open === "source" ? pickedSource : pickedDest)
-                : !source && !dest}
-            onclick={startOver}
-        >
-            {#snippet leading()}<Icon name="undo" size={19} />{/snippet}
-        </Row>
-    </Section>
+    {#if kept ? (open === "source" ? pickedSource : pickedDest) : source || dest}
+        <Section>
+            <Row label="Clear" onclick={startOver}>
+                {#snippet leading()}<Icon name="undo" size={19} />{/snippet}
+            </Row>
+        </Section>
+    {/if}
 
     <MainButton
         label={creating ? copy.busy : copy.go}
