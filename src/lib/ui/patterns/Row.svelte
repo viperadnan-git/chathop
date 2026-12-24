@@ -161,7 +161,8 @@ function tap() {
     .tappable:hover:not(.disabled),
     .ui-row:has(
             > .leading > :global(.ui-check),
-            > .trailing > :global(.ui-toggle:only-child:enabled)
+            > .trailing > :global(.ui-toggle:only-child:enabled),
+            > .trailing > :global(.ui-color)
         ):hover {
         background: var(--ui-hover);
     }

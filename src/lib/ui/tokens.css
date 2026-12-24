@@ -39,6 +39,7 @@
     --ui-r-media: 14px; /* a picture's frame */
     --ui-r-badge: 4px;
     --ui-r-pill: 999px;
+    --ui-r-chip: 10px;
 
     /*
      * Motion: `.2s ease` for what has no timing of its own. Timed by
@@ -182,6 +183,8 @@
     --ui-menu-shadow: 0 0 0 0.5px rgb(0 0 0 / 8%), 0 4px 16px rgb(0 0 0 / 24%);
     --ui-menu-scrim: rgb(0 0 0 / 60%); /* the same behind a menu */
     --ui-toast-shadow: 0 6px 20px rgb(0 0 0 / 6%);
+
+    --ui-chip: color-mix(in srgb, var(--ui-text) 8%, transparent);
 
     --ui-scrim: rgb(0 0 0 / 50%); /* over the page, behind a dialog */
 
