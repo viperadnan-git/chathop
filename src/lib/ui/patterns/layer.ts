@@ -1,45 +1,41 @@
 import { getContext, setContext, tick } from "svelte";
 import { createAttachmentKey } from "svelte/attachments";
+import { onClose, onOpen, openerOf, tap } from "./focus";
 
 const TITLE = Symbol("title");
 
 /** The id for the title of the layer this sits in. */
 export const titleId = () => getContext<string | undefined>(TITLE);
 
-// Safari does not focus a button that is tapped: it focuses what holds it.
-let tapped: HTMLElement | null = null;
 globalThis.addEventListener?.(
     "click",
-    ({ target }) => {
-        tapped = target instanceof Element ? target.closest("button, a") : null;
-    },
+    ({ target }) =>
+        tap(target instanceof Element ? target.closest("button, a") : null),
     true,
 );
 
 /** Takes the focus in when it opens, and gives it back when it closes. */
 function focus(layer: HTMLElement) {
     const at = document.activeElement as HTMLElement | null;
-    const opener = at?.contains(tapped) ? tapped : at;
+    const opener = openerOf(at);
     // Safari would ring one that was tapped.
     const focusVisible = !!opener?.matches(":focus-visible");
-    const move = (to?: HTMLElement | null) =>
+    const move = (to: HTMLElement | null) =>
         to?.focus({ preventScroll: true, focusVisible });
 
-    // Not a first field: that would bring the keyboard up.
-    if (!layer.contains(at))
-        move(layer.querySelector<HTMLElement>("[autofocus]") ?? layer);
+    move(onOpen(layer, at));
 
     return async () => {
         // Until then what is under it is still inert.
         await tick();
-        const now = document.activeElement;
-        if (now && now !== document.body) return;
-        move(opener);
-        if (document.activeElement !== document.body) return;
-        // The opener is gone: the layer that is now on top.
+        const { activeElement, body } = document;
         const layers =
             document.querySelectorAll<HTMLElement>("[data-ui-layer]");
-        move([...layers].findLast((other) => !other.closest("[inert]")));
+        for (const to of onClose(activeElement, body, opener, [...layers])) {
+            move(to);
+            // A disabled opener does not take it.
+            if (document.activeElement !== body) break;
+        }
     };
 }
 

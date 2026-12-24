@@ -95,10 +95,12 @@ function show(menu: HTMLElement) {
             removeEventListener(type, place, true);
             visualViewport?.removeEventListener(type, place);
         }
-        // Closed by a tap on the trigger, where that does not focus it.
+        // Closed by a tap on the trigger: Safari focuses what holds it, the
+        // body or a layer. Anywhere else, the user has moved on.
         const at = document.activeElement;
-        if (!at || at === document.body || menu.contains(at))
-            trigger()?.focus({ preventScroll: true });
+        const to = trigger();
+        if (!at || menu.contains(at) || at.contains(to))
+            to?.focus({ preventScroll: true });
     };
 }
 

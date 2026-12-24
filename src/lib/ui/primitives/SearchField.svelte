@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import { focusOnMount } from "../patterns/focus";
 import { impact } from "../telegram/haptics";
 import Icon from "./Icon.svelte";
 
@@ -35,7 +36,8 @@ let {
 
 let input: HTMLInputElement;
 
-/** For a field shown by a tap: `autofocus` gives way to a focused control. */
+/** For a field shown by a tap: called within it, or iOS keeps the keyboard
+ * shut. */
 export const focus = () => input.focus();
 
 function set(next: string) {
@@ -54,14 +56,12 @@ function set(next: string) {
             <Icon name="search" size={17} />
         {/if}
     </span>
-    <!-- svelte-ignore a11y_autofocus -->
     <input
         bind:this={input}
         type="search"
         {value}
         {placeholder}
         {name}
-        {autofocus}
         readonly={!!found}
         aria-busy={status === "busy"}
         aria-label={label ?? placeholder}
@@ -72,6 +72,8 @@ function set(next: string) {
         spellcheck="false"
         autocapitalize="off"
         autocomplete="off"
+        data-ui-autofocus={autofocus ? "" : undefined}
+        {@attach focusOnMount}
     />
     <span class="end">
         <button

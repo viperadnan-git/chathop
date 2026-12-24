@@ -1,4 +1,5 @@
 <script lang="ts">
+import { focusOnMount } from "../patterns/focus";
 import { impact } from "../telegram/haptics";
 import Icon from "./Icon.svelte";
 
@@ -51,14 +52,12 @@ function set(next: string) {
 
 <div class={["ui-input", status, { mono }]}>
     {#if prefix}<span class="prefix" aria-hidden="true">{prefix}</span>{/if}
-    <!-- svelte-ignore a11y_autofocus -->
     <input
         bind:this={input}
         {type}
         {name}
         {value}
         {placeholder}
-        {autofocus}
         {readonly}
         {maxlength}
         aria-label={label}
@@ -68,6 +67,8 @@ function set(next: string) {
         spellcheck="false"
         autocapitalize="off"
         autocomplete="off"
+        data-ui-autofocus={autofocus ? "" : undefined}
+        {@attach focusOnMount}
     />
     {#if clearable}
         <button

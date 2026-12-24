@@ -1,4 +1,6 @@
 <script lang="ts">
+import { focusOnMount } from "../patterns/focus";
+
 // No fallback on the bindable: Svelte refuses to bind undefined to a prop
 // that has one.
 let {
@@ -6,11 +8,14 @@ let {
     placeholder = "",
     label,
     maxlength,
+    autofocus = false,
 }: {
     value?: string;
     placeholder?: string;
     label: string;
     maxlength?: number;
+    /** For a page that is there to fill this field in. */
+    autofocus?: boolean;
 } = $props();
 </script>
 
@@ -21,6 +26,8 @@ let {
         {maxlength}
         aria-label={label}
         rows="1"
+        data-ui-autofocus={autofocus ? "" : undefined}
+        {@attach focusOnMount}
     ></textarea>
 </div>
 

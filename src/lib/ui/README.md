@@ -40,12 +40,12 @@ $effect(() => backButton(depth > 0)); // shown past the first page
 | IconButton | A side action with no room for a label | `name: IconName; label: string; tone?: "accent" \| "danger" = "accent"; variant?: "ghost" \| "normal" = "ghost"; disabled?: boolean; onclick: () => void` |
 | Toggle | A setting that is on or off | `checked?: boolean; label: string; disabled?: boolean; onchange?: (checked: boolean) => void` |
 | Input | A line of text, as a row in a card | `value?: string; placeholder?: string; label: string; type?: "text" \| "url" = "text"; name?: string; prefix?: string; describedby?: string; mono?: boolean; maxlength?: number; status?: "" \| "error" = ""; clearable?: boolean; readonly?: boolean; autofocus?: boolean; oninput?: (value: string) => void` |
-| Textarea | Text of any length, as a row in a card that grows with it | `value?: string; placeholder?: string; label: string; maxlength?: number` |
+| Textarea | Text of any length, as a row in a card that grows with it | `value?: string; placeholder?: string; label: string; maxlength?: number; autofocus?: boolean` |
 | SearchField | Filtering a list, or naming someone to look up, on the page itself or alone in a Section; a button clears it while it holds text. `focus()` puts the caret in it, for one shown by a tap | `value?: string; placeholder?: string = "Search"; label?: string; name?: string; status?: "" \| "error" \| "busy" = ""; describedby?: string; autofocus?: boolean; found?: Snippet; oninput?: (value: string) => void` |
 | SecretField | A secret that is there but not shown, inside a card; with `oncopy`, a tap shows it and the next copies it | `value: string; icon?: IconName = "key"; oncopy?: () => void` |
 | Menu | A list that opens from its trigger: a button that toggles `open`, with `aria-haspopup="menu"`, `aria-expanded` and this `id` as its `aria-controls` | `id: string; open?: boolean; items: { label: string; checked?: boolean; tone?: "" \| "accent"; onclick: () => void }[]; label: string; align?: "start" \| "end" = "start"; maxHeight?: string` |
 | Select | One of a few values: beside a heading, or as a `row` in a card. Opens a Menu | `value?: string; options: { value: string; label: string }[]; label: string; icon?: IconName; row?: boolean = false; action?: { label: string; onclick: () => void }; onchange?: (value: string) => void` |
-| Dropzone | Picking one image, with a preview whose tap opens a Menu, as a row in a card: brings its own padding and separator. Ignores a file that is not an image or that `accept` does not name | `file?: File \| null; label: string; caption?: string; action?: Snippet<[() => void]>; accept?: string = "image/*"; busy?: boolean = false; onchange?: (file: File \| null) => void` |
+| Dropzone | Picking one image, with a preview whose tap opens a Menu, as a row in a card: brings its own padding and separator. Hands a file that is not an image, or that `accept` does not name, to `onreject` and shows nothing: [say so](#a-refused-file) | `file?: File \| null; label: string; caption?: string; action?: Snippet<[() => void]>; accept?: string = "image/*"; busy?: boolean = false; onchange?: (file: File \| null) => void; onreject?: (reason: "type", file: File) => void` |
 | Check | Agreeing to something, on the page under a card; or, as a `row`, one of a list to tick | `checked?: boolean; label: string; row?: boolean = false; onchange?: (checked: boolean) => void` |
 | Segmented | Switching between two to four views | `value: string; options: { value: string; label: string }[]; label: string; stretch?: boolean` |
 | Choices | Two or three ways to go on, side by side in a card; with a `value`, a picture for each and one of them chosen | `options: readonly { value: string; label: string; icon: IconName }[]; value?: string; label?: string; onpick: (value: string) => void; disabled?: boolean` |
@@ -75,9 +75,21 @@ Link and Row in it as pressed, for a page that documents them.
 A layer of your own spreads `openLayer(id)` from `patterns/layer.ts` on its
 element for the focus and semantics of a Sheet.
 
+An `autofocus` field takes the focus when it mounts, even late in an open
+layer, but not from a field being typed in or an open Menu.
+
 `primitives/` holds controls and `patterns/` layout. A control that is also a
 line in a card (Select, Check) is built on Row, so it cannot drift from one;
 Row imports neither.
+
+### A refused file
+
+With a Toast mounted, which is also read out:
+
+```svelte
+<Dropzone label="Picture" onreject={() =>
+    toast("That file isn't a supported image. Pick another one.", "danger")} />
+```
 
 ## Alignment
 

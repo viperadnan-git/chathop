@@ -12,6 +12,7 @@ let {
     busy = false,
     action,
     onchange,
+    onreject,
 }: {
     file?: File | null;
     label: string;
@@ -24,6 +25,8 @@ let {
      * picker. */
     action?: Snippet<[() => void]>;
     onchange?: (file: File | null) => void;
+    /** A file it did not take. It shows nothing itself: say so. */
+    onreject?: (reason: "type", file: File) => void;
 } = $props();
 
 let input: HTMLInputElement;
@@ -59,7 +62,8 @@ function takes({ name, type }: File) {
 }
 
 async function take(next?: File) {
-    if (!next || !takes(next)) return;
+    if (!next) return;
+    if (!takes(next)) return onreject?.("type", next);
     const held = document.activeElement === input;
     file = next;
     selection();
