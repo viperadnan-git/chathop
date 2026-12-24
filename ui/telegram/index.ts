@@ -1,0 +1,137 @@
+type WebApp = {
+    initData: string;
+    Serverless?: unknown;
+    initDataUnsafe?: { user?: { id: number; allows_write_to_pm?: boolean } };
+    ready(): void;
+    expand(): void;
+    close(): void;
+    platform?: string;
+    MainButton?: {
+        setParams(params: {
+            text?: string;
+            is_active?: boolean;
+            is_visible?: boolean;
+        }): void;
+        showProgress(leaveActive?: boolean): void;
+        hideProgress(): void;
+        onClick(cb: () => void): void;
+        offClick(cb: () => void): void;
+    };
+    isExpanded?: boolean;
+    disableVerticalSwipes?(): void;
+    // Colour keys, not hex, so they keep following the user's theme.
+    setHeaderColor?(color: string): void;
+    setBackgroundColor?(color: string): void;
+    setBottomBarColor?(color: string): void;
+    openLink?(url: string): void;
+    openTelegramLink?(url: string): void;
+    isVersionAtLeast?(version: string): boolean;
+    requestWriteAccess?(cb?: (allowed: boolean) => void): void;
+    requestChat?(requestId: string, cb?: (ok: boolean) => void): void;
+    HapticFeedback?: {
+        notificationOccurred(t: "error" | "success" | "warning"): void;
+        impactOccurred(
+            style: "light" | "medium" | "heavy" | "rigid" | "soft",
+        ): void;
+        selectionChanged(): void;
+    };
+    BackButton?: {
+        show(): void;
+        hide(): void;
+        onClick(cb: () => void): void;
+    };
+};
+
+type WithTelegram = { Telegram?: { WebApp?: WebApp } };
+
+export const webApp = (globalThis as WithTelegram).Telegram?.WebApp;
+
+/**
+ * Version-gated methods exist on the object whatever the client's version and
+ * *throw* when too old, so optional chaining is no protection.
+ */
+export function safely(call: () => void) {
+    try {
+        call();
+    } catch {}
+}
+
+export function init() {
+    if (!webApp) return;
+    const app = webApp;
+
+    app.ready();
+    app.expand();
+
+    safely(() => app.disableVerticalSwipes?.());
+
+    // Pages sit on the grouped-list background; the header and the area behind
+    // the webview default to bg_color, which shows as a seam in most themes.
+    safely(() => app.setHeaderColor?.("secondary_bg_color"));
+    safely(() => app.setBackgroundColor?.("secondary_bg_color"));
+    safely(() => app.setBottomBarColor?.("secondary_bg_color"));
+}
+
+export function backButton(visible: boolean) {
+    safely(() =>
+        visible ? webApp?.BackButton?.show() : webApp?.BackButton?.hide(),
+    );
+}
+
+export const onBackButton = (cb: () => void) =>
+    safely(() => webApp?.BackButton?.onClick(cb));
+
+export const openLink = (url: string) => {
+    if (webApp?.openLink) safely(() => webApp.openLink?.(url));
+    else globalThis.open(url, "_blank");
+};
+
+export const openTelegramLink = (url: string) => {
+    if (webApp?.openTelegramLink) webApp.openTelegramLink(url);
+    else globalThis.open(url, "_blank");
+};
+
+export async function copyText(text: string): Promise<boolean> {
+    try {
+        await navigator.clipboard.writeText(text);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+type BottomState = {
+    label: string;
+    disabled?: boolean;
+    busy?: boolean;
+    onclick: () => void;
+};
+
+let tap: (() => void) | undefined;
+
+/** Shows, updates or (null) hides Telegram's bottom button. False when there is
+ * none to drive. */
+export function bottomButton(state: BottomState | null, app = webApp): boolean {
+    const button = app?.MainButton;
+    // The script defines MainButton in a plain browser too, drawing nothing.
+    if (!button || app.platform === "unknown") return false;
+
+    if (tap) button.offClick(tap);
+    tap = state?.onclick;
+    if (!state) {
+        button.hideProgress();
+        button.setParams({ is_visible: false });
+        return true;
+    }
+    button.onClick(state.onclick);
+
+    // Before setParams: hideProgress re-enables an inactive button.
+    if (state.busy) button.showProgress();
+    else button.hideProgress();
+    button.setParams({
+        text: state.label,
+        is_active: !state.disabled && !state.busy,
+        is_visible: true,
+    });
+    return true;
+}

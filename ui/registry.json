@@ -6,6 +6,15 @@
             "type": "registry:ui",
             "files": [{ "path": "tokens.css" }, { "path": "base.css" }],
             "registryDependencies": []
+        },
+        {
+            "name": "telegram",
+            "type": "registry:ui",
+            "files": [
+                { "path": "telegram/index.ts" },
+                { "path": "telegram/haptics.ts" }
+            ],
+            "registryDependencies": []
         }
     ]
 }

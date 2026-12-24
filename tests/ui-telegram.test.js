@@ -1,0 +1,64 @@
+import { beforeEach, expect, test } from "bun:test";
+import { bottomButton } from "../ui/telegram/index.ts";
+
+let app;
+beforeEach(() => {
+    const fake = { params: {}, handlers: [], progress: false };
+    // showProgress and hideProgress also flip is_active, as telegram-web-app.js does.
+    fake.MainButton = {
+        setParams: (params) => Object.assign(fake.params, params),
+        showProgress: () => {
+            fake.progress = true;
+            fake.params.is_active = false;
+        },
+        hideProgress: () => {
+            fake.progress = false;
+            fake.params.is_active = true;
+        },
+        onClick: (cb) => fake.handlers.push(cb),
+        offClick: (cb) => {
+            fake.handlers = fake.handlers.filter((h) => h !== cb);
+        },
+    };
+    app = fake;
+});
+
+test("no Telegram: nothing to drive", () => {
+    expect(bottomButton({ label: "Save", onclick() {} }, undefined)).toBe(
+        false,
+    );
+});
+test("a plain browser with the script loaded has none either", () => {
+    app.platform = "unknown";
+    expect(bottomButton({ label: "Save", onclick() {} }, app)).toBe(false);
+});
+test("shows with the label, enabled", () => {
+    expect(bottomButton({ label: "Save", onclick() {} }, app)).toBe(true);
+    expect(app.params).toEqual({
+        text: "Save",
+        is_active: true,
+        is_visible: true,
+    });
+});
+test("disabled stays disabled", () => {
+    bottomButton({ label: "Save", disabled: true, onclick() {} }, app);
+    expect(app.params.is_active).toBe(false);
+});
+test("a new state replaces the old handler", () => {
+    const a = () => {};
+    const b = () => {};
+    bottomButton({ label: "Save", onclick: a }, app);
+    bottomButton({ label: "Done", onclick: b }, app);
+    expect(app.handlers).toEqual([b]);
+});
+test("null hides it and removes the handler", () => {
+    bottomButton({ label: "Save", onclick() {} }, app);
+    bottomButton(null, app);
+    expect(app.params.is_visible).toBe(false);
+    expect(app.handlers).toEqual([]);
+});
+test("busy shows progress and blocks taps", () => {
+    bottomButton({ label: "Save", busy: true, onclick() {} }, app);
+    expect(app.progress).toBe(true);
+    expect(app.params.is_active).toBe(false);
+});
