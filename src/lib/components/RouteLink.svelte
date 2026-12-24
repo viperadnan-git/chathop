@@ -289,6 +289,7 @@ $effect(() => {
 /* The kit's avatar row: its height, insets and gap. */
 .source,
 .dest {
+    --ui-row-block: 7px;
     --rail-w: var(--ui-rail-w);
     --rail-x: calc(var(--ui-row-pad) + var(--ui-avatar) / 2);
     --rail-arm: var(--ui-rail-arm);
@@ -299,7 +300,7 @@ $effect(() => {
     align-items: center;
     gap: 8px;
     min-height: var(--ui-row-tall);
-    padding: 7px var(--ui-row-pad);
+    padding: var(--ui-row-block) var(--ui-row-pad);
 }
 .dest {
     padding-left: calc(var(--rail-x) + var(--rail-arm));

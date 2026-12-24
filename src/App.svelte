@@ -17,6 +17,7 @@ import {
     onLocation,
     push,
     replace,
+    start,
     undo,
 } from "./lib/router";
 import BotSettings from "./lib/screens/BotSettings.svelte";
@@ -240,7 +241,7 @@ onLocation(async (next, prev) => {
     ensureRoutes(next[next.length - 1]);
 });
 
-onBackButton(back);
+onBackButton(() => back());
 
 $effect(() => {
     backButton(depth > 0);
@@ -256,7 +257,11 @@ async function load() {
         photos.keep(routes.flatMap((r) => [r.sourceChatId, r.destChatId]));
         settings = boot.settings;
         loaded = true;
-        if (top.name === "route" && !findRoute(top.id)) back();
+        // A route that is gone takes its editor and every pane with it.
+        const alive = stack.findLastIndex(
+            (l) => l.name !== "route" || findRoute(l.id),
+        );
+        if (alive < depth) back(depth - alive);
     } catch (e) {
         if (e instanceof ApiError && e.code === "PRIVATE") {
             forget();
@@ -315,17 +320,10 @@ async function remove(id: string) {
 // Last, so nothing in the Telegram handshake can stop the app wiring up.
 init();
 
-// Writes the stack into the entry, so a reload restores every screen on it.
-const opened = currentStack();
-const last = opened[opened.length - 1];
-if (isOverlay(opened[0])) {
-    // A link opened a sheet: it needs a page under it, and to go back to.
-    replace({ name: "settings" });
-    push(last);
-    stack = currentStack();
-} else replace(last);
+start();
+stack = currentStack();
 // An overlay always needs them, and so does the page drawn under it.
-if (opened.some(needsRoutes)) load();
+if (stack.some(needsRoutes)) load();
 else loading = false;
 </script>
 

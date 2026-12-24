@@ -15,6 +15,19 @@ export type Pane =
 /** The panes that edit the config; `reasons` only reads. */
 export type RulePane = Exclude<Pane, "reasons">;
 
+/** The page a pane belongs to, which stays under a rule pane. */
+export const PAGE_OF: Partial<
+    Record<Pane, "delivery" | "filters" | "caption">
+> = {
+    delivery: "delivery",
+    filters: "filters",
+    allow: "filters",
+    block: "filters",
+    caption: "caption",
+    text: "caption",
+    replace: "caption",
+};
+
 export type Loc =
     | { name: "settings" | "help" | "bot" | "stats" }
     | { name: "pick"; from?: number }
@@ -110,7 +123,28 @@ export function push(loc: Loc) {
     history.pushState({ stack } satisfies Entry, "", href(loc));
 }
 
-export const back = () => history.back();
+/** What a screen is opened from, bottom first, then the screen itself. */
+function pathTo(loc: Loc): Loc[] {
+    if (loc.name !== "route" || !loc.pane) return [loc];
+    const page = PAGE_OF[loc.pane];
+    return [
+        { ...loc, pane: null },
+        ...(page && page !== loc.pane ? [{ ...loc, pane: page }] : []),
+        loc,
+    ];
+}
+
+/** Writes the stack into the entry, so a reload restores every screen on it.
+ * A link that opened a sheet has nothing under it to go back to: it gets the
+ * screens it is opened from. */
+export function start() {
+    const last = stack[stack.length - 1];
+    if (!isOverlay(stack[0])) return replace(last);
+    replace({ name: "settings" });
+    for (const loc of pathTo(last)) push(loc);
+}
+
+export const back = (steps = 1) => history.go(-steps);
 
 /** Undoes a popstate the app refused: `steps` back is negative. */
 export const undo = (steps: number) => history.go(-steps);

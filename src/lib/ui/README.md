@@ -1,3 +1,15 @@
+## Use it in another app
+
+1. Copy `tokens.css` and `base.css`, and import `base.css` once.
+2. Copy each component you want, plus every file it imports. Imports are
+   relative, so keep the folder layout.
+3. Copy `telegram/` when a component imports it.
+4. Add the three Google Sans tags under [Font and colours](#font-and-colours)
+   to the page, or it falls back to the system font.
+5. Change colours or the font in `tokens.css`.
+
+## Components
+
 | Component | Use it for | Props |
 |-----------|------------|-------|
 | Icon | A glyph in the text's colour | `name: IconName; size?: number = 24; spin?: boolean` |
@@ -55,15 +67,13 @@ Row imports neither.
 
 ## Font and colours
 
-The page loads Google Sans; without it the kit falls back to the system font:
+The page loads Google Sans:
 
 ```html
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400..700&display=swap" />
 ```
-
-Colours and the font are changed in `tokens.css`.
 
 Fields are 14px, which makes iOS zoom in on focus: add `maximum-scale=1` to the
 page's viewport meta. The cost: Android web views lose pinch zoom.

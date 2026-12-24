@@ -36,13 +36,11 @@ export function check(roots, cwd = process.cwd()) {
         const full = resolve(cwd, path);
         return existsSync(full) ? readFileSync(full, "utf8") : "";
     };
-    const imported = new Set();
     const components = [];
 
     for (const path of files) {
         const text = read(path);
         const inUi = path.startsWith(`${KIT}/`);
-        const docs = path.startsWith(`${KIT}/docs/`);
         const report = (index, rule) => {
             const line = text.slice(0, index).split("\n").length;
             out.add(`${path}:${line} ${rule}`);
@@ -51,7 +49,7 @@ export function check(roots, cwd = process.cwd()) {
             for (const match of text.matchAll(regex)) report(match.index, rule);
         };
 
-        if (path !== `${KIT}/tokens.css` && !docs) {
+        if (path !== `${KIT}/tokens.css`) {
             if (/\.(svelte|css)$/.test(path)) scan(COLOUR, "colour");
             scan(THEME, "theme-var");
         }
@@ -70,7 +68,6 @@ export function check(roots, cwd = process.cwd()) {
         for (const match of text.matchAll(IMPORT)) {
             const spec = match[1];
             const target = resolve(cwd, dirname(path), spec);
-            if (docs) imported.add(target);
             if (spec === "svelte" || spec.startsWith("svelte/")) continue;
             if (!/^\.\.?(\/|$)/.test(spec) || !target.startsWith(ui))
                 report(match.index, "import-leaves-ui");
@@ -79,15 +76,11 @@ export function check(roots, cwd = process.cwd()) {
             components.push(path);
     }
 
-    const registry = JSON.parse(read(`${KIT}/registry.json`) || '{"items":[]}');
     const readme = read(`${KIT}/README.md`);
     for (const path of components) {
         const name = path.slice(path.lastIndexOf("/") + 1, -".svelte".length);
-        const listed =
-            registry.items.some((item) => item.name === name) &&
-            new RegExp(`^\\|\\s*${name}\\s*\\|`, "m").test(readme) &&
-            imported.has(resolve(cwd, path));
-        if (!listed) out.add(`${path}:1 unlisted`);
+        if (!new RegExp(`^\\|\\s*${name}\\s*\\|`, "m").test(readme))
+            out.add(`${path}:1 unlisted`);
     }
     return [...out];
 }

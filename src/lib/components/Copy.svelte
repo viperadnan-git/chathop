@@ -32,7 +32,7 @@ async function copy(event: MouseEvent) {
 
 <style>
 /* An 11px glyph draws about the height of the text. The tap area starts at the
-   text's end, so neither it nor the line above is covered. */
+   text's end, so the text is not covered. */
 .copy {
     position: relative;
     display: flex;
@@ -48,11 +48,12 @@ async function copy(event: MouseEvent) {
     pointer-events: auto;
     transition: color var(--ui-quick) var(--ui-ease);
 }
-/* Down through the row's own padding. */
+/* As tall as its row: over the line above and through the row's padding. */
 .copy::before {
     content: "";
     position: absolute;
-    inset: 0 0 calc(-1 * var(--ui-row-block));
+    inset: calc(-1lh - var(--ui-row-block)) 0
+        calc(-1 * var(--ui-row-block));
 }
 
 .copy.done {

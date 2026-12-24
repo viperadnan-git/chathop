@@ -34,7 +34,7 @@ import Reasons from "../components/Reasons.svelte";
 import RouteLink from "../components/RouteLink.svelte";
 import RoutePath from "../components/RoutePath.svelte";
 import RulePane from "../components/RulePane.svelte";
-import type { Pane } from "../router";
+import { PAGE_OF, type Pane } from "../router";
 import { CHAT_KINDS, requestChat, TOO_OLD } from "../telegram";
 import {
     type Route,
@@ -189,7 +189,9 @@ async function fix(
     }
 }
 
-const transforms = $derived(hasCaptionTransform(config));
+// Without the blank rules a save drops, so no summary counts them.
+const kept = $derived(pruneConfig(config));
+const transforms = $derived(hasCaptionTransform(kept));
 const conflict = $derived(
     config.mode === "forward" && (transforms || config.removeButtons),
 );
@@ -255,29 +257,34 @@ async function save() {
 
 const from = $derived(String(route.sourceName || route.sourceChatId));
 
-// The page each pane belongs to. It stays under a rule pane opened from it.
-const PAGE_OF: Partial<Record<Pane, "delivery" | "filters" | "caption">> = {
-    delivery: "delivery",
-    filters: "filters",
-    allow: "filters",
-    block: "filters",
-    caption: "caption",
-    text: "caption",
-    replace: "caption",
-};
 const page = $derived(pane && PAGE_OF[pane]);
 
 const count = (n: number) => (n === 0 ? "None" : `${n}`);
 
+const above = $derived(!!config.caption.prepend?.trim());
+const below = $derived(!!config.caption.append?.trim());
 const addedText = $derived(
-    config.caption.prepend && config.caption.append
+    above && below
         ? "Above and below"
-        : config.caption.prepend
+        : above
           ? "Above"
-          : config.caption.append
+          : below
             ? "Below"
             : "None",
 );
+
+/** The ways out of a conflict, each with the page it is on unless that is
+ * the one being read. */
+function wayOut(on: "editor" | "delivery" | "caption") {
+    const away = on !== "delivery";
+    const off = [
+        config.removeButtons &&
+            `turn off Remove buttons${away ? " there" : ""}`,
+        transforms &&
+            `undo the changes ${on === "caption" ? "here" : "in Caption"}`,
+    ].filter(Boolean);
+    return `${away ? "In Delivery, switch" : "Switch"} to Copy, or ${off.join(" and ")}.`;
+}
 </script>
 
 {#snippet modeHint()}
@@ -303,11 +310,11 @@ const addedText = $derived(
 
 {#snippet waitingIcon()}<Icon name="spinner" size={18} />{/snippet}
 
-{#snippet conflictAlert()}
+{#snippet conflictAlert(on: "editor" | "delivery" | "caption")}
     {#if conflict}
         <Alert>
-            Forward sends the original as it is, so it cannot change the text
-            or drop buttons. Switch to Copy, or turn those off.
+            Forward sends the original as it is, so I cannot change the text
+            or drop buttons. {wayOut(on)}
         </Alert>
     {/if}
 {/snippet}
@@ -341,14 +348,14 @@ const addedText = $derived(
         </Row>
     </Section>
 
-    {@render conflictAlert()}
+    {@render conflictAlert("delivery")}
 {/snippet}
 
 {#snippet filters()}
     <Section>
         <Row
             label="Allow only"
-            value={count(config.filters.whitelist.length)}
+            value={count(kept.filters.whitelist.length)}
             valueTone={badAllow ? "danger" : ""}
             chevron
             onclick={() => onpane("allow")}
@@ -357,7 +364,7 @@ const addedText = $derived(
         </Row>
         <Row
             label="Never forward"
-            value={count(config.filters.blacklist.length)}
+            value={count(kept.filters.blacklist.length)}
             valueTone={badBlock ? "danger" : ""}
             chevron
             onclick={() => onpane("block")}
@@ -403,11 +410,14 @@ const addedText = $derived(
                 </Footnote>
             {/snippet}
         </Section>
+    {/if}
 
+    <!-- An unfinished one blocks the save even while nothing uses it. -->
+    {#if !config.caption.strip || badReplacements}
         <Section>
             <Row
                 label="Find and replace"
-                value={count(config.caption.replace.length)}
+                value={count(kept.caption.replace.length)}
                 valueTone={badReplacements ? "danger" : ""}
                 chevron
                 onclick={() => onpane("replace")}
@@ -423,7 +433,15 @@ const addedText = $derived(
         </Section>
     {/if}
 
-    {@render conflictAlert()}
+    {#if badReplacements}
+        <Alert>
+            {badReplacements === 1
+                ? "A replacement needs"
+                : `${badReplacements} replacements need`} finishing in Find and
+            replace before I can save this.
+        </Alert>
+    {/if}
+    {#if transforms}{@render conflictAlert("caption")}{/if}
 {/snippet}
 
 <Sheet covered={!!pane}>
@@ -598,8 +616,8 @@ const addedText = $derived(
         <Row
             label="Filters"
             value={count(
-                config.filters.whitelist.length +
-                    config.filters.blacklist.length,
+                kept.filters.whitelist.length +
+                    kept.filters.blacklist.length,
             )}
             valueTone={badRules ? "danger" : ""}
             chevron
@@ -609,11 +627,13 @@ const addedText = $derived(
         </Row>
         <Row
             label="Caption"
-            value={config.caption.strip
-                ? "Removed"
-                : transforms
-                  ? "Edited"
-                  : "Unchanged"}
+            value={badReplacements
+                ? "Unfinished"
+                : config.caption.strip
+                  ? "Removed"
+                  : transforms
+                    ? "Edited"
+                    : "Unchanged"}
             valueTone={badReplacements ? "danger" : ""}
             chevron
             onclick={() => onpane("caption")}
@@ -622,7 +642,7 @@ const addedText = $derived(
         </Row>
     </Section>
 
-    {@render conflictAlert()}
+    {@render conflictAlert("editor")}
 
     {#if incomplete}
         <Alert>

@@ -53,3 +53,62 @@ test("href and parse round-trip", async () => {
     delete globalThis.history;
     delete globalThis.addEventListener;
 });
+
+test("a link to a sheet opens what it is opened from under it", async () => {
+    // A history that starts on `path` with no state, as a link does.
+    const open = (path) => {
+        const entries = [{ state: null, path }];
+        let at = 0;
+        let popped;
+        globalThis.location = { pathname: path, search: "", hash: "" };
+        const show = (state, path) => {
+            entries.length = at;
+            entries.push({ state, path });
+            globalThis.location.pathname = path;
+        };
+        globalThis.history = {
+            replaceState: (state, _, path) => show(state, path),
+            pushState(state, _, path) {
+                at++;
+                show(state, path);
+            },
+            go(steps) {
+                at += steps;
+                globalThis.location.pathname = entries[at].path;
+                popped({ state: entries[at].state });
+            },
+        };
+        globalThis.addEventListener = (_, listener) => {
+            popped = listener;
+        };
+        return () => popped({ state: null });
+    };
+
+    const router = await import("../src/lib/router.ts");
+    const { parse, href } = router;
+
+    for (const [path, ...under] of [
+        ["/route/1/allow", "/route/1/filters", "/route/1", "/settings"],
+        ["/route/1/replace", "/route/1/caption", "/route/1", "/settings"],
+        ["/route/1/filters", "/route/1", "/settings"],
+        ["/route/1/test", "/route/1", "/settings"],
+        ["/route/1", "/settings"],
+        ["/bot", "/settings"],
+        ["/help"],
+    ]) {
+        const arrive = open(path);
+        router.onLocation(() => {});
+        arrive();
+        router.start();
+        assert.equal(href(parse()), path);
+        for (const [i, below] of under.entries()) {
+            router.back();
+            assert.equal(globalThis.location.pathname, below, path);
+            assert.equal(router.currentStack().length, under.length - i);
+        }
+    }
+
+    delete globalThis.location;
+    delete globalThis.history;
+    delete globalThis.addEventListener;
+});

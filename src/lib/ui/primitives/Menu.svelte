@@ -28,11 +28,12 @@ let {
     /** The trigger's edge it lines up with; the start where the end has no
      * room. */
     align?: "start" | "end";
-    /** Scrolls past this. Without it, only past the screen. */
+    /** Scrolls past this, or past the room beside the trigger. */
     maxHeight?: string;
 } = $props();
 
 const GAP = 6; // live
+const ITEM = 36;
 const covered = getCovered();
 
 $effect(() => {
@@ -59,18 +60,23 @@ function show(menu: HTMLElement) {
         // What the keyboard and a pinch leave of the window.
         const start = visualViewport?.offsetTop ?? 0;
         const end = start + (visualViewport?.height ?? innerHeight);
+        const above = box.top - GAP - (start + GAP);
+        const below = end - GAP - (box.bottom + GAP);
+        // Scrolls inside the larger side rather than cover its trigger. One
+        // item at least, for a trigger that fills the screen.
+        const room = Math.floor(Math.max(above, below, ITEM));
+        menu.style.setProperty("--room", `${room}px`);
         const { offsetWidth: width, offsetHeight: height } = menu;
         const right = document.documentElement.clientWidth - width - GAP;
         const bottom = end - height - GAP;
         const byEnd = box.right - width;
         const left = align === "end" && byEnd >= GAP ? byEnd : box.left;
-        const above = box.top - GAP - height;
-        const below = box.bottom + GAP;
-        const top = below + height > end && above > start ? above : below;
+        const top =
+            height <= below ? box.bottom + GAP : box.top - GAP - height;
         // Scrolled away with its trigger, it may leave the screen.
         const fits = box.bottom > start && box.top < end;
         menu.style.left = `${Math.max(GAP, Math.min(left, right))}px`;
-        menu.style.top = `${fits && top === below ? Math.max(start + GAP, Math.min(top, bottom)) : top}px`;
+        menu.style.top = `${fits ? Math.max(start + GAP, Math.min(top, bottom)) : top}px`;
     }
 
     place();
@@ -187,7 +193,7 @@ function openByArrow(event: KeyboardEvent) {
     border: 0;
     min-width: 160px;
     max-width: calc(100vw - 2 * var(--ui-gutter));
-    max-height: min(var(--max, 100dvh), 100dvh - 12px);
+    max-height: min(var(--max, 100dvh), var(--room));
     overflow-y: auto;
     overscroll-behavior: contain;
     border-radius: var(--ui-r-card);

@@ -108,6 +108,8 @@ import `sdk`.
 - **Colours come from the theme.** Use the `--ui-*` tokens in
   `src/lib/ui/tokens.css` (they wrap Telegram's `--tg-theme-*`). Never
   hard-code a colour, opacity or size that has a token.
+- **A new kit component** (`src/lib/ui/`) needs the tokens and a row in
+  `src/lib/ui/README.md`.
 - **Don't restyle a component from outside** with `:global(.ui-…)`; give it a
   prop or variant.
 - `scripts/check-ui.js`, part of `bun run check`, fails on a colour literal or
