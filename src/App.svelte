@@ -8,6 +8,7 @@ import Layer from "./lib/components/Layer.svelte";
 import { run } from "./lib/haptics";
 import { photos } from "./lib/photos.svelte";
 import { until } from "./lib/poll";
+import { evict } from "./lib/query.svelte";
 import {
     back,
     currentStack,
@@ -270,6 +271,8 @@ async function load() {
         generation++;
         routes = boot.routes;
         photos.keep(routes.flatMap((r) => [r.sourceChatId, r.destChatId]));
+        const stats = new Set(routes.map((r) => `stats:${r.id}`));
+        evict((id) => id === "stats:bot" || stats.has(id));
         settings = boot.settings;
         loaded = true;
         // A route that is gone takes its editor and every pane with it.
@@ -303,7 +306,7 @@ async function setPrivate(on: boolean) {
 
 async function save(
     id: string,
-    patch: { version: number; config: RouteConfig; status?: string },
+    patch: { version: number; config?: RouteConfig; status?: string },
 ) {
     let updated: Route;
     try {

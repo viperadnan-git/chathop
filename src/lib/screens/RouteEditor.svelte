@@ -35,6 +35,7 @@ import Reasons from "../components/Reasons.svelte";
 import RouteLink from "../components/RouteLink.svelte";
 import RoutePath from "../components/RoutePath.svelte";
 import RulePane from "../components/RulePane.svelte";
+import { query } from "../query.svelte";
 import { PAGE_OF, type Pane } from "../router";
 import { CHAT_KINDS, requestChat, TOO_OLD } from "../telegram";
 import {
@@ -64,7 +65,7 @@ let {
     onpane: (pane: Pane | null) => void;
     onsave: (patch: {
         version: number;
-        config: RouteConfig;
+        config?: RouteConfig;
         status?: string;
     }) => Promise<void>;
     ondelete: () => Promise<void>;
@@ -95,16 +96,14 @@ let saving = $state(false);
 // Asked for once the screen is up, and never waited for: the editor works
 // without it, so a failure only leaves the section out.
 // undefined: still asking. null: it failed.
-let stats = $state<api.Stats | null | undefined>(undefined);
+const asked = query(() => ({
+    key: ["stats", route.id],
+    fn: () => api.routeStats(route.id),
+    staleTime: 60_000,
+    persist: true,
+}));
+const stats = $derived(asked.data ?? (asked.error ? null : undefined));
 let period = $state<Period>("7d");
-api.routeStats(untrack(() => route.id)).then(
-    (answer) => {
-        stats = answer;
-    },
-    () => {
-        stats = null;
-    },
-);
 const lost = $derived(
     stats?.stats ? total(bars(stats.stats, period, stats.hour)) : null,
 );
@@ -274,14 +273,13 @@ async function save() {
 
 let switching = $state(false);
 
-/** The switch acts at once, as a switch does. It saves the settings as
- * they were opened, so an edit in progress stays unsaved. */
+/** The switch acts at once, as a switch does. It sends the status alone,
+ * so an edit in progress stays unsaved. */
 async function setActive(on: boolean) {
     switching = true;
     try {
         await onsave({
             version: openedVersion,
-            config: pruneConfig($state.snapshot(openedConfig) as RouteConfig),
             status: on ? "active" : "paused",
         });
         openedVersion = route.version;

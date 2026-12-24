@@ -12,19 +12,20 @@ import Icon from "$ui/primitives/Icon.svelte";
 import * as api from "../api";
 import Activity, { PERIOD_NAME } from "../components/Activity.svelte";
 import Said from "../components/Said.svelte";
+import { query } from "../query.svelte";
 
-let stats = $state<api.BotStats | null>(null);
-let error = $state("");
-let period = $state<Period>("7d");
-
-api.botStats().then(
-    (answer) => {
-        stats = answer;
-    },
-    (e) => {
-        error = api.message(e);
-    },
+const asked = query(() => ({
+    key: ["stats", "bot"],
+    fn: api.botStats,
+    staleTime: 60_000,
+    persist: true,
+}));
+const stats = $derived(asked.data ?? null);
+// An old answer is better than an error in its place.
+const error = $derived(
+    asked.error && !asked.data ? api.message(asked.error) : "",
 );
+let period = $state<Period>("7d");
 
 const n = (count?: number) => count?.toLocaleString() ?? "";
 
