@@ -76,10 +76,11 @@ const named = (rule: NonNullable<typeof verdict.rule>) =>
 </Section>
 
 <Section title="What happens">
-    <Row label={verdict.pass ? "Forwarded" : "Not forwarded"} tone={verdict.pass ? "accent" : "danger"}>
-        {#snippet leading()}
-            <Icon name={verdict.pass ? "tick" : "block"} size={19} />
-        {/snippet}
+    <Row
+        icon={verdict.pass ? "tick" : "block"}
+        label={verdict.pass ? "Forwarded" : "Not forwarded"}
+        tone={verdict.pass ? "accent" : "danger"}
+    >
         {#snippet detail()}
             {#if verdict.slow}
                 The patterns take too long on this text, so I skip it
