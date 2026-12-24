@@ -69,6 +69,24 @@ const open = $state(faq.map(() => false));
         {#snippet lede()}{project.tagline}{/snippet}
     </Hero>
 
+    <Section title="How it works">
+        <Row
+            icon="channel"
+            label="Add me to the chat you want to copy from"
+            description="In a channel, make me an admin so I can see its posts"
+        />
+        <Row
+            icon="forward"
+            label="Tell me where to send its messages"
+            description="Tap Add forwarding and pick the two chats"
+        />
+        <Row
+            icon="filter"
+            label="I send every new message across"
+            description="You can skip some messages or change their text first"
+        />
+    </Section>
+
     <Section title="Naming a chat">
         <SyntaxList items={chatFormats} />
         {#snippet note()}
