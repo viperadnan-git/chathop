@@ -1,0 +1,11 @@
+{
+    "name": "tgkit",
+    "items": [
+        {
+            "name": "Leaky",
+            "type": "registry:ui",
+            "files": [{ "path": "primitives/Leaky.svelte" }],
+            "registryDependencies": []
+        }
+    ]
+}

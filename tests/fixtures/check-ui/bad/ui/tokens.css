@@ -1,0 +1,3 @@
+:root {
+    --ui-text: var(--tg-theme-text-color, #fff);
+}
