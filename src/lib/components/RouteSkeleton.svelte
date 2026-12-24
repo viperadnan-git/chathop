@@ -1,45 +1,41 @@
 <script lang="ts">
-import Card from "../ui/Card.svelte";
-import Shimmer from "../ui/Shimmer.svelte";
+import Shimmer from "$ui/patterns/Shimmer.svelte";
 
-// The shape a RouteLink will be: a source and its destinations, each an
-// avatar with a name and a caption, the destinations indented under the
-// rail. Same paddings and sizes, so nothing moves when the real list
-// replaces this.
+// The shape a RouteLink will be: same paddings and sizes, so nothing moves
+// when the real list replaces this.
 let { destinations = 1 }: { destinations?: number } = $props();
 </script>
 
-<Card>
-    <div class="line">
-        <Shimmer width="var(--ui-avatar)" height="var(--ui-avatar)" radius="50%" />
-        <span class="text">
-            <Shimmer width="52%" height="15px" />
-            <Shimmer width="30%" height="12px" />
-        </span>
-    </div>
+{#snippet line(width: string)}
+    <Shimmer width="var(--ui-avatar)" height="var(--ui-avatar)" radius="50%" />
+    <span class="text">
+        <Shimmer {width} height="var(--ui-body)" />
+        <Shimmer width="30%" height="var(--ui-caption)" />
+    </span>
+{/snippet}
+
+<div class="tree">
+    <div class="line">{@render line("52%")}</div>
     {#each { length: destinations } as _}
-        <div class="line indent">
-            <Shimmer width="var(--ui-avatar)" height="var(--ui-avatar)" radius="50%" />
-            <span class="text">
-                <Shimmer width="46%" height="15px" />
-                <Shimmer width="30%" height="12px" />
-            </span>
-        </div>
+        <div class="line indent">{@render line("46%")}</div>
     {/each}
-</Card>
+</div>
 
 <style>
-/* RouteLink's geometry: the rail's inset, and a destination starting an arm
-   past the middle of the source's avatar. */
+.tree:not(:last-child) {
+    border-bottom: 1px solid var(--ui-separator);
+}
 .line {
     display: flex;
     align-items: center;
-    gap: var(--ui-gap);
-    padding: 9px var(--ui-gutter) 9px var(--ui-rail-pad);
+    gap: 8px;
+    min-height: var(--ui-row-tall);
+    padding: 7px var(--ui-row-pad);
 }
+/* An arm past the middle of the source's avatar. */
 .indent {
     padding-left: calc(
-        var(--ui-rail-pad) + var(--ui-avatar) / 2 + var(--ui-rail-arm)
+        var(--ui-row-pad) + var(--ui-avatar) / 2 + var(--ui-rail-arm)
     );
 }
 .text {

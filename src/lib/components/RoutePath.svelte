@@ -1,6 +1,6 @@
 <script lang="ts">
-import Avatar from "../ui/Avatar.svelte";
-import Icon from "../ui/Icon.svelte";
+import Icon from "$ui/primitives/Icon.svelte";
+import ChatAvatar from "./ChatAvatar.svelte";
 
 let {
     sourceChatId,
@@ -21,23 +21,23 @@ const ARROWS = [0, 1, 2];
 </script>
 
 <div class="ends {tone}" aria-hidden="true">
-    <Avatar chatId={sourceChatId} name={sourceName ?? ""} size="var(--ui-avatar-lg)" />
+    <ChatAvatar chatId={sourceChatId} name={sourceName ?? ""} size="var(--ui-avatar-lg)" />
 
     <span class="path">
         {#if tone === "bad"}
-            <Icon name="onward" size={19} stroke={2.8} />
-            <span class="mark"><Icon name="block" size={17} stroke={2.4} /></span>
-            <Icon name="onward" size={19} stroke={2.8} />
+            <span class="chevron"><Icon name="onward" size={19} /></span>
+            <span class="mark"><Icon name="block" size={17} /></span>
+            <span class="chevron"><Icon name="onward" size={19} /></span>
         {:else}
             {#each ARROWS as i (i)}
                 <span class="chevron" style="--i: {i}">
-                    <Icon name="onward" size={19} stroke={2.8} />
+                    <Icon name="onward" size={19} />
                 </span>
             {/each}
         {/if}
     </span>
 
-    <Avatar chatId={destChatId} name={destName} size="var(--ui-avatar-lg)" />
+    <ChatAvatar chatId={destChatId} name={destName} size="var(--ui-avatar-lg)" />
 </div>
 
 <style>
@@ -69,6 +69,9 @@ const ARROWS = [0, 1, 2];
     animation: chase 1.1s linear infinite;
     animation-delay: calc(var(--i) * 0.16s);
 }
+.bad .chevron {
+    opacity: 0.5;
+}
 @keyframes chase {
     0%,
     60%,
@@ -82,9 +85,6 @@ const ARROWS = [0, 1, 2];
 .mark {
     display: flex;
     margin: 0 3px;
-}
-.bad .path :global(svg:not(.mark svg)) {
-    opacity: 0.5;
 }
 @media (prefers-reduced-motion: reduce) {
     .on .chevron {

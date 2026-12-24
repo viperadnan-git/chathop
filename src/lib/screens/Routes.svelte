@@ -1,17 +1,19 @@
 <script lang="ts">
+import Alert from "$ui/patterns/Alert.svelte";
+import Hero from "$ui/patterns/Hero.svelte";
+import PageFooter from "$ui/patterns/PageFooter.svelte";
+import Row from "$ui/patterns/Row.svelte";
+import Screen from "$ui/patterns/Screen.svelte";
+import Section from "$ui/patterns/Section.svelte";
+import Icon, { type IconName } from "$ui/primitives/Icon.svelte";
+import Link from "$ui/primitives/Link.svelte";
 import type { Settings } from "../api";
+import Brand from "../components/Brand.svelte";
 import RouteLink from "../components/RouteLink.svelte";
 import RouteSkeleton from "../components/RouteSkeleton.svelte";
 import { project } from "../project";
+import { openTelegramLink } from "../telegram";
 import { type Route, withDefaults } from "../types";
-import Alert from "../ui/Alert.svelte";
-import Card from "../ui/Card.svelte";
-import Heading from "../ui/Heading.svelte";
-import Hero from "../ui/Hero.svelte";
-import Icon from "../ui/Icon.svelte";
-import Note from "../ui/Note.svelte";
-import Row from "../ui/Row.svelte";
-import Screen from "../ui/Screen.svelte";
 
 let {
     routes,
@@ -43,9 +45,9 @@ const grouped = $derived.by(() => {
     return [...bySource].sort(([a], [b]) => a - b);
 });
 
-function marks(route: Route): string[] {
+function marks(route: Route): IconName[] {
     const c = withDefaults(route.config);
-    const out: string[] = [];
+    const out: IconName[] = [];
     if (c.mode === "forward") out.push("forward");
     if (c.filters.whitelist.length) out.push("allow");
     if (c.filters.blacklist.length) out.push("block");
@@ -67,9 +69,9 @@ const plural = (n: number, one: string, many = `${one}s`) =>
     `${n} ${n === 1 ? one : many}`;
 </script>
 
-<Screen credit>
+<Screen>
     <Hero title="chathop">
-        {#snippet glyph()}<Icon name="mark" size={46} stroke={1.6} />{/snippet}
+        {#snippet media()}<Brand name="mark" size={48} />{/snippet}
         {#snippet lede()}
             {#if loading}
                 &nbsp;
@@ -85,43 +87,42 @@ const plural = (n: number, one: string, many = `${one}s`) =>
         <Alert>{error}</Alert>
     {/if}
 
-    {#if loading}
-        <RouteSkeleton destinations={2} />
-        <RouteSkeleton />
-    {:else if routes.length}
-        {#each grouped as [source, dests] (source)}
-            <RouteLink
-                sourceChatId={source}
-                sourceName={dests[0].sourceName}
-                routes={dests}
-                marks={marks}
-                {onopen}
-            />
-        {/each}
-    {/if}
-
-    <Card>
-        <Row
-            label="Add forwarding"
-            description="Pick chats from Telegram, or enter them"
-            tone="accent"
-            chevron
-            onclick={onpick}
-        >
+    <Section>
+        <Row label="Add forwarding" tone="accent" onclick={onpick}>
             {#snippet leading()}<Icon name="plus" size={22} />{/snippet}
         </Row>
-    </Card>
+        {#if loading}
+            <RouteSkeleton destinations={2} />
+            <RouteSkeleton />
+        {:else}
+            {#each grouped as [source, dests] (source)}
+                <RouteLink
+                    sourceChatId={source}
+                    sourceName={dests[0].sourceName}
+                    routes={dests}
+                    {marks}
+                    {onopen}
+                />
+            {/each}
+        {/if}
+    </Section>
 
-    <Heading title="This bot" />
-    <Card>
+    <Section title="This bot">
         <Row label="How it works" chevron onclick={onhelp}>
-            {#snippet leading()}<Icon name="help" size={22} />{/snippet}
+            {#snippet leading()}<Icon name="help" size={19} />{/snippet}
         </Row>
         {#if settings?.isAdmin}
             <Row label="Bot settings" chevron onclick={onbot}>
-                {#snippet leading()}<Icon name="gear" size={22} />{/snippet}
+                {#snippet leading()}<Icon name="gear" size={19} />{/snippet}
             </Row>
         {/if}
-    </Card>
+    </Section>
 
+    <PageFooter>
+        Free and open source ·
+        <Link href={project.repo}>Source on GitHub</Link> ·
+        <Link onclick={() => openTelegramLink("https://t.me/vipercommunity")}
+            >Community</Link
+        >
+    </PageFooter>
 </Screen>

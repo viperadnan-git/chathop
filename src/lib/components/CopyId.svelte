@@ -14,6 +14,5 @@ let { id }: { id: number } = $props();
 .cid {
     display: inline-flex;
     align-items: center;
-    margin-top: 3px;
 }
 </style>

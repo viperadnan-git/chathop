@@ -13,9 +13,8 @@ const parts = $derived(
 >
 
 <style>
+/* A caption: its size and colour are the line's it sits in. */
 .digits {
-    color: var(--ui-text);
-    font-size: var(--ui-id);
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.02em;
     white-space: nowrap;
@@ -26,7 +25,6 @@ const parts = $derived(
 /* The -100 channel prefix is the same on every chat, so it carries no
    information and is dimmed to let the part that does stand out. */
 .digits .pre {
-    color: var(--ui-muted);
     opacity: 0.65;
 }
 </style>

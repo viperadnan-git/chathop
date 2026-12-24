@@ -319,7 +319,7 @@ async function startOver() {
 
     {#if error}
         <Alert>{error}</Alert>
-        {#if full}<RepoCard />{/if}
+        {#if full}<Card><RepoCard /></Card>{/if}
     {/if}
 
     <Heading title="Forward from" />

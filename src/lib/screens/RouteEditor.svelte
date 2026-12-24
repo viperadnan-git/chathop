@@ -337,12 +337,14 @@ const addedText = $derived(
             />
         {/snippet}
     </Heading>
-    <RouteLink
-        sourceChatId={route.sourceChatId}
-        sourceName={route.sourceName}
-        routes={[route]}
-        ids
-    />
+    <Card>
+        <RouteLink
+            sourceChatId={route.sourceChatId}
+            sourceName={route.sourceName}
+            routes={[route]}
+            ids
+        />
+    </Card>
     {#if changed}
         <Note>Changed {changed}</Note>
     {/if}
@@ -380,7 +382,7 @@ const addedText = $derived(
                                 {:else}
                                     <span class="whatis">
                                         <ChatId id={fixme.chatId} />
-                                        <span class="dot">·</span>
+                                        <span>·</span>
                                         {CHAT_KINDS.find(
                                             (k) => k.value === fixme.kind,
                                         )?.label}
@@ -665,10 +667,6 @@ const addedText = $derived(
     align-items: center;
     gap: 5px;
     min-width: 0;
-}
-/* Matches the id beside it, or the two sit on different baselines. */
-.whatis .dot {
-    font-size: var(--ui-id);
 }
 
 .lede {

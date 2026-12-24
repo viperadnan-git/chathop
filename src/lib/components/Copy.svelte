@@ -1,7 +1,7 @@
 <script lang="ts">
+import Icon from "$ui/primitives/Icon.svelte";
 import { impact } from "../haptics";
 import { copyText } from "../telegram";
-import Icon from "../ui/Icon.svelte";
 
 // A small glyph after a line of text that copies `text`.
 let { text, label }: { text: string; label: string } = $props();
@@ -27,7 +27,7 @@ async function copy(event: MouseEvent) {
     aria-label={copied ? "Copied" : label}
     onclick={copy}
 >
-    <Icon name={copied ? "tick" : "copy"} size={11} stroke={2} />
+    <Icon name={copied ? "tick" : "copy"} size={11} />
 </button>
 
 <style>

@@ -1,6 +1,9 @@
 <script lang="ts">
+import { alert, ask } from "$ui/patterns/confirm.svelte";
+import Dialog from "$ui/patterns/Dialog.svelte";
 import * as api from "./lib/api";
 import { ApiError } from "./lib/api";
+import Layer from "./lib/components/Layer.svelte";
 import { run } from "./lib/haptics";
 import { photos } from "./lib/photos.svelte";
 import { until } from "./lib/poll";
@@ -35,8 +38,6 @@ import {
 } from "./lib/telegram";
 import type { BrokenEnd, Route, RouteConfig } from "./lib/types";
 import { isStopped, statusLabel, stuckReason } from "./lib/types";
-import { alert, ask } from "./lib/ui/confirm.svelte";
-import Dialog from "./lib/ui/Dialog.svelte";
 
 let routes = $state<Route[]>(cached?.routes ?? []);
 let loading = $state(true);
@@ -52,10 +53,10 @@ const depth = $derived(stack.length - 1);
 // Unsaved edits, by route id: two editors can be open at once.
 let dirty = $state<Record<string, boolean>>({});
 
-type Layer = { key: string; loc: Loc };
+type Entry = { key: string; loc: Loc };
 
 const layers = $derived.by(() => {
-    const out: Layer[] = [];
+    const out: Entry[] = [];
     for (const loc of stack) {
         const key = layerKey(loc);
         const below = out[out.length - 1];
@@ -424,24 +425,10 @@ else loading = false;
         {@const under = i < layers.length - 1}
         <!-- A page opened over another screen needs a sheet's layer; a sheet
              brings its own. -->
-        <div
-            class="layer"
-            class:ui-layer={i > 0 && !isOverlay(layer.loc)}
-            inert={under}
-        >
+        <Layer covered={under} page={i > 0 && !isOverlay(layer.loc)}>
             {@render screen(layer.loc, under)}
-        </div>
+        </Layer>
     {/each}
 {/if}
 
 <Dialog />
-
-<style>
-.layer {
-    display: contents;
-}
-/* Its own box once it is a layer: contents alone cannot be one. */
-.layer.ui-layer {
-    display: block;
-}
-</style>

@@ -23,7 +23,7 @@ import Screen from "../ui/Screen.svelte";
     </Alert>
 
     <Heading title="Run your own" />
-    <RepoCard />
+    <Card><RepoCard /></Card>
     <Note>
         Free to copy, change and host. Make a bot with <b>@BotFather</b>, turn
         on Serverless, and deploy — the README has every command.

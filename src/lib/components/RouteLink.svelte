@@ -1,15 +1,16 @@
 <script lang="ts">
 import type { Attachment } from "svelte/attachments";
+import Icon, { type IconName } from "$ui/primitives/Icon.svelte";
+import { impact } from "../haptics";
 import { type Route, statusLabel } from "../types";
-import Card from "../ui/Card.svelte";
-import Icon from "../ui/Icon.svelte";
 import Chat from "./Chat.svelte";
 import ChatId from "./ChatId.svelte";
 import CopyId from "./CopyId.svelte";
 
-// A source and the chats it forwards to, joined by the rail. The rail is the
-// status: solid while messages flow, dashed while paused, red where it is
-// broken. Words appear only for what needs the reader.
+// A source and the chats it forwards to, joined by the rail: rows for a card
+// that the caller brings. The rail is the status: solid while messages flow,
+// dashed while paused, red where it is broken. Words appear only for what
+// needs the reader.
 let {
     sourceChatId,
     sourceName,
@@ -21,7 +22,7 @@ let {
     sourceChatId: number;
     sourceName?: string;
     routes: Route[];
-    marks?: (route: Route) => string[];
+    marks?: (route: Route) => IconName[];
     onopen?: (route: Route) => void;
     /** The detail view: a copyable id on every row in place of the status,
      * which the page around it already spells out. */
@@ -209,7 +210,6 @@ $effect(() => {
     {/if}
 {/snippet}
 
-<Card>
 <div class="tree" bind:this={tree}>
     <div class="source" class:down={sourceDown}>
         <span class="rail trunk from" aria-hidden="true"></span>
@@ -228,7 +228,10 @@ $effect(() => {
                 <button
                     type="button"
                     class="hit"
-                    onclick={() => onopen(route)}
+                    onclick={() => {
+                        impact();
+                        onopen(route);
+                    }}
                     aria-label="Edit {route.destName || route.destChatId}{state.note
                         ? `, ${state.note}`
                         : ''}"
@@ -244,16 +247,17 @@ $effect(() => {
                 chatId={route.destChatId}
                 name={route.destName}
                 muted={state.flow === "idle" || state.flow === "paused"}
+                faded={state.flow !== "on"}
                 description={destDetail}
             />
             {#if glyphs.length}
                 <span class="marks" aria-hidden="true">
                     {#each glyphs as glyph (glyph)}
-                        <Icon name={glyph} size={14} stroke={2.1} />
+                        <Icon name={glyph} size={14} />
                     {/each}
                 </span>
             {/if}
-            {#if onopen}<span class="chevron"><Icon name="next" size={16} /></span>{/if}
+            {#if onopen}<span class="chevron"><Icon name="next" size={18} /></span>{/if}
         </div>
     {/each}
 
@@ -276,29 +280,24 @@ $effect(() => {
         {/each}
     {/if}
 </div>
-</Card>
 
 <style>
+/* The kit's avatar row: its height, insets and gap. */
 .source,
 .dest {
     --rail-w: var(--ui-rail-w);
-    --rail-pad: var(--ui-rail-pad);
-    --rail-x: calc(var(--rail-pad) + var(--ui-avatar) / 2);
+    --rail-x: calc(var(--ui-row-pad) + var(--ui-avatar) / 2);
     --rail-arm: var(--ui-rail-arm);
     --rail-color: var(--ui-rail);
     --rail-style: solid;
     position: relative;
     display: flex;
     align-items: center;
-    gap: var(--ui-gap);
-    padding: 9px var(--ui-gutter) 9px var(--rail-pad);
-}
-.source {
-    --rail-y: calc(9px + var(--ui-avatar) / 2);
+    gap: 8px;
+    min-height: var(--ui-row-tall);
+    padding: 7px var(--ui-row-pad);
 }
 .dest {
-    --rail-y: 50%;
-    min-height: calc(var(--ui-avatar) + 18px);
     padding-left: calc(var(--rail-x) + var(--rail-arm));
 }
 /* A dead source dries up the whole tree, trunk and all. */
@@ -313,16 +312,10 @@ $effect(() => {
     --branch-color: var(--ui-danger);
     --branch-style: dashed;
 }
-/* Nothing goes out: the chat fades. Its name greys through Chat's `muted`. */
-.dest.idle :global(.ui-avatar),
-.dest.paused :global(.ui-avatar),
-.dest.broken :global(.ui-avatar) {
-    opacity: 0.5;
-}
 .dest:not(:last-of-type)::after {
     content: "";
     position: absolute;
-    left: calc(var(--rail-x) + var(--rail-arm) + var(--ui-avatar) + var(--ui-gap));
+    left: calc(var(--rail-x) + var(--rail-arm) + var(--ui-avatar) + 8px);
     right: 0;
     bottom: 0;
     height: 1px;
@@ -331,23 +324,12 @@ $effect(() => {
 
 .note {
     max-width: 100%;
-    font-size: var(--ui-caption);
-    line-height: 1.3;
-    color: var(--ui-muted);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 .note.bad {
     color: var(--ui-danger);
-}
-/* An id is a caption like any note: same size, colour and line. */
-.note :global(.digits) {
-    font-size: inherit;
-    color: inherit;
-}
-.note :global(.cid) {
-    margin-top: 0;
 }
 .note.id {
     overflow: visible;
@@ -359,11 +341,12 @@ $effect(() => {
     flex: none;
     color: var(--ui-muted);
 }
+/* As the kit's Row draws it. */
 .chevron {
     display: flex;
     flex-shrink: 0;
-    margin-left: -2px;
-    color: var(--ui-muted);
+    margin: 0 -6.5px 0 -1.5px;
+    color: color-mix(in srgb, var(--ui-muted) 72%, var(--ui-card));
 }
 
 .hit {
@@ -407,8 +390,9 @@ $effect(() => {
 .trunk {
     border-left: var(--rail-w) var(--rail-style) var(--rail-color);
 }
+/* From the avatar's lower edge. */
 .source > .from {
-    top: var(--rail-y);
+    top: calc(50% + var(--ui-avatar) / 2);
     bottom: 0;
 }
 .dest > .trunk {
@@ -420,13 +404,13 @@ $effect(() => {
 .dest > .trunk.turn {
     bottom: auto;
     width: var(--rail-arm);
-    height: var(--rail-y);
+    height: 50%;
     border-bottom: var(--rail-w) var(--branch-style, var(--rail-style))
         var(--branch-color, var(--rail-color));
     border-bottom-left-radius: var(--ui-rail-r);
 }
 .dest > .branch {
-    top: var(--rail-y);
+    top: 50%;
     left: calc(var(--rail-x) + var(--rail-w));
     width: calc(var(--rail-arm) - var(--rail-w));
     border-bottom: var(--rail-w) var(--branch-style, var(--rail-style))
@@ -440,6 +424,9 @@ $effect(() => {
    from the source out to each working destination. */
 .tree {
     position: relative;
+}
+.tree:not(:last-child) {
+    border-bottom: 1px solid var(--ui-separator);
 }
 .live {
     position: absolute;
