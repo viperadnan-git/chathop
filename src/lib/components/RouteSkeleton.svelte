@@ -33,7 +33,7 @@ let { destinations = 1 }: { destinations?: number } = $props();
 /* An arm past the middle of the source's avatar. */
 .indent {
     padding-left: calc(
-        var(--ui-row-pad) + var(--ui-avatar) / 2 + var(--ui-rail-arm)
+        var(--ui-row-pad) + var(--ui-avatar) / 2 + var(--rail-arm)
     );
 }
 .text {

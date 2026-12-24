@@ -11,6 +11,7 @@ let {
     trailing,
     muted = false,
     faded = false,
+    fault = false,
 }: {
     chatId: number;
     name?: string;
@@ -20,11 +21,13 @@ let {
     muted?: boolean;
     /** Dims the photo. */
     faded?: boolean;
+    /** Marks the photo: a forward broke at this chat. */
+    fault?: boolean;
 } = $props();
 </script>
 
 <span class={["chat", { muted }]}>
-    <span class={["photo", { faded }]}><ChatAvatar {chatId} {name} /></span>
+    <span class={["photo", { faded }]}><ChatAvatar {chatId} {name} {fault} /></span>
     <span class="text">
         <span class="name">{name || "Unnamed chat"}</span>
         {#if description}<span class="detail">{@render description()}</span>{/if}

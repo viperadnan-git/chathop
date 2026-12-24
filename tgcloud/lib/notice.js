@@ -46,6 +46,12 @@ const NOTICES = {
     ],
 };
 
+/** Why a chat stopped a forward and what starts it again, as plain text. */
+export function stopReason(status, chat) {
+    const [happened, next] = NOTICES[status];
+    return { happened: `${happened(chat)}.`, next };
+}
+
 /**
  * What an owner is told when a chat stops their forwards: the message, as HTML,
  * and its button's label. `to` and `from`: the ids at the other end of the

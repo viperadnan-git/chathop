@@ -9,6 +9,7 @@ import {
     replacementIssue,
     ruleIssue,
 } from "$config";
+import { stopReason } from "$notice";
 import { bars, type Period, total } from "$stats";
 import { isStopped, statusLabel } from "$status";
 import Alert from "$ui/patterns/Alert.svelte";
@@ -153,7 +154,6 @@ const brokenEnd = $derived.by(() => {
     const ends = new Set((route.broken ?? []).map((b) => b.end));
     return ends.size === 1 ? [...ends][0] : null;
 });
-const culprit = $derived((route.broken ?? []).map((b) => b.name).join(" and "));
 const repairs = $derived(
     (route.broken ?? [])
         .filter((b) => b.type && b.type !== "private")
@@ -295,6 +295,41 @@ async function setActive(on: boolean) {
 }
 
 const from = $derived(String(route.sourceName || route.sourceChatId));
+const to = $derived(String(route.destName || route.destChatId));
+
+const title = $derived(
+    serverActive ? "Forwarding" : stopped ? "Stopped" : "Paused",
+);
+const tone = $derived(
+    switching
+        ? "busy"
+        : stopped
+          ? "bad"
+          : !serverActive
+            ? "off"
+            : route.forwarded
+              ? "on"
+              : "idle",
+);
+const subtitle = $derived.by(() => {
+    if (switching) return active ? "Switching it back on…" : "Pausing it…";
+    if (stopped) {
+        if (route.broken && route.broken.length > 1)
+            return "I need access to both chats again.";
+        // Either end may be the one: do not name the wrong chat.
+        if (fixable && !brokenEnd) return `${statusLabel(route.status)}.`;
+        const { happened, next } = stopReason(
+            route.status,
+            brokenEnd === "source" ? from : to,
+        );
+        // What I can repair has its own section under this.
+        return fixable ? happened : `${happened} ${next}`;
+    }
+    if (!serverActive) return "Nothing is sent until you switch it back on.";
+    return route.forwarded
+        ? "New messages go across as they arrive."
+        : "Waiting for the first new message.";
+});
 
 const page = $derived(pane && PAGE_OF[pane]);
 
@@ -500,34 +535,20 @@ function wayOut(on: "editor" | "delivery" | "caption") {
 {/snippet}
 
 <Sheet covered={!!pane}>
-    {const to = $derived(route.destName || route.destChatId)}
-    <Hero title={String(to)}>
+    <Hero {title} {subtitle}>
         {#snippet media()}
             <RoutePath
                 sourceChatId={route.sourceChatId}
-                sourceName={route.sourceName}
+                sourceName={from}
                 destChatId={route.destChatId}
-                destName={String(to)}
-                tone={serverActive ? "on" : stopped ? "bad" : "off"}
+                destName={to}
+                {tone}
+                broken={(route.broken ?? []).map((b) => b.end)}
             />
-        {/snippet}
-        {#snippet lede()}
-            {#if serverActive}
-                Gets every new message from <b>{from}</b>.
-            {:else if stopped}
-                Stopped — nothing arrives from <b>{from}</b>.
-            {:else}
-                Paused — nothing arrives from <b>{from}</b>.
-            {/if}
         {/snippet}
     </Hero>
 
     {#if stopped}
-        <Alert>
-            I stopped this forward: {statusLabel(route.status)}{#if culprit}
-                {" "}— <b>{culprit}</b>{/if}.
-            {#if !fixable}Fix it in Telegram, then switch it back on.{/if}
-        </Alert>
         {#if fixable}
             <Section title="Give me access">
                 {#each repairs as fixme (fixme.chatId)}
@@ -632,6 +653,9 @@ function wayOut(on: "editor" | "delivery" | "caption") {
                 onclick={() => onpane("activity")}
             />
         {/if}
+        {#snippet note()}
+            {#if changed}<Footnote>Last changed {changed}</Footnote>{/if}
+        {/snippet}
     </Section>
 
     <Section title="Settings">
@@ -705,9 +729,6 @@ function wayOut(on: "editor" | "delivery" | "caption") {
         <Row label="Add another destination" tone="accent" onclick={onadd}>
             {#snippet leading()}<Icon name="plus" size={22} />{/snippet}
         </Row>
-        {#snippet note()}
-            {#if changed}<Footnote>Changed {changed}</Footnote>{/if}
-        {/snippet}
     </Section>
 
     <Section title="Actions">

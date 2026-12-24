@@ -17,6 +17,9 @@ export default defineConfig({
             $status: fileURLToPath(
                 new URL("./tgcloud/lib/health.js", import.meta.url),
             ),
+            $notice: fileURLToPath(
+                new URL("./tgcloud/lib/notice.js", import.meta.url),
+            ),
             $stats: fileURLToPath(
                 new URL("./tgcloud/lib/stats.js", import.meta.url),
             ),

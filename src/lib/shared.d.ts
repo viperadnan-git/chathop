@@ -78,6 +78,13 @@ declare module "$status" {
     ): string;
 }
 
+declare module "$notice" {
+    export function stopReason(
+        status: string,
+        chat: string,
+    ): { happened: string; next: string };
+}
+
 declare module "$stats" {
     export type Counts = Record<string, number>;
     export type StatsDoc = {

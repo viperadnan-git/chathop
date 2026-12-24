@@ -3,6 +3,14 @@
    component's padding, background and size invalid at once. */
 @import "$ui/base.css";
 
+/* The rail joining a source to its destinations, and the skeleton that stands
+   in for it: its stroke, arm and each turn's radius. */
+:root {
+    --rail-w: 2px;
+    --rail-arm: 22px;
+    --rail-r: 8px;
+}
+
 /* A screen drawn over another: a sheet, or a page opened from one. */
 .page-layer {
     animation: sheet-in var(--ui-slow) var(--ui-ease-sheet);

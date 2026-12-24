@@ -8,7 +8,7 @@ import {
     isStopped,
     ROUTE_STATUS,
 } from "../tgcloud/lib/health.js";
-import { stoppedNotice } from "../tgcloud/lib/notice.js";
+import { stoppedNotice, stopReason } from "../tgcloud/lib/notice.js";
 import { isPresent, postVerdict } from "../tgcloud/lib/rights.js";
 
 test("posting rights", () => {
@@ -203,4 +203,14 @@ test("the notice an owner gets", () => {
     for (const status of Object.keys(ROUTE_STATUS))
         if (isStopped(status))
             assert.ok(notice({ status, from: [2] }).button, status);
+});
+
+test("why a forward stopped, for the app", () => {
+    assert.deepEqual(stopReason("blocked", "Mira <3"), {
+        happened: "Mira <3 blocked me.",
+        next: "It starts again if they unblock me, or you can choose another chat.",
+    });
+    for (const status of Object.keys(ROUTE_STATUS))
+        if (isStopped(status))
+            assert.match(stopReason(status, "News").happened, /News/, status);
 });

@@ -10,9 +10,9 @@ import ChatId from "./ChatId.svelte";
 import CopyId from "./CopyId.svelte";
 
 // A source and the chats it forwards to, joined by the rail: rows for a card
-// that the caller brings. The rail is the status: solid while messages flow,
-// dashed while paused, red where it is broken. Words appear only for what
-// needs the reader.
+// that the caller brings. The rail is the status, drawn as RoutePath draws it:
+// solid while messages flow, dashed while paused, red where it is broken.
+// Words appear only for what needs the reader.
 let {
     sourceChatId,
     sourceName,
@@ -39,7 +39,7 @@ type Flow = "on" | "paused" | "broken" | "idle";
 // Every route here shares the source, so any one of them knowing it is
 // unreadable is enough.
 const sourceDown = $derived(
-    routes.some((r) => r.broken?.some((b) => b.end === "source")),
+    routes.some((r) => failsAt(r, "source")),
 );
 
 /** A disconnected source idles every branch: their own status would only
@@ -50,16 +50,41 @@ function flow(route: Route): { flow: Flow; note?: string } {
     if (route.status === "paused") return { flow: "paused", note: "Paused" };
     return {
         flow: "broken",
-        note: route.broken?.some((b) => b.end === "destination")
+        note: failsAt(route, "destination")
             ? "I can't post here"
             : statusLabel(route.status),
     };
 }
-// The live part of the tree, drawn over the rails: one path from the source
-// to each working destination. Measured, since rows grow with notes and ids.
+
+const failsAt = (route: Route, end: "source" | "destination") =>
+    !!route.broken?.some((b) => b.end === end);
+
+/** How a stretch of rail is drawn. on: messages flow. off: paused. bad: the
+ * side at fault. ok: the side that is not. */
+type Tone = "on" | "off" | "bad" | "ok";
+
+/** The trunk down to the first of these, which it serves along with the rest. */
+function trunkTone(rest: Route[]): Tone {
+    if (sourceDown) return "bad";
+    if (rest.some((r) => r.status === "active")) return "on";
+    if (rest.some((r) => r.status === "paused")) return "off";
+    return rest.some((r) => failsAt(r, "destination")) ? "ok" : "bad";
+}
+
+function armTone(route: Route): Tone {
+    if (sourceDown) return failsAt(route, "destination") ? "bad" : "ok";
+    if (route.status === "active") return "on";
+    return route.status === "paused" ? "off" : "bad";
+}
+
+const dashed = (tone: Tone) => tone === "off" || tone === "bad";
+
+// Measured, since rows grow with notes and ids.
 let tree = $state<HTMLElement>();
-type Live = { d: string; points: [number, number][] };
-let live = $state<Live[]>([]);
+type Line = { d: string; tone: Tone; head?: string };
+type Points = [number, number][];
+let lines = $state<Line[]>([]);
+let pulses = $state<Points[]>([]);
 let origin = $state({ x: 0, y: 0 });
 let cycle = $state(0);
 // What was last drawn: the same again restarts every pulse for nothing.
@@ -67,73 +92,79 @@ let drawn = "";
 
 const SPEED = 90; // px per second
 const REST = 110; // px of quiet between two pulses
+const GAP = 4; // px between the rail and an avatar
+const HEAD = 3.5; // px an arrowhead reaches back
 
 function measure() {
     if (!tree) return;
     const box = tree.getBoundingClientRect();
     // Screen px to the svg's own px: they differ under zoom or a scale.
     const k = tree.offsetWidth / box.width || 1;
-    const at = (el: Element | null) => {
-        const r = el?.getBoundingClientRect();
-        return r
-            ? {
-                  left: (r.left - box.left) * k,
-                  top: (r.top - box.top) * k,
-                  width: r.width * k,
-                  height: r.height * k,
-              }
-            : null;
-    };
-    const face = at(tree.querySelector(".source .ui-avatar"));
-    const rows = [...tree.querySelectorAll<HTMLElement>(".dest")];
+    const face = tree
+        .querySelector(".source .ui-avatar")
+        ?.getBoundingClientRect();
     if (!face) return;
-    // The rails are CSS borders; the paths run down their centre lines.
-    const css = getComputedStyle(tree);
-    const RAIL = Number.parseFloat(css.getPropertyValue("--ui-rail-w")) / 2;
-    const CORNER =
-        Number.parseFloat(css.getPropertyValue("--ui-rail-r")) - RAIL;
-    const x = face.left + face.width / 2 + RAIL;
-    const top = face.top + face.height;
-    let longest = 0;
-    const next = rows.flatMap((row, i): Live[] => {
-        if (!row.classList.contains("on")) return [];
-        const end = at(row.querySelector(".ui-avatar"))?.left ?? x;
-        const line = at(row);
-        if (!line) return [];
-        const mid = line.top + line.height / 2;
-        longest = Math.max(longest, mid - top + end - x);
-        const last = i === rows.length - 1;
-        // A straight arm's stroke hangs below the row's middle; the last
-        // turn's bottom border sits inside its box, so just above it.
-        const y = last ? mid - RAIL : mid + RAIL;
-        const down = y - top;
-        let d = `M${x} ${top}`;
-        const points: [number, number][] = [[0, 0]];
-        if (last) {
-            // The last branch is the trunk's rounded turn.
-            d += `V${y - CORNER}A${CORNER} ${CORNER} 0 0 0 ${x + CORNER} ${y}`;
-            points.push([0, down - CORNER]);
-            for (const n of [1, 2, 3]) {
-                const a = (n * Math.PI) / 8;
-                points.push([
-                    CORNER - CORNER * Math.cos(a),
-                    down - CORNER + CORNER * Math.sin(a),
-                ]);
-            }
-            points.push([CORNER, down]);
-        } else {
-            d += `V${y}`;
-            points.push([0, down]);
-        }
-        points.push([end - x, down]);
-        return [{ d: `${d}H${end}`, points }];
-    });
+    const R = Number.parseFloat(
+        getComputedStyle(tree).getPropertyValue("--rail-r"),
+    );
+    const x = (face.left + face.width / 2 - box.left) * k;
+    const top = (face.bottom - box.top) * k + GAP;
 
-    const key = `${x},${top},${longest}:${next.map((l) => l.d).join("|")}`;
+    const trunk: Line[] = [];
+    const arms: Line[] = [];
+    const next: Points[] = [];
+    let from = top;
+    let longest = 0;
+    for (const [i, row] of [...tree.querySelectorAll(".dest")].entries()) {
+        const to = row.querySelector(".ui-avatar")?.getBoundingClientRect();
+        const route = routes[i];
+        if (!to || !route) continue;
+        const y = (to.top + to.height / 2 - box.top) * k;
+        const end = (to.left - box.left) * k - GAP;
+        const turn = y - R;
+        trunk.push({
+            d: `M${x} ${from}V${turn}`,
+            tone: trunkTone(routes.slice(i)),
+        });
+        const tone = armTone(route);
+        // A dashed arm off a trunk that goes on starts clear of it, 60° into
+        // its turn, or its first dash lands on the trunk.
+        const clear = dashed(tone) && i < routes.length - 1;
+        const start = clear
+            ? `${x + R / 2} ${turn + (R * Math.sqrt(3)) / 2}`
+            : `${x} ${turn}`;
+        arms.push({
+            d: `M${start}A${R} ${R} 0 0 0 ${x + R} ${y}H${end}`,
+            head: `M${end - HEAD} ${y - HEAD}L${end} ${y}L${end - HEAD} ${y + HEAD}`,
+            tone,
+        });
+        from = turn;
+        // No message has gone there yet, so none is shown going.
+        if (tone !== "on" || !route.forwarded) continue;
+        const down = y - top;
+        longest = Math.max(longest, down + end - x);
+        next.push([
+            [0, 0],
+            [0, down - R],
+            ...[1, 2, 3].map((n): [number, number] => {
+                const a = (n * Math.PI) / 8;
+                return [R - R * Math.cos(a), down - R + R * Math.sin(a)];
+            }),
+            [R, down],
+            [end - x, down],
+        ]);
+    }
+
+    // Solid over dashed: no dash shows on a solid line's end.
+    const all = [...trunk, ...arms].sort(
+        (a, b) => Number(dashed(b.tone)) - Number(dashed(a.tone)),
+    );
+    const key = JSON.stringify([all, next]);
     if (key === drawn) return;
     drawn = key;
+    lines = all;
+    pulses = next;
     origin = { x, y: top };
-    live = next;
     cycle = longest + REST;
 }
 
@@ -145,7 +176,7 @@ function measure() {
  * would never show its own.
  */
 function pulse(
-    points: [number, number][],
+    points: Points,
     period: number,
     turn: number,
 ): Attachment<HTMLElement> {
@@ -190,11 +221,8 @@ function pulse(
     };
 }
 
-// A status can change without moving anything, so redraw on the data too.
-$effect(() => {
-    for (const r of routes) void r.status;
-    measure();
-});
+// A status can change without moving anything: this reruns on the data too.
+$effect(measure);
 
 $effect(() => {
     if (!tree) return;
@@ -223,8 +251,7 @@ $effect(() => {
 
 <Item>
     <div class="tree" bind:this={tree}>
-        <div class={["source", { down: sourceDown }]}>
-            <span class="rail trunk from" aria-hidden="true"></span>
+        <div class="source">
             {#snippet sourceDetail()}
                 {@render detail(sourceChatId, sourceDown ? "I can't read this chat" : "", true)}
             {/snippet}
@@ -232,15 +259,15 @@ $effect(() => {
                 chatId={sourceChatId}
                 name={sourceName}
                 description={sourceDetail}
+                fault={sourceDown}
                 trailing={onchange && changeSource}
             />
         </div>
 
-        {#each routes as route, i (route.id)}
+        {#each routes as route (route.id)}
             {const state = $derived(flow(route))}
             {const glyphs = $derived(marks?.(route) ?? [])}
-            {const last = $derived(i === routes.length - 1)}
-            <div class={["dest", state.flow, { down: sourceDown, opens: onopen }]}>
+            <div class={["dest", { opens: onopen }]}>
                 {#if onopen}
                     <button
                         type="button"
@@ -251,9 +278,6 @@ $effect(() => {
                             : ''}"
                     ></button>
                 {/if}
-                <span class={["rail trunk", { turn: last }]} aria-hidden="true"></span>
-                <span class="rail branch" aria-hidden="true"></span>
-
                 {#snippet destDetail()}
                     {@render detail(route.destChatId, state.note ?? "", state.flow === "broken")}
                 {/snippet}
@@ -261,7 +285,9 @@ $effect(() => {
                     chatId={route.destChatId}
                     name={route.destName}
                     muted={state.flow === "idle" || state.flow === "paused"}
-                    faded={state.flow !== "on"}
+                    faded={(state.flow === "idle" || state.flow === "paused") &&
+                        !failsAt(route, "destination")}
+                    fault={failsAt(route, "destination")}
                     description={destDetail}
                     trailing={onchange && changeDest}
                 />
@@ -276,24 +302,21 @@ $effect(() => {
             </div>
         {/each}
 
-        {#if live.length}
-            <!-- One group, its opacity on the group: the paths share the trunk,
-                 and translucent strokes laid over each other would darken. -->
-            <svg class="live" aria-hidden="true">
-                <g class="lit">
-                    {#each live as l}<path d={l.d} />{/each}
-                </g>
-            </svg>
-            {#each live as l, k}
-                <span
-                    class="pulse"
-                    style:left="{origin.x}px"
-                    style:top="{origin.y}px"
-                    aria-hidden="true"
-                    {@attach pulse(l.points, cycle, k / live.length)}
-                ></span>
+        <svg aria-hidden="true">
+            {#each lines as { d, tone, head }}
+                <path class={tone} {d} />
+                {#if head}<path class={[tone, "head"]} d={head} />{/if}
             {/each}
-        {/if}
+        </svg>
+        {#each pulses as points, k}
+            <span
+                class="pulse"
+                style:left="{origin.x}px"
+                style:top="{origin.y}px"
+                aria-hidden="true"
+                {@attach pulse(points, cycle, k / pulses.length)}
+            ></span>
+        {/each}
     </div>
 </Item>
 
@@ -303,11 +326,7 @@ $effect(() => {
 .dest {
     /* Copy, in it, reaches over this. */
     --row-block: 7px;
-    --rail-w: var(--ui-rail-w);
     --rail-x: calc(var(--ui-row-pad) + var(--ui-avatar) / 2);
-    --rail-arm: var(--ui-rail-arm);
-    --rail-color: var(--ui-rail);
-    --rail-style: solid;
     position: relative;
     display: flex;
     align-items: center;
@@ -317,18 +336,6 @@ $effect(() => {
 }
 .dest {
     padding-left: calc(var(--rail-x) + var(--rail-arm));
-}
-/* A dead source dries up the whole tree, trunk and all. */
-.down {
-    --rail-color: var(--ui-danger);
-    --rail-style: dashed;
-}
-.dest.paused {
-    --branch-style: dashed;
-}
-.dest.broken {
-    --branch-color: var(--ui-danger);
-    --branch-style: dashed;
 }
 .dest:not(:last-of-type)::after {
     content: "";
@@ -377,14 +384,14 @@ $effect(() => {
  * thing in the row that is not the row.
  */
 .dest > :global(.chat),
-.dest > :not(.hit, .rail) {
+.dest > :not(.hit) {
     position: relative;
     z-index: var(--ui-z-raised);
 }
 /* Only where there is a hit area to reach: a row that does not open keeps
    its own buttons. */
 .opens > :global(.chat),
-.opens > :not(.hit, .rail) {
+.opens > :not(.hit) {
     pointer-events: none;
 }
 .hit:active {
@@ -398,79 +405,41 @@ $effect(() => {
     }
 }
 
-/* The stroke is translucent, so two of them must never cross: where they do,
-   the colour doubles and the junction shows as a dark pip. Hence the width in
-   a variable — the branch starts where the trunk's stroke ends. */
-.rail {
-    position: absolute;
-    left: var(--rail-x);
-    pointer-events: none;
-}
-.trunk {
-    border-left: var(--rail-w) var(--rail-style) var(--rail-color);
-}
-/* From the avatar's lower edge. */
-.source > .from {
-    top: calc(50% + var(--ui-avatar) / 2);
-    bottom: 0;
-}
-.dest > .trunk {
-    top: 0;
-    bottom: 0;
-}
-/* The last branch is the trunk turning, not a stem with an arm: one stroke,
-   so a dashed or red branch is the whole corner. */
-.dest > .trunk.turn {
-    bottom: auto;
-    width: var(--rail-arm);
-    height: 50%;
-    border-bottom: var(--rail-w) var(--branch-style, var(--rail-style))
-        var(--branch-color, var(--rail-color));
-    border-bottom-left-radius: var(--ui-rail-r);
-}
-.dest > .branch {
-    top: 50%;
-    left: calc(var(--rail-x) + var(--rail-w));
-    width: calc(var(--rail-arm) - var(--rail-w));
-    border-bottom: var(--rail-w) var(--branch-style, var(--rail-style))
-        var(--branch-color, var(--rail-color));
-}
-.dest:last-of-type > .branch {
-    display: none;
-}
-
-/* Messages on the move: the working paths glow faintly, and pulses run
-   from the source out to each working destination. */
 .tree {
+    --fault-ring: var(--ui-card);
     position: relative;
 }
-.live {
+svg {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     overflow: visible;
     pointer-events: none;
-}
-.live path {
     fill: none;
-    stroke: var(--ui-accent);
-    stroke-width: 1.5;
+    stroke: var(--ui-muted);
+    stroke-width: var(--rail-w);
     stroke-linecap: round;
     stroke-linejoin: round;
 }
-.lit {
-    opacity: 0.45;
+.on {
+    stroke: var(--ui-accent);
+}
+.bad {
+    stroke: var(--ui-danger);
+}
+.off:not(.head),
+.bad:not(.head) {
+    stroke-dasharray: 3 5;
 }
 /* Starts on the trunk under the source; the animation moves it. */
 .pulse {
     position: absolute;
-    width: 5px;
-    height: 5px;
+    width: 8px;
+    height: 8px;
     translate: -50% -50%;
     border-radius: 50%;
     background: var(--ui-accent);
-    box-shadow: 0 0 6px 1px var(--ui-accent);
     opacity: 0;
     pointer-events: none;
 }
