@@ -31,13 +31,11 @@ async function copy(event: MouseEvent) {
 </button>
 
 <style>
-/* An 11px glyph draws about the height of the text. The padding is the
-   tap area; the margins take it back, so the line stays the text's height
-   and the glyph sits 5px after it. */
+/* An 11px glyph draws about the height of the text. */
 .copy {
+    position: relative;
     display: flex;
-    padding: 6px;
-    margin: -6px -6px -6px -1px;
+    margin-left: 5px;
     border: 0;
     border-radius: 6px;
     background: none;
@@ -45,6 +43,16 @@ async function copy(event: MouseEvent) {
     cursor: pointer;
     pointer-events: auto;
     transition: color var(--ui-quick) var(--ui-ease);
+}
+/* The tap area. */
+.copy::before {
+    content: "";
+    position: absolute;
+    inset: calc((100% - var(--ui-tap)) / 2);
+}
+/* Clear of so small a glyph. */
+.copy:focus-visible {
+    outline-offset: 2px;
 }
 
 .copy.done {

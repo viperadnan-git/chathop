@@ -19,6 +19,7 @@ export const PERIOD_NAME: Record<Period, string> = {
 
 <script lang="ts">
 import { type Bar, bars, PERIODS, type StatsDoc, total } from "$stats";
+import Item from "$ui/patterns/Item.svelte";
 import Shimmer from "$ui/patterns/Shimmer.svelte";
 import Segmented from "$ui/primitives/Segmented.svelte";
 
@@ -80,75 +81,77 @@ const said = (bar: Bar, i: number) =>
     {#if loading}<span class="blank"><Shimmer height="100%" /></span>{/if}
 {/snippet}
 
-<div class="activity" aria-busy={loading}>
-    <Segmented bind:value={period} options={PERIOD_OPTIONS} label="Period" stretch />
+<Item>
+    <div class="activity" aria-busy={loading}>
+        <Segmented bind:value={period} options={PERIOD_OPTIONS} label="Period" stretch />
 
-    <div class="chart" class:loading>
-        {@render blank()}
-        <div class="peak">{peak ? `${peak.toLocaleString()} at most` : ""}</div>
-        <div class="plot" class:dense={list.length > 14} class:picked={at !== null}>
-            {#each list as bar, i (bar.at)}
-                <button
-                    type="button"
-                    class="column"
-                    class:on={at === i}
-                    aria-pressed={at === i}
-                    aria-label={said(bar, i)}
-                    onclick={() => pick(i)}
-                >
-                    <span class="up">
-                        {#if bar.skipped}
-                            <span
-                                class="mark skipped"
-                                style:height={share(bar.skipped, peak)}
-                            ></span>
-                        {/if}
-                        {#if bar.sent}
-                            <span
-                                class="mark sent"
-                                style:height={share(bar.sent, peak)}
-                            ></span>
-                        {/if}
-                    </span>
-                    {#if worst}
-                        <span class="down">
-                            {#if bar.failed}
+        <div class="chart" class:loading>
+            {@render blank()}
+            <div class="peak">{peak ? `${peak.toLocaleString()} at most` : ""}</div>
+            <div class="plot" class:dense={list.length > 14} class:picked={at !== null}>
+                {#each list as bar, i (bar.at)}
+                    <button
+                        type="button"
+                        class="column"
+                        class:on={at === i}
+                        aria-pressed={at === i}
+                        aria-label={said(bar, i)}
+                        onclick={() => pick(i)}
+                    >
+                        <span class="up">
+                            {#if bar.skipped}
                                 <span
-                                    class="mark failed"
-                                    style:height={share(bar.failed, worst)}
+                                    class="mark skipped"
+                                    style:height={share(bar.skipped, peak)}
+                                ></span>
+                            {/if}
+                            {#if bar.sent}
+                                <span
+                                    class="mark sent"
+                                    style:height={share(bar.sent, peak)}
                                 ></span>
                             {/if}
                         </span>
-                    {/if}
-                </button>
-            {/each}
+                        {#if worst}
+                            <span class="down">
+                                {#if bar.failed}
+                                    <span
+                                        class="mark failed"
+                                        style:height={share(bar.failed, worst)}
+                                    ></span>
+                                {/if}
+                            </span>
+                        {/if}
+                    </button>
+                {/each}
+            </div>
+            <div class="axis">
+                {#if at === null}
+                    <span>{name(list[0], 0)}</span>
+                    <span>{name(list[list.length - 1], list.length - 1)}</span>
+                {:else}
+                    <span class="which">{name(list[at], at)}</span>
+                {/if}
+            </div>
         </div>
-        <div class="axis">
-            {#if at === null}
-                <span>{name(list[0], 0)}</span>
-                <span>{name(list[list.length - 1], list.length - 1)}</span>
-            {:else}
-                <span class="which">{name(list[at], at)}</span>
-            {/if}
-        </div>
-    </div>
 
-    <div class="counts" class:loading>
-        {@render blank()}
-        <span class="measure">
-            <span class="value">{shown.sent.toLocaleString()}</span>
-            <span class="label"><i class="swatch sent"></i>delivered</span>
-        </span>
-        <span class="measure">
-            <span class="value">{shown.skipped.toLocaleString()}</span>
-            <span class="label"><i class="swatch skipped"></i>skipped</span>
-        </span>
-        <span class="measure">
-            <span class="value">{shown.failed.toLocaleString()}</span>
-            <span class="label"><i class="swatch failed"></i>not delivered</span>
-        </span>
+        <div class="counts" class:loading>
+            {@render blank()}
+            <span class="measure">
+                <span class="value">{shown.sent.toLocaleString()}</span>
+                <span class="label"><i class="swatch sent"></i>delivered</span>
+            </span>
+            <span class="measure">
+                <span class="value">{shown.skipped.toLocaleString()}</span>
+                <span class="label"><i class="swatch skipped"></i>skipped</span>
+            </span>
+            <span class="measure">
+                <span class="value">{shown.failed.toLocaleString()}</span>
+                <span class="label"><i class="swatch failed"></i>not delivered</span>
+            </span>
+        </div>
     </div>
-</div>
+</Item>
 
 <style>
 .activity {
@@ -158,10 +161,6 @@ const said = (bar: Bar, i: number) =>
     flex-direction: column;
     gap: var(--ui-gap);
     padding: var(--ui-row-pad);
-}
-.activity:not(:last-child) {
-    margin-bottom: 1px;
-    box-shadow: 0 1px 0 var(--ui-separator);
 }
 .loading {
     position: relative;

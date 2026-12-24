@@ -34,6 +34,9 @@ let {
 
 let input: HTMLInputElement;
 
+/** For a field shown by a tap: `autofocus` gives way to a focused control. */
+export const focus = () => input.focus();
+
 function set(next: string) {
     value = next;
     oninput?.(next);

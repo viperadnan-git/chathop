@@ -17,7 +17,6 @@ let {
     settings: Settings;
     onprivate: (on: boolean) => void;
     onstats: () => void;
-    onclose: () => void;
 } = $props();
 </script>
 

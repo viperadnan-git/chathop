@@ -28,7 +28,7 @@ const remove = (i: number) => (rules = rules.filter((_, n) => n !== i));
     {@const issue = blank ? null : replacementIssue(rule)}
     <!-- Which of the two fields the issue is about. -->
     {@const inFind = issue && replacementIssue({ ...rule, replacement: "" })}
-    {@const describedby = `${id}-${i}`}
+    {@const describedby = issue || blank ? `${id}-${i}` : undefined}
 
     <Section title={`#${i + 1} ${rule.isRegex ? "Pattern" : "Text"}`} compact>
         {#snippet trailing()}

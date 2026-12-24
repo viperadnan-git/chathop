@@ -1,25 +1,28 @@
 /*
- * The design system's own scale, read off Telegram's BotFather Mini App.
- * Colour still comes from the theme, so a user's palette is respected; what is
- * fixed here is size, weight and rhythm — which is what makes a Mini App look
- * native or not.
+ * Sizes and dark fallbacks, measured off Telegram's BotFather Mini App:
+ * "live" is its DOM in a 420px web view. "sNN" is a screenshot: 2x, a 401px
+ * web view inside a 10px shadow margin.
+ * Colours are its pixels converted from the display profile to sRGB.
  */
 
 :root {
-    /* Measured off the reference screenshots (2x, 400px viewport) by cap
-       height, not guessed. Section headers are headings rather than captions,
-       but the whole scale is smaller than an iOS settings list. */
-    --ui-title: 22px; /* hero */
-    --ui-heading: 18px; /* section header */
-    --ui-body: 15px; /* row label, field text, button */
-    --ui-note: 13px; /* note under a card, lede */
-    /* A row's second line: subordinate to a standalone note, which is the
-       screen talking, where this only explains the label above it. */
-    --ui-caption: 12px;
+    /* The page loads Google Sans: see README. */
+    --ui-font:
+        "Google Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text",
+        "Segoe UI", Roboto, system-ui, sans-serif;
 
+    --ui-title: 22px; /* hero, s02 */
+    --ui-heading: 18px; /* section header, s09 */
+    --ui-body: 14px; /* row label, field text, button, s08 */
+    --ui-note: 13px; /* note under a card, lede, s08 */
+    --ui-caption: 12px; /* a row's second line, s01 s10 */
+    --ui-badge: 11px; /* s03 */
+
+    /* live */
     --ui-weight-title: 700;
-    --ui-weight-heading: 700;
-    --ui-weight-button: 600;
+    --ui-weight-heading: 700; /* and the action beside it */
+    --ui-weight-button: 600; /* and a name, a Select */
+    --ui-weight-badge: 700;
 
     /*
      * Layering. Content that lifts above a row's hit area sits at `raised`;
@@ -31,52 +34,85 @@
     --ui-z-dialog: 40;
 
     /* Shape. */
-    --ui-r-card: 12px;
-    --ui-r-button: 10px;
+    --ui-r-card: 8px; /* live */
+    --ui-r-card-compact: 6px; /* a token, a form, a list of links, live */
+    --ui-r-field: 8px; /* s12 s17 */
+    --ui-r-button: 6px; /* s02 s16 */
+    --ui-r-main-button: 28px; /* live */
+    --ui-r-media: 14px; /* a picture's frame, s05 */
+    --ui-r-badge: 4px; /* s03 */
     --ui-r-pill: 999px;
 
     /*
-     * Motion, read off Telegram's own web client, where
-     * `cubic-bezier(.4, 0, .2, 1)` at `.2s` is what nearly everything uses.
-     * Timed by role, not by component.
+     * Motion, live: `.2s ease` for what has no timing of its own. Timed by
+     * role, not by component. A tint on hover or press comes at once.
      *
-     * Motion animates transform and opacity only, stops under
-     * prefers-reduced-motion, and nothing loops under an inert screen.
+     * Motion animates transform and opacity only (Expand also moves what
+     * is under it), stops under prefers-reduced-motion, and nothing loops
+     * under an inert screen.
      */
-    --ui-ease: cubic-bezier(0.4, 0, 0.2, 1);
+    --ui-ease: ease;
     --ui-ease-out: cubic-bezier(0.33, 1, 0.68, 1);
+    --ui-ease-page: cubic-bezier(0.26, 0.08, 0.25, 1); /* a page, live */
     --ui-ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
     --ui-quick: 0.12s;
     --ui-swift: 0.2s;
     /* A touch that turns into a scroll lets go before this: no flash. Set it
-       as the :active transition-delay of anything with a press state. */
+       as the :active transition-delay of anything with a press state. Ours:
+       BotFather has no press state, only a hover that a tap leaves on. */
     --ui-press-delay: 70ms;
     --ui-slow: 0.3s;
 
-    /* Rhythm. Row pitch and button height are measured; the rest follows. */
-    --ui-gutter: 15px;
-    --ui-row: 46px;
-    /* Measured: a button inside a card is 44. */
-    --ui-button: 44px;
-    --ui-field: 48px;
-    --ui-leading: 34px; /* avatar or icon at the start of a row */
-    /* A chat's own avatar, sized to the two lines beside it: a 15px name and
-       a 13px detail come to about 40px, so the two squares match. */
-    --ui-avatar: 40px;
+    /* Rhythm. */
+    --ui-gutter: 16px; /* live */
+    --ui-row-pad: 14px; /* the text of a row, field or note, live */
+    --ui-heading-pad: 12px; /* a heading's, live */
+    --ui-row-block: 9px; /* over and under a row's content, live */
+    --ui-row: 42px; /* live; the 1px separator makes the pitch 43 */
+    --ui-row-tall: 52px; /* two lines beside an avatar, live; pitch 53 */
+    /* Right edges, live: a chevron or a value alone, a toggle, and text that
+       stops short of the chevron's place. */
+    --ui-row-end: 12px;
+    --ui-row-toggle-end: 9px;
+    --ui-row-text-end: 24px;
+    /* A leading icon's box, and the slot it stands in: 1px before it, 7px
+       after. With the inline gap, text starts 54px from the card's edge; 56px
+       after an avatar. live */
+    --ui-icon-box: 24px;
+    --ui-icon-slot: calc(1px + var(--ui-icon-box) + 7px);
+    --ui-field-inset: 12px; /* round an icon that stands in a field, live */
+    --ui-inline-gap: 8px; /* between a row's parts, live */
+    --ui-button: 44px; /* s02 s16 */
+    --ui-pill: 28px; /* s04 */
+    --ui-field: 42px; /* s12 s17 */
+    /* The bottom button drawn outside Telegram, as its web client draws it.
+       Native clients draw their own. */
+    --ui-main-button: 48px;
+    --ui-main-button-gap: 8px;
+    --ui-main-button-text: 16px;
+    --ui-toggle-w: 36px; /* s09 */
+    --ui-toggle-h: 20px; /* s09 */
+    --ui-toggle-knob: 16px; /* s09 */
+    --ui-avatar: 34px; /* a chat's own avatar, live */
+    --ui-icon-button: 34px;
+    --ui-tap: 44px; /* the least a control's tap area extends to */
     /* The line joining a source to its destinations, and the skeleton that
        stands in for it: its stroke, inset, arm and the last turn's radius. */
     --ui-rail-w: 1.5px;
     --ui-rail-pad: 11px;
     --ui-rail-arm: 13px;
     --ui-rail-r: 8px;
-    --ui-media: 56px; /* hero photo */
+    --ui-media: 64px; /* hero photo, s02 */
     --ui-avatar-lg: 64px; /* a chat shown on its own, not in a list */
-    --ui-gap: 10px;
+    --ui-gap: 10px; /* between buttons, s02 */
     --ui-id: 13px; /* a chat id, and anything set beside one */
-    --ui-section-gap: 24px;
+    --ui-section-gap: 12px; /* between sections, live */
+    --ui-note-gap: 8px; /* over and under a note, live */
+    --ui-screen-start: 12px; /* over the first thing on a page, live */
+    --ui-screen-end: 24px; /* under the last, live */
 
     /*
-     * Safe areas. Here, not in app.css: one undefined variable silently
+     * Safe areas. Here, not in base.css: one undefined variable silently
      * invalidates a whole `padding` shorthand.
      *
      * Two inset sets stack — the device and Telegram's own chrome — with
@@ -99,23 +135,53 @@
         var(--tg-content-safe-area-inset-right, 0px)
     );
 
-    /* Surfaces, from the theme. --ui-field is the inset inside a card. */
-    --ui-page: var(--tg-theme-secondary-bg-color, #0e1621);
-    --ui-card: var(--tg-theme-section-bg-color, #1c2733);
-    --ui-inset: color-mix(in srgb, var(--ui-card) 86%, #fff 6%);
+    /* Surfaces, from the theme. --ui-inset is a field inside a card, s02. */
+    --ui-page: var(--tg-theme-secondary-bg-color, #1a2026);
+    --ui-card: var(--tg-theme-section-bg-color, #202932);
+    --ui-inset: color-mix(in srgb, var(--ui-muted) 12%, var(--ui-card));
+    /* A quiet button's fill, the same on the page and a card. s04 s05 */
+    --ui-quiet: color-mix(
+        in srgb,
+        color-mix(in srgb, var(--ui-muted), var(--ui-accent)) 20%,
+        var(--ui-page)
+    );
 
     --ui-text: var(--tg-theme-text-color, #fff);
-    --ui-muted: var(--tg-theme-hint-color, #8d9499);
+    --ui-muted: var(--tg-theme-hint-color, #8794a1);
     --ui-accent: var(
         --tg-theme-accent-text-color,
-        var(--tg-theme-link-color, #50a8eb)
+        var(--tg-theme-link-color, #4cb2ff)
     );
     --ui-on-accent: var(--tg-theme-button-text-color, #fff);
-    --ui-button-bg: var(--tg-theme-button-color, #50a8eb);
-    --ui-danger: var(--tg-theme-destructive-text-color, #e07a6a);
-    /* Sampled from the reference: a row separator is not a lighter line on
-       the card, it is the page colour showing through it. */
+    --ui-button-bg: var(--tg-theme-button-color, #248bda);
+    --ui-success: #5cc377; /* live; Telegram has no such colour */
+    --ui-danger: var(--tg-theme-destructive-text-color, #f88277);
+    /* The fill is deeper than the text: #e3695d on s02, off one theme colour. */
+    --ui-danger-bg: color-mix(in srgb, var(--ui-danger) 80%, #8f0500);
+    --ui-on-danger: #fff;
+    --ui-toggle-off: var(--ui-danger-bg); /* s09 */
+    /* The page showing through the card, s02. */
     --ui-separator: var(--tg-theme-section-separator-color, var(--ui-page));
+
+    /* Telegram's peer colours, by id % 7: red, orange, violet, green, cyan,
+       blue, pink. Orange and green are on s01. */
+    --ui-on-peer: #fff;
+    --ui-peer-1: linear-gradient(#ff885e, #ff516a);
+    --ui-peer-2: linear-gradient(#ffcd6a, #ffa85c);
+    --ui-peer-3: linear-gradient(#82b1ff, #665fff);
+    --ui-peer-4: linear-gradient(#a0de7e, #54cb68);
+    --ui-peer-5: linear-gradient(#53edd6, #28c9b7);
+    --ui-peer-6: linear-gradient(#72d5fd, #2a9ef1);
+    --ui-peer-7: linear-gradient(#e0a2f3, #d669ed);
+
+    /* Lifts Segmented's thumb off a light track. */
+    --ui-thumb-shadow: 0 0 0 0.5px rgb(0 0 0 / 4%), 0 1px 2px rgb(0 0 0 / 16%);
+
+    --ui-menu-scrim: rgb(0 0 0 / 60%); /* the same behind a menu, live */
+    --ui-toast-shadow: 0 6px 20px rgb(0 0 0 / 6%); /* live */
+
+    --ui-scrim: rgb(0 0 0 / 50%); /* over the page, behind a dialog */
+
     /* The rail joining a source to its destinations is drawn, not a gap, so
        it has to lift off the card rather than sink into it. */
     --ui-rail: color-mix(in srgb, var(--ui-text) 13%, transparent);
@@ -124,6 +190,10 @@
        @media (hover: hover) and (pointer: fine): on touch it sticks. */
     --ui-press: color-mix(in srgb, var(--ui-text) 9%, transparent);
     --ui-hover: color-mix(in srgb, var(--ui-text) 5%, transparent);
+    /* A row whose menu is open: hover's look, but not see-through. */
+    --ui-open: color-mix(in srgb, var(--ui-text) 5%, var(--ui-card));
+    /* How much of a filled button's colour is left: it darkens. live */
+    --ui-fill-hover: 89%;
     --ui-disabled: 0.4;
     /* The same for something with no background to tint: text, a glyph. */
     --ui-press-fade: 0.6;

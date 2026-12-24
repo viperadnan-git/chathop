@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from "bun:test";
-import { bottomButton } from "../ui/telegram/index.ts";
+import { bottomButton } from "../src/lib/ui/telegram/index.ts";
 
 let app;
 beforeEach(() => {

@@ -2,6 +2,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 
+const KIT = "src/lib/ui";
 const COLOUR =
     /(?<!&)#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3})\b|\b(?:rgba?|hsl)\(/gi;
 const THEME = /--tg-theme-/g;
@@ -10,7 +11,7 @@ const IMPORT = /(?:\bfrom\s+|\bimport\s*\(?\s*)["']([^"'\n]+)["']/g;
 
 export function check(roots, cwd = process.cwd()) {
     const out = new Set();
-    const ui = resolve(cwd, "ui") + sep;
+    const ui = resolve(cwd, KIT) + sep;
     const files = roots.flatMap((root) =>
         readdirSync(resolve(cwd, root), { recursive: true })
             .map((name) => join(root, name).replaceAll(sep, "/"))
@@ -25,8 +26,8 @@ export function check(roots, cwd = process.cwd()) {
 
     for (const path of files) {
         const text = read(path);
-        const inUi = path.startsWith("ui/");
-        const docs = path.startsWith("ui/docs/");
+        const inUi = path.startsWith(`${KIT}/`);
+        const docs = path.startsWith(`${KIT}/docs/`);
         const report = (index, rule) => {
             const line = text.slice(0, index).split("\n").length;
             out.add(`${path}:${line} ${rule}`);
@@ -35,7 +36,7 @@ export function check(roots, cwd = process.cwd()) {
             for (const match of text.matchAll(regex)) report(match.index, rule);
         };
 
-        if (path !== "ui/tokens.css" && !docs) {
+        if (path !== `${KIT}/tokens.css` && !docs) {
             if (/\.(svelte|css)$/.test(path)) scan(COLOUR, "colour");
             scan(THEME, "theme-var");
         }
@@ -52,12 +53,12 @@ export function check(roots, cwd = process.cwd()) {
             if (!/^\.\.?(\/|$)/.test(spec) || !target.startsWith(ui))
                 report(match.index, "import-leaves-ui");
         }
-        if (/^ui\/(primitives|patterns)\/[^/]+\.svelte$/.test(path))
+        if (inUi && /\/ui\/(primitives|patterns)\/[^/]+\.svelte$/.test(path))
             components.push(path);
     }
 
-    const registry = JSON.parse(read("ui/registry.json") || '{"items":[]}');
-    const readme = read("ui/README.md");
+    const registry = JSON.parse(read(`${KIT}/registry.json`) || '{"items":[]}');
+    const readme = read(`${KIT}/README.md`);
     for (const path of components) {
         const name = path.slice(path.lastIndexOf("/") + 1, -".svelte".length);
         const listed =

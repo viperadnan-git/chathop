@@ -7,7 +7,7 @@ export default defineConfig({
     plugins: [svelte()],
     resolve: {
         alias: {
-            $ui: fileURLToPath(new URL("./ui", import.meta.url)),
+            $ui: fileURLToPath(new URL("./src/lib/ui", import.meta.url)),
             // The route config shape is defined once, in the module the bot
             // itself uses. Both are plain, dependency-free JavaScript, so the
             // browser can bundle them and the two can never drift.

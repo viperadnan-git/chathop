@@ -24,6 +24,7 @@ the `tgcloud` CLI syncs it with the cloud. The rest of the root is ours.
 | `tgcloud/endpoints/` | Functions the Mini App calls: `POST /api/<name>`. Flat.        |
 | `tgcloud/tasks/`     | Background jobs (`tasks.enqueue`, a schedule, or `tgcloud run`). Flat. |
 | `src/`               | The Mini App (Svelte 5 + Vite), built to `dist/`.              |
+| `src/lib/ui/`        | The UI kit: tokens, base, Telegram layer, primitives, patterns. Copied by hand into other apps. |
 | `tgcloud.jsonc`      | Project config; `"static"` names the build folder to host.     |
 | `tests/`             | Offline `bun test` checks. `helpers/sdk.js` fakes the platform. |
 | `docs/`              | Reference that outlives a task. Checked in.                    |
@@ -97,11 +98,23 @@ import `sdk`.
 
 ## Front-end rules
 
+- Read [src/lib/ui/README.md](src/lib/ui/README.md) first. Build a screen from
+  `Screen` (or `Sheet`), `Hero`, `Section`, `Row` and `BottomBar`, imported
+  through `$ui`.
+- The kit imports nothing outside its folder and knows nothing of this app.
+  App-only components live in `src/lib/components/`.
+- Back is Telegram's own button, never one on the page. A page's main action
+  is `BottomBar`.
 - **Colours come from the theme.** Use the `--ui-*` tokens in
   `src/lib/ui/tokens.css` (they wrap Telegram's `--tg-theme-*`). Never
   hard-code a colour, opacity or size that has a token.
-- **Don't restyle a component from outside** with `:global(.its-class)`; give
-  it a prop or variant.
+- **Don't restyle a component from outside** with `:global(.ui-…)`; give it a
+  prop or variant.
+- `scripts/check-ui.js`, part of `bun run check`, fails on a colour literal or
+  a `--tg-theme-*` outside `tokens.css`, a `:global(.ui-…)` outside the kit, an
+  import that leaves the kit, and a kit component missing from its README.
+- Google Sans loads from tags in `index.html`; without them the kit falls back
+  to the system font.
 - **Copy:** sentence case; the bot speaks as "I". An error says what is wrong
   and how to fix it. An action keeps one name through a flow ("Start
   forwarding" everywhere).

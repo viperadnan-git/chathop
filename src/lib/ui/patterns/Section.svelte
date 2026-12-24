@@ -82,7 +82,7 @@ h2 {
     border-radius: var(--ui-r-card-compact);
 }
 /* The last row keeps the room of its separator. live */
-.ui-card:has(> :global(.ui-row:last-child)) {
+.ui-card:has(> :global(:is(.ui-row, .ui-item):last-child)) {
     margin-bottom: 1px;
 }
 </style>

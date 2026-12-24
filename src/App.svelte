@@ -30,7 +30,6 @@ import { cached, forget, remember } from "./lib/snapshot.svelte";
 import {
     askToMessage,
     backButton,
-    close,
     init,
     isPicking,
     onBackButton,
@@ -343,10 +342,7 @@ else loading = false;
             {settings}
         />
     {:else if loc.name === "help"}
-        <Help
-            onback={() => (depth > 0 ? back() : close())}
-            backLabel={depth > 0 ? "Back" : "Close"}
-        />
+        <Help />
     {:else if loc.name === "route"}
         {@const route = findRoute(loc.id)}
         {#if route}
@@ -356,7 +352,6 @@ else loading = false;
                 onpane={(next) =>
                     next ? go({ name: "route", id: route.id, pane: next }) : back()}
                 onsave={(patch) => save(route.id, patch)}
-                onclose={back}
                 ondelete={() => remove(route.id)}
                 ondirty={(d) => (dirty[route.id] = d)}
                 onrefresh={() => confirmRefresh(route.id)}
@@ -371,13 +366,12 @@ else loading = false;
         {#if settings}
             <BotSettings
                 {settings}
-                onclose={back}
                 onprivate={setPrivate}
                 onstats={() => go({ name: "stats" })}
             />
         {/if}
     {:else if loc.name === "stats"}
-        <BotStats onclose={back} />
+        <BotStats />
     {:else if loc.name === "pick"}
         {@const from = loc.from}
         {@const name = routes.find((r) => r.sourceChatId === from)?.sourceName}
@@ -385,7 +379,6 @@ else loading = false;
             mode={from
                 ? { kind: "add", source: { chatId: from, name } }
                 : { kind: "new" }}
-            onclose={back}
             oncreated={(route) => {
                 keep(route);
                 // Replaces the picker rather than popping it and pushing: the
@@ -406,7 +399,6 @@ else loading = false;
                     source: { chatId: route.sourceChatId, name: route.sourceName },
                     dest: { chatId: route.destChatId, name: route.destName },
                 }}
-                onclose={back}
                 onstale={() => reload(route.id)}
                 oncreated={(swapped) => {
                     keep(swapped);

@@ -55,7 +55,8 @@ button {
     justify-content: center;
     gap: var(--ui-inline-gap);
     min-height: var(--ui-row);
-    padding: var(--ui-row-block) var(--ui-row-pad);
+    /* Centred, so it shows only when tight: three fit a 320px screen. */
+    padding: var(--ui-row-block) calc(var(--ui-inline-gap) / 2);
     color: var(--ui-accent);
     font-size: var(--ui-body);
     line-height: 20px;

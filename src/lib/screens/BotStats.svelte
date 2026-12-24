@@ -13,9 +13,6 @@ import * as api from "../api";
 import Activity, { PERIOD_NAME } from "../components/Activity.svelte";
 import Said from "../components/Said.svelte";
 
-// The shell still passes it; back is Telegram's own button now.
-let _: { onclose: () => void } = $props();
-
 let stats = $state<api.BotStats | null>(null);
 let error = $state("");
 let period = $state<Period>("7d");

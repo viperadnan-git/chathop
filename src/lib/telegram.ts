@@ -2,8 +2,6 @@ import { safely, webApp } from "$ui/telegram";
 
 export * from "$ui/telegram";
 
-export const close = () => webApp?.close();
-
 /** Both events fire on a return; whichever lands first wins. Returns the
  * unsubscribe. */
 export function onReturn(run: () => void) {

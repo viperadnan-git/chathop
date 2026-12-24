@@ -1,5 +1,5 @@
 <script lang="ts">
-import { tick } from "svelte";
+import { flushSync, tick } from "svelte";
 import Choices from "$ui/primitives/Choices.svelte";
 import IconButton from "$ui/primitives/IconButton.svelte";
 import SearchField from "$ui/primitives/SearchField.svelte";
@@ -27,10 +27,13 @@ const OPTIONS = [
 let typing = $state(false);
 let value = $state("");
 let root: HTMLElement;
+let field: SearchField | undefined = $state();
 
 function choose(option: string) {
-    if (option === "typed") typing = true;
-    else onpick(option as "channel" | "group");
+    if (option !== "typed") return onpick(option as "channel" | "group");
+    // Within the tap, or iOS keeps the keyboard shut.
+    flushSync(() => (typing = true));
+    field?.focus();
 }
 
 async function shut() {
@@ -61,11 +64,11 @@ function find() {
         >
             <div class="field">
                 <SearchField
+                    bind:this={field}
                     bind:value
                     label="Chat"
                     placeholder="@username, t.me link or chat id"
                     status={finding ? "busy" : ""}
-                    autofocus
                 />
             </div>
             <!-- One action at a time: nothing typed, the way back; something

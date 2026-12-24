@@ -56,6 +56,23 @@ const LABELS = Object.fromEntries(
     TYPES.map((t) => [t.type, t.label]),
 ) as Record<Rule["type"], string>;
 
+const KIND_LABELS: Record<MediaKind, string> = {
+    text: "Text",
+    photo: "Photo",
+    video: "Video",
+    animation: "GIF",
+    audio: "Audio",
+    document: "File",
+    sticker: "Sticker",
+    voice: "Voice message",
+    video_note: "Video message",
+    poll: "Poll",
+    contact: "Contact",
+    location: "Location",
+    dice: "Dice",
+    paid_media: "Paid media",
+};
+
 function add(type: Rule["type"]) {
     const blank: Record<Rule["type"], Rule> = {
         keyword: {
@@ -127,7 +144,11 @@ function toggleKind(rule: Extract<Rule, { type: "media" }>, kind: MediaKind) {
     {@const issue = blank ? null : ruleIssue(rule)}
     {@const field = {
         status: issue ? "error" : "",
-        describedby: `${id}-${i}`,
+        // A keyword that is fine has no note.
+        describedby:
+            issue || blank || rule.type !== "keyword"
+                ? `${id}-${i}`
+                : undefined,
     } as const}
 
     <Section title={`#${i + 1} ${LABELS[rule.type]}`} compact>
@@ -162,16 +183,22 @@ function toggleKind(rule: Extract<Rule, { type: "media" }>, kind: MediaKind) {
             />
             {@render textOptions(rule)}
         {:else if rule.type === "media"}
-            {#each MEDIA_KINDS as kind (kind)}
-                <Check
-                    row
-                    label={kind}
-                    bind:checked={
-                        () => rule.kinds.includes(kind),
-                        () => toggleKind(rule, kind)
-                    }
-                />
-            {/each}
+            <div
+                role="group"
+                aria-label="Media types"
+                aria-describedby={field.describedby}
+            >
+                {#each MEDIA_KINDS as kind (kind)}
+                    <Check
+                        row
+                        label={KIND_LABELS[kind as MediaKind]}
+                        bind:checked={
+                            () => rule.kinds.includes(kind),
+                            () => toggleKind(rule, kind)
+                        }
+                    />
+                {/each}
+            </div>
         {:else}
             <Input
                 value={senderText(rule)}
@@ -192,12 +219,14 @@ function toggleKind(rule: Extract<Rule, { type: "media" }>, kind: MediaKind) {
                 </Footnote>
             {:else if rule.type === "regex"}
                 <Footnote id={field.describedby}>
-                    A repeated group inside a repeated group is refused, because
-                    it can hang. Everything else a JavaScript regular expression
-                    accepts works.
+                    A JavaScript regular expression. I refuse lookarounds,
+                    references like \1, and repeated groups that can match
+                    nothing, like (a*)*.
                 </Footnote>
             {:else if rule.type === "media"}
-                <Footnote>Tap a kind to include or exclude it.</Footnote>
+                <Footnote id={field.describedby}>
+                    Tap a kind to include or exclude it.
+                </Footnote>
             {:else if rule.type === "sender"}
                 <Footnote id={field.describedby}>
                     Matches the author, the channel a post was sent as, and — for

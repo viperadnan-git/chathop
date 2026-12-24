@@ -66,7 +66,6 @@ let {
         config: RouteConfig;
         status?: string;
     }) => Promise<void>;
-    onclose: () => void;
     ondelete: () => Promise<void>;
     ondirty: (dirty: boolean) => void;
     onrefresh: () => void;
@@ -293,17 +292,15 @@ const addedText = $derived(
 <Sheet covered={!!pane}>
     {@const from = route.sourceName || route.sourceChatId}
     {@const to = route.destName || route.destChatId}
-    <Hero>
+    <Hero title="Destination">
         {#snippet media()}
-            <div class="path">
-                <RoutePath
-                    sourceChatId={route.sourceChatId}
-                    sourceName={route.sourceName}
-                    destChatId={route.destChatId}
-                    destName={String(to)}
-                    tone={serverActive ? "on" : stopped ? "bad" : "off"}
-                />
-            </div>
+            <RoutePath
+                sourceChatId={route.sourceChatId}
+                sourceName={route.sourceName}
+                destChatId={route.destChatId}
+                destName={String(to)}
+                tone={serverActive ? "on" : stopped ? "bad" : "off"}
+            />
         {/snippet}
         {#snippet lede()}
             {#if serverActive}
@@ -643,10 +640,5 @@ const addedText = $derived(
     align-items: center;
     gap: 5px;
     min-width: 0;
-}
-
-/* RoutePath pads itself; the Hero around it already does. */
-.path {
-    margin-block: -20px;
 }
 </style>

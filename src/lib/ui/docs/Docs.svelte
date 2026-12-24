@@ -18,6 +18,7 @@ import HeroBlock from "./blocks/Hero.svelte";
 import IconBlock from "./blocks/Icon.svelte";
 import IconButtonBlock from "./blocks/IconButton.svelte";
 import InputBlock from "./blocks/Input.svelte";
+import ItemBlock from "./blocks/Item.svelte";
 import LinkBlock from "./blocks/Link.svelte";
 import MenuBlock from "./blocks/Menu.svelte";
 import PageFooterBlock from "./blocks/PageFooter.svelte";
@@ -112,6 +113,7 @@ $effect(() => {
     <SectionBlock />
     <FootnoteBlock />
     <RowBlock />
+    <ItemBlock />
     <ExpandBlock />
     <ButtonPairBlock />
     <BottomBarBlock />

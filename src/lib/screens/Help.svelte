@@ -10,9 +10,6 @@ import AppFooter from "../components/AppFooter.svelte";
 import SyntaxList from "../components/SyntaxList.svelte";
 import { project } from "../project";
 
-// The shell passes what the old header used; Telegram draws both now.
-let _: { onback?: () => void; backLabel?: string } = $props();
-
 const chatFormats: [string, string][] = [
     ["-1001234567890", "Chat id of a channel or supergroup"],
     ["-123456789", "Chat id of a small group not yet upgraded"],

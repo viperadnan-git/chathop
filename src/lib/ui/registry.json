@@ -137,7 +137,7 @@
                 { "path": "patterns/Screen.svelte" },
                 { "path": "patterns/covered.ts" }
             ],
-            "registryDependencies": ["tokens"]
+            "registryDependencies": ["tokens", "Dialog"]
         },
         {
             "name": "Hero",
@@ -162,6 +162,12 @@
             "type": "registry:ui",
             "files": [{ "path": "patterns/Row.svelte" }],
             "registryDependencies": ["tokens", "telegram", "Icon", "Badge"]
+        },
+        {
+            "name": "Item",
+            "type": "registry:ui",
+            "files": [{ "path": "patterns/Item.svelte" }],
+            "registryDependencies": ["tokens"]
         },
         {
             "name": "Expand",

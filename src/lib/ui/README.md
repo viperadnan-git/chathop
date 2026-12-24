@@ -10,7 +10,7 @@
 | Toggle | A setting that is on or off | `checked?: boolean; label: string; disabled?: boolean; onchange?: (checked: boolean) => void` |
 | Input | A line of text, as a row in a card | `value?: string; placeholder?: string; label: string; type?: "text" \| "url" = "text"; name?: string; prefix?: string; describedby?: string; mono?: boolean; maxlength?: number; status?: "" \| "error" = ""; clearable?: boolean; readonly?: boolean; autofocus?: boolean; oninput?: (value: string) => void` |
 | Textarea | Text of any length, as a row in a card that grows with it | `value?: string; placeholder?: string; label: string; maxlength?: number` |
-| SearchField | Filtering a list, or naming someone to look up, on the page itself or alone in a Section; a button clears it while it holds text | `value?: string; placeholder?: string = "Search"; label?: string; name?: string; status?: "" \| "error" \| "busy" = ""; describedby?: string; autofocus?: boolean; found?: Snippet; oninput?: (value: string) => void` |
+| SearchField | Filtering a list, or naming someone to look up, on the page itself or alone in a Section; a button clears it while it holds text. `focus()` puts the caret in it, for one shown by a tap | `value?: string; placeholder?: string = "Search"; label?: string; name?: string; status?: "" \| "error" \| "busy" = ""; describedby?: string; autofocus?: boolean; found?: Snippet; oninput?: (value: string) => void` |
 | SecretField | A secret that is there but not shown, inside a card; with `oncopy`, a tap shows it and the next copies it | `value: string; icon?: IconName = "key"; oncopy?: () => void` |
 | Menu | A list that opens from its trigger: a button that toggles `open`, with `aria-haspopup="menu"`, `aria-expanded` and this `id` as its `aria-controls` | `id: string; open?: boolean; items: { label: string; checked?: boolean; tone?: "" \| "accent"; onclick: () => void }[]; label: string; align?: "start" \| "end" = "start"; anchor?: HTMLElement; maxHeight?: string` |
 | Select | One of a few values: beside a heading, or as a `row` in a card. Opens a Menu | `value?: string; options: { value: string; label: string }[]; label: string; icon?: IconName; row?: boolean = false; action?: { label: string; onclick: () => void }; anchor?: HTMLElement; onchange?: (value: string) => void` |
@@ -23,6 +23,7 @@
 | Section | A card of rows, under a heading | `title?: string; trailing?: Snippet<[HTMLElement \| undefined]>; tight?: boolean; compact?: boolean; children: Snippet; note?: Snippet` |
 | Footnote | Text under a card, in a Section's `note` | `tone?: "" \| "danger" \| "success" = ""; busy?: boolean = false; id?: string; children: Snippet` |
 | Row | A line in a card: a setting, a name, an action | `label: string; badge?: string; aside?: Snippet; description?: string; detail?: Snippet; value?: string; valueTone?: "" \| "plain" \| "danger" \| "accent" = ""; strong?: boolean; chevron?: boolean; tone?: "" \| "accent" \| "danger" = ""; disabled?: boolean; leading?: Snippet; trailing?: Snippet; onclick?: () => void; aria-expanded?: boolean; aria-controls?: string; aria-haspopup?: "menu"` |
+| Item | Card content that is not a Row: draws the separator a Row would, and leaves the padding to what it holds | `children: Snippet` |
 | Expand | Rows that open under a Row, whose `aria-expanded` says so and turns the caret in its `aside` | `id?: string; open: boolean; children: Snippet` |
 | ButtonPair | Two Buttons of equal width, in a card | `children: Snippet` |
 | BottomBar | What the page is for, last in a Screen: Telegram's bottom button, drawn where there is none | `label: string; disabled?: boolean; busy?: boolean; onclick: () => void` |
@@ -60,3 +61,6 @@ The page loads Google Sans; without it the kit falls back to the system font:
 ```
 
 Colours and the font are changed in `tokens.css`.
+
+Fields are 14px, which makes iOS zoom in on focus: add `maximum-scale=1` to the
+page's viewport meta.

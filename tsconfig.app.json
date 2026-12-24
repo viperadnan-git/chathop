@@ -16,13 +16,7 @@
         "allowJs": true,
         "checkJs": true,
         "moduleDetection": "force",
-        "paths": { "$ui/*": ["./ui/*"] }
+        "paths": { "$ui/*": ["./src/lib/ui/*"] }
     },
-    "include": [
-        "src/**/*.ts",
-        "src/**/*.js",
-        "src/**/*.svelte",
-        "ui/**/*.ts",
-        "ui/**/*.svelte"
-    ]
+    "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.svelte"]
 }

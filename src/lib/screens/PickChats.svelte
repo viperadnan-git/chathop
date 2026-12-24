@@ -46,7 +46,6 @@ let {
     onstale,
 }: {
     mode: PickMode;
-    onclose: () => void;
     oncreated: (route: Route) => void;
     /** A swap was refused as made over a newer route: load that one. */
     onstale?: () => Promise<void>;

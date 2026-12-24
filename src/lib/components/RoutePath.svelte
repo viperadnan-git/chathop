@@ -46,7 +46,7 @@ const ARROWS = [0, 1, 2];
     align-items: center;
     justify-content: center;
     gap: 8px;
-    padding: 20px var(--ui-gutter);
+    padding-inline: var(--ui-gutter);
     color: var(--ui-muted);
 }
 .on {
