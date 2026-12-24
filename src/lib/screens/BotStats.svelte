@@ -21,9 +21,12 @@ const asked = query(() => ({
     persist: true,
 }));
 const stats = $derived(asked.data ?? null);
-// An old answer is better than an error in its place.
+const refused = $derived(
+    asked.error instanceof api.ApiError && asked.error.code === "NOT_ADMIN",
+);
+// An old answer is better than an error in its place, for the admin.
 const error = $derived(
-    asked.error && !asked.data ? api.message(asked.error) : "",
+    asked.error && (refused || !asked.data) ? api.message(asked.error) : "",
 );
 let period = $state<Period>("7d");
 

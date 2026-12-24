@@ -272,7 +272,9 @@ async function load() {
         routes = boot.routes;
         photos.keep(routes.flatMap((r) => [r.sourceChatId, r.destChatId]));
         const stats = new Set(routes.map((r) => `stats:${r.id}`));
-        evict((id) => id === "stats:bot" || stats.has(id));
+        evict((id) =>
+            id === "stats:bot" ? boot.settings.isAdmin : stats.has(id),
+        );
         settings = boot.settings;
         loaded = true;
         // A route that is gone takes its editor and every pane with it.
@@ -283,6 +285,7 @@ async function load() {
     } catch (e) {
         if (e instanceof ApiError && e.code === "PRIVATE") {
             forget();
+            evict(() => false);
             routes = [];
             locked = true;
             return;
