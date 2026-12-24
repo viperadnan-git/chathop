@@ -20,7 +20,7 @@ const reasons = $derived(reasonsOf(sum));
     </Hero>
     <Section title="In the last {PERIOD_NAME[period]}">
         {#each reasons as [code, n] (code)}
-            {@const [label, fix] = FAILURES[code] ?? FAILURES.other}
+            {const [label, fix] = $derived(FAILURES[code] ?? FAILURES.other)}
             <Row {label} description={fix} value={n.toLocaleString()} />
         {:else}
             <Row label="Nothing was lost." />

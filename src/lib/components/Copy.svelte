@@ -22,8 +22,7 @@ async function copy(event: MouseEvent) {
 
 <button
     type="button"
-    class="copy"
-    class:done={copied}
+    class={["copy", { done: copied }]}
     aria-label={copied ? "Copied" : label}
     onclick={copy}
 >

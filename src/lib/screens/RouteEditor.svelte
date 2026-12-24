@@ -445,7 +445,7 @@ function wayOut(on: "editor" | "delivery" | "caption") {
 {/snippet}
 
 <Sheet covered={!!pane}>
-    {@const to = route.destName || route.destChatId}
+    {const to = $derived(route.destName || route.destChatId)}
     <Hero title="Destination">
         {#snippet media()}
             <RoutePath
@@ -497,7 +497,7 @@ function wayOut(on: "editor" | "delivery" | "caption") {
         {#if fixable}
             <Section title="Give me access">
                 {#each repairs as fixme (fixme.chatId)}
-                    {@const waiting = fixing === fixme.chatId}
+                    {const waiting = $derived(fixing === fixme.chatId)}
                     <Row
                         label={fixme.name}
                         value={waiting ? "" : "Connect"}

@@ -141,16 +141,16 @@ function toggleKind(rule: Extract<Rule, { type: "media" }>, kind: MediaKind) {
 {/snippet}
 
 {#each rules as rule, i (i)}
-    {@const blank = isBlankRule(rule)}
-    {@const issue = blank ? null : ruleIssue(rule)}
-    {@const field = {
+    {const blank = $derived(isBlankRule(rule))}
+    {const issue = $derived(blank ? null : ruleIssue(rule))}
+    {const field = $derived({
         status: issue ? "error" : "",
         // A keyword that is fine has no note.
         describedby:
             issue || blank || rule.type !== "keyword"
                 ? `${id}-${i}`
                 : undefined,
-    } as const}
+    } as const)}
 
     <Section title={`#${i + 1} ${LABELS[rule.type]}`} compact>
         {#snippet trailing()}

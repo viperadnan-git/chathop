@@ -321,9 +321,10 @@ async function remove(id: string) {
 init();
 
 start();
-stack = currentStack();
+const first = currentStack();
+stack = first;
 // An overlay always needs them, and so does the page drawn under it.
-if (stack.some(needsRoutes)) load();
+if (first.some(needsRoutes)) load();
 else loading = false;
 </script>
 
@@ -342,7 +343,7 @@ else loading = false;
     {:else if loc.name === "help"}
         <Help />
     {:else if loc.name === "route"}
-        {@const route = findRoute(loc.id)}
+        {const route = $derived(findRoute(loc.id))}
         {#if route}
             <RouteEditor
                 {route}
@@ -371,8 +372,8 @@ else loading = false;
     {:else if loc.name === "stats"}
         <BotStats />
     {:else if loc.name === "pick"}
-        {@const from = loc.from}
-        {@const name = routes.find((r) => r.sourceChatId === from)?.sourceName}
+        {const from = $derived(loc.from)}
+        {const name = $derived(routes.find((r) => r.sourceChatId === from)?.sourceName)}
         <PickChats
             mode={from
                 ? { kind: "add", source: { chatId: from, name } }
@@ -387,7 +388,7 @@ else loading = false;
             }}
         />
     {:else if loc.name === "swap"}
-        {@const route = findRoute(loc.id)}
+        {const route = $derived(findRoute(loc.id))}
         {#if route}
             <PickChats
                 mode={{
@@ -412,7 +413,7 @@ else loading = false;
     <Private />
 {:else}
     {#each layers as layer, i (`${i}:${layer.key}`)}
-        {@const under = i < layers.length - 1}
+        {const under = $derived(i < layers.length - 1)}
         <!-- A page opened over another screen needs a sheet's layer; a sheet
              brings its own. -->
         <Layer covered={under} page={i > 0 && !isOverlay(layer.loc)}>

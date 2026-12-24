@@ -23,7 +23,7 @@ let {
 } = $props();
 </script>
 
-<span class="chat" class:muted>
+<span class={["chat", { muted }]}>
     <span class={["photo", { faded }]}><ChatAvatar {chatId} {name} /></span>
     <span class="text">
         <span class="name">{name || "Unnamed chat"}</span>

@@ -6,7 +6,7 @@ let { items }: { items: [string, string][] } = $props();
 </script>
 
 {#each items as [literal, what] (literal)}
-    {@const [head, ...rest] = literal.split(" ")}
+    {const [head, ...rest] = $derived(literal.split(" "))}
     <Item>
         <div class="item">
             <code>

@@ -85,15 +85,14 @@ const said = (bar: Bar, i: number) =>
     <div class="activity" aria-busy={loading}>
         <Segmented bind:value={period} options={PERIOD_OPTIONS} label="Period" stretch />
 
-        <div class="chart" class:loading>
+        <div class={["chart", { loading }]}>
             {@render blank()}
             <div class="peak">{peak ? `${peak.toLocaleString()} at most` : ""}</div>
-            <div class="plot" class:dense={list.length > 14} class:picked={at !== null}>
+            <div class={["plot", { dense: list.length > 14, picked: at !== null }]}>
                 {#each list as bar, i (bar.at)}
                     <button
                         type="button"
-                        class="column"
-                        class:on={at === i}
+                        class={["column", { on: at === i }]}
                         aria-pressed={at === i}
                         aria-label={said(bar, i)}
                         onclick={() => pick(i)}
@@ -135,7 +134,7 @@ const said = (bar: Bar, i: number) =>
             </div>
         </div>
 
-        <div class="counts" class:loading>
+        <div class={["counts", { loading }]}>
             {@render blank()}
             <span class="measure">
                 <span class="value">{shown.sent.toLocaleString()}</span>

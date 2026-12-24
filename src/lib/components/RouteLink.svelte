@@ -206,7 +206,7 @@ $effect(() => {
     {#if ids}
         <span class="note id"><CopyId {id} /></span>
     {:else if note}
-        <span class="note" class:bad>{note}</span>
+        <span class={["note", { bad }]}>{note}</span>
     {:else}
         <span class="note id"><ChatId {id} /></span>
     {/if}
@@ -214,7 +214,7 @@ $effect(() => {
 
 <Item>
     <div class="tree" bind:this={tree}>
-        <div class="source" class:down={sourceDown}>
+        <div class={["source", { down: sourceDown }]}>
             <span class="rail trunk from" aria-hidden="true"></span>
             {#snippet sourceDetail()}
                 {@render detail(sourceChatId, sourceDown ? "I can't read this chat" : "", true)}
@@ -223,10 +223,10 @@ $effect(() => {
         </div>
 
         {#each routes as route, i (route.id)}
-            {@const state = flow(route)}
-            {@const glyphs = marks?.(route) ?? []}
-            {@const last = i === routes.length - 1}
-            <div class="dest {state.flow}" class:down={sourceDown} class:opens={onopen}>
+            {const state = $derived(flow(route))}
+            {const glyphs = $derived(marks?.(route) ?? [])}
+            {const last = $derived(i === routes.length - 1)}
+            <div class={["dest", state.flow, { down: sourceDown, opens: onopen }]}>
                 {#if onopen}
                     <button
                         type="button"
@@ -240,7 +240,7 @@ $effect(() => {
                             : ''}"
                     ></button>
                 {/if}
-                <span class="rail trunk" class:turn={last} aria-hidden="true"></span>
+                <span class={["rail trunk", { turn: last }]} aria-hidden="true"></span>
                 <span class="rail branch" aria-hidden="true"></span>
 
                 {#snippet destDetail()}
