@@ -28,7 +28,10 @@ const picker = $derived(value !== undefined);
             {disabled}
             aria-pressed={picker ? option.value === value : undefined}
             onclick={() => {
-                if (picker) selection();
+                if (picker) {
+                    if (option.value === value) return;
+                    selection();
+                }
                 onpick(option.value);
             }}
         >

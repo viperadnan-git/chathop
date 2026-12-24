@@ -50,7 +50,9 @@ const id = titleId();
 .ui-hero:not(:last-child) {
     padding-bottom: calc(21px - var(--ui-section-gap));
 }
+/* As wide as the text may be, for a picture that fills it. */
 .media {
+    align-self: stretch;
     display: flex;
     align-items: center;
     min-height: var(--ui-media);
