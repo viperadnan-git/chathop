@@ -302,6 +302,19 @@ async function load() {
 }
 
 async function setPrivate(on: boolean) {
+    const ok = on
+        ? await ask(
+              "Keep this bot to yourself?",
+              "Nobody else can use it, and their forwards pause until you open it to everyone again.",
+              "Only me",
+          )
+        : await ask(
+              "Open this bot to everyone?",
+              "Anyone can use it, and forwards that were paused start again.",
+              "Everyone",
+              false,
+          );
+    if (!ok) return;
     const was = settings;
     settings = settings && { ...settings, private: on };
     try {

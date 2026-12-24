@@ -4,6 +4,7 @@ import Item from "$ui/patterns/Item.svelte";
 import Chevron from "$ui/primitives/Chevron.svelte";
 import Icon, { type IconName } from "$ui/primitives/Icon.svelte";
 import IconButton from "$ui/primitives/IconButton.svelte";
+import { toneOf } from "../tally";
 import { type Route, statusLabel } from "../types";
 import Chat from "./Chat.svelte";
 import ChatId from "./ChatId.svelte";
@@ -67,8 +68,7 @@ function trunkTone(rest: Route[]): Tone {
 
 function armTone(route: Route): Tone {
     if (sourceDown) return failsAt(route, "destination") ? "bad" : "ok";
-    if (route.status === "active") return "on";
-    return route.status === "paused" ? "off" : "bad";
+    return toneOf(route.status);
 }
 
 const dashed = (tone: Tone) => tone === "off" || tone === "bad";
@@ -422,7 +422,7 @@ svg {
 }
 .off:not(.head),
 .bad:not(.head) {
-    stroke-dasharray: 3 5;
+    stroke-dasharray: var(--rail-dash);
 }
 /* Starts on the trunk under the source; the animation moves it. */
 .pulse {

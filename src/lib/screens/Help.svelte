@@ -5,10 +5,29 @@ import Hero from "$ui/patterns/Hero.svelte";
 import Row from "$ui/patterns/Row.svelte";
 import Section from "$ui/patterns/Section.svelte";
 import Sheet from "$ui/patterns/Sheet.svelte";
+import Avatar from "$ui/primitives/Avatar.svelte";
 import Icon from "$ui/primitives/Icon.svelte";
 import AppFooter from "../components/AppFooter.svelte";
+import Steps, { type Step } from "../components/Steps.svelte";
 import SyntaxList from "../components/SyntaxList.svelte";
-import { project } from "../project";
+
+const steps: Step[] = [
+    {
+        icon: "channel",
+        title: "Add me to both chats",
+        text: "In a channel, make me an admin: I need it to see posts, and to send them.",
+    },
+    {
+        icon: "plus",
+        title: "Tap Add forwarding",
+        text: "Pick the chat to copy from, then the one to send to. You must be an admin of the second.",
+    },
+    {
+        icon: "forward",
+        title: "I send every new message across",
+        text: "Open the forward to skip some messages, or to change their text on the way.",
+    },
+];
 
 const chatFormats: [string, string][] = [
     ["-1001234567890", "Chat id of a channel or supergroup"],
@@ -30,21 +49,14 @@ const commands: [string, string][] = [
     ["/get (source)", "List one source's destinations"],
     ["/reload", "Refresh chat names, and restart anything that works again"],
     ["/cancel", "Stop a half-finished /set"],
+    ["/news on|off", "Choose whether I send you news"],
     ["/claim", "Take charge of this bot, or take it back with its token"],
-];
-
-const adminCommands: [string, string][] = [
-    [
-        "/private on|off",
-        "Keep the bot to yourself; everyone else's forwards pause",
-    ],
-    ["/transfer (user id)", "Hand the bot over, after confirming"],
 ];
 
 const faq = [
     {
         q: "Nothing is being forwarded",
-        a: "I have to be in the source chat, and in a channel I have to be an administrator to see posts at all. Check the destination has not stopped — a stopped forward says why on its own screen, and I message you when it happens if you let me.",
+        a: "Check that I am in the source chat. In a channel I have to be an admin to see its posts. Then look at the forward itself: one that has stopped says why on its own page.",
     },
     {
         q: "An album arrived as separate messages",
@@ -56,73 +68,65 @@ const faq = [
     },
     {
         q: "What happens to formatting?",
-        a: "Bold, links and the rest survive every caption edit — offsets are recomputed around each change rather than dropped.",
+        a: "Bold, links and the rest are kept, even when I change the caption.",
     },
 ];
 
-const open = $state(faq.map(() => false));
+const lists = [
+    {
+        id: "commands",
+        label: "Commands",
+        description: "What you can type in our chat",
+        items: commands,
+    },
+    {
+        id: "formats",
+        label: "Ways to name a chat",
+        description: "Any of these will do, wherever I ask for one",
+        items: chatFormats,
+    },
+];
+
+const open = $state<Record<string, boolean>>({});
 </script>
+
+{#snippet opener(id: string, label: string, description = "")}
+    <Row
+        {label}
+        {description}
+        aria-expanded={!!open[id]}
+        aria-controls={id}
+        onclick={() => (open[id] = !open[id])}
+    >
+        {#snippet aside()}<Icon name="arrow" size={14} />{/snippet}
+    </Row>
+{/snippet}
 
 <Sheet>
     <Hero title="Help">
-        {#snippet media()}<Icon name="help" size={48} />{/snippet}
-        {#snippet lede()}{project.tagline}{/snippet}
+        {#snippet media()}<Avatar name="?" seed={2} size="var(--ui-media)" />{/snippet}
+        {#snippet lede()}Three steps to set up. After that it runs by itself.{/snippet}
     </Hero>
 
-    <Section title="How it works">
-        <Row
-            icon="channel"
-            label="Add me to the chat you want to copy from"
-            description="In a channel, make me an admin so I can see its posts"
-        />
-        <Row
-            icon="forward"
-            label="Tell me where to send its messages"
-            description="Tap Add forwarding and pick the two chats"
-        />
-        <Row
-            icon="filter"
-            label="I send every new message across"
-            description="You can skip some messages or change their text first"
-        />
-    </Section>
-
-    <Section title="Naming a chat">
-        <SyntaxList items={chatFormats} />
-        {#snippet note()}
-            <Footnote>Anywhere a chat is expected, any of these will do.</Footnote>
-        {/snippet}
-    </Section>
-
-    <Section title="Commands">
-        <SyntaxList items={commands} />
-        {#snippet note()}
-            <Footnote>
-                Everyone has their own forwards. You must be an admin of the
-                chat you forward into.
-            </Footnote>
-        {/snippet}
-    </Section>
-
-    <Section title="If you run this bot">
-        <SyntaxList items={adminCommands} />
-        {#snippet note()}
-            <Footnote>Only whoever claimed the bot can use these.</Footnote>
-        {/snippet}
+    <Section>
+        <Steps {steps} />
     </Section>
 
     <Section title="Questions">
         {#each faq as item, i (item.q)}
-            <Row
-                label={item.q}
-                aria-expanded={open[i]}
-                aria-controls="answer-{i}"
-                onclick={() => (open[i] = !open[i])}
-            >
-                {#snippet aside()}<Icon name="arrow" size={14} />{/snippet}
-            </Row>
-            <Expand id="answer-{i}" open={open[i]}>
+            {const id = $derived(`answer-${i}`)}
+            {@render opener(id, item.q)}
+            <Expand {id} open={!!open[id]}>
                 <Footnote>{item.a}</Footnote>
+            </Expand>
+        {/each}
+    </Section>
+
+    <Section title="Look it up">
+        {#each lists as { id, label, description, items } (id)}
+            {@render opener(id, label, description)}
+            <Expand {id} open={!!open[id]}>
+                <SyntaxList {items} />
             </Expand>
         {/each}
     </Section>

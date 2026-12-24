@@ -1,5 +1,5 @@
 /**
- * What this bot is, in three lengths. Every screen, every Bot API field and
+ * What this bot is, in two lengths. Every screen, every Bot API field and
  * every message picks one of these rather than wording it again.
  *
  * `short` is kept under Telegram's 120-character short_description cap and
@@ -9,9 +9,6 @@
 export const NAME = "chathop";
 
 export const REPO = "https://github.com/viperadnan-git/chathop";
-
-/** A few words, for a hero beside the name. */
-export const TAGLINE = "From one chat to others.";
 
 /** One sentence, for anywhere the bot introduces itself. */
 export const SHORT =

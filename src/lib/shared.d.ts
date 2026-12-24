@@ -25,11 +25,8 @@ declare module "$config" {
 }
 
 declare module "$about" {
-    export const NAME: string;
     export const REPO: string;
-    export const TAGLINE: string;
     export const SHORT: string;
-    export const ABOUT: string;
 }
 
 declare module "$filters" {

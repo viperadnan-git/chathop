@@ -16,8 +16,6 @@ export function onReturn(run: () => void) {
     };
 }
 
-/** `unknown`: the sheet closed but Telegram never said how — a dismissal, or a
- * pick whose callback was late. The caller must re-read, not report either. */
 /** The two kinds request_chat makes you choose between: chat_is_channel is
  * required, so one prepared button cannot offer both. */
 export const CHAT_KINDS = [
@@ -25,6 +23,8 @@ export const CHAT_KINDS = [
     { value: "group", label: "Group", icon: "group" },
 ] as const;
 
+/** `unknown`: the sheet closed but Telegram never said how — a dismissal, or a
+ * pick whose callback was late. The caller must re-read, not report either. */
 export type PickResult = "picked" | "cancelled" | "unsupported" | "unknown";
 
 // A picker is open: its own return is not the user coming back to the app, and

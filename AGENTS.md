@@ -107,7 +107,7 @@ import `sdk`.
   `src/lib/components/` and `src/app.css`, under names without the `ui-` or
   `--ui-` prefix.
 - Back is Telegram's own button, never one on the page. A page's main action
-  is `MainButton`.
+  is `MainButton`, except on home, where "Add forwarding" is on the page.
 - **Colours come from the theme.** Use the `--ui-*` tokens; never hard-code a
   colour, opacity or size that has one. Don't restyle a kit component from
   outside with `:global(.ui-…)`; give it a prop or variant.

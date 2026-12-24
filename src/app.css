@@ -5,8 +5,9 @@
 
 :root {
     /* The rail joining a source to its destinations, and the skeleton that
-       stands in for it: its stroke and arm. */
+       stands in for it: its stroke, its dash where nothing flows, and arm. */
     --rail-w: 2px;
+    --rail-dash: 3 5;
     --rail-arm: 22px;
     --row-tall: 52px; /* two lines beside an avatar; pitch 53 */
     /* A chart's lines: drawn, not a gap, so they have to lift off the card
