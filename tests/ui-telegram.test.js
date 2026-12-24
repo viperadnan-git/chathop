@@ -44,6 +44,13 @@ test("disabled stays disabled", () => {
     bottomButton({ label: "Save", disabled: true, onclick() {} }, app);
     expect(app.params.is_active).toBe(false);
 });
+test("disabled is dimmed, and enabled again takes the button colour", () => {
+    app.themeParams = { hint_color: "#888888", button_color: "#248bda" };
+    bottomButton({ label: "Save", disabled: true, onclick() {} }, app);
+    expect(app.params.color).toBe("#888888");
+    bottomButton({ label: "Save", onclick() {} }, app);
+    expect(app.params.color).toBe("#248bda");
+});
 test("a new state replaces the old handler", () => {
     const a = () => {};
     const b = () => {};

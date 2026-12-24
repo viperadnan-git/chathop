@@ -6,7 +6,8 @@
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400..700&display=swap" />
+    <!-- Not render-blocking: a slow or blocked font host must not hold up the app. -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400..700&display=swap" media="print" onload="this.media='all'" />
     <title>chathop</title>
     <!-- Must be the official script: Serverless.call lives only on this global,
          and it is what sends the init data the endpoints verify. -->

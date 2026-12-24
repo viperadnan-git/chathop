@@ -6,11 +6,13 @@ type WebApp = {
     expand(): void;
     close(): void;
     platform?: string;
+    themeParams?: { hint_color?: string; button_color?: string };
     MainButton?: {
         setParams(params: {
             text?: string;
             is_active?: boolean;
             is_visible?: boolean;
+            color?: string;
         }): void;
         showProgress(leaveActive?: boolean): void;
         hideProgress(): void;
@@ -136,10 +138,14 @@ export function bottomButton(
     // Before setParams: hideProgress re-enables an inactive button.
     if (state.busy) button.showProgress();
     else button.hideProgress();
+    // Clients do not dim an inactive button themselves.
+    const theme = app.themeParams ?? {};
+    const color = state.disabled ? theme.hint_color : theme.button_color;
     button.setParams({
         text: state.label,
         is_active: !state.disabled && !state.busy,
         is_visible: true,
+        ...(color && { color }),
     });
     return true;
 }
