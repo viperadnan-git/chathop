@@ -21,9 +21,9 @@ export type PickMode =
 
 <script lang="ts">
 import Alert from "$ui/patterns/Alert.svelte";
-import BottomBar from "$ui/patterns/BottomBar.svelte";
 import Footnote from "$ui/patterns/Footnote.svelte";
 import Hero from "$ui/patterns/Hero.svelte";
+import MainButton from "$ui/patterns/MainButton.svelte";
 import Row from "$ui/patterns/Row.svelte";
 import Section from "$ui/patterns/Section.svelte";
 import Sheet from "$ui/patterns/Sheet.svelte";
@@ -339,7 +339,7 @@ async function startOver() {
         </Row>
     </Section>
 
-    <BottomBar
+    <MainButton
         label={creating ? copy.busy : copy.go}
         disabled={!ready}
         busy={creating}

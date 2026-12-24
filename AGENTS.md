@@ -99,12 +99,12 @@ import `sdk`.
 ## Front-end rules
 
 - Read [src/lib/ui/README.md](src/lib/ui/README.md) first. Build a screen from
-  `Screen` (or `Sheet`), `Hero`, `Section`, `Row` and `BottomBar`, imported
+  `Screen` (or `Sheet`), `Hero`, `Section`, `Row` and `MainButton`, imported
   through `$ui`.
 - The kit imports nothing outside its folder and knows nothing of this app.
   App-only components live in `src/lib/components/`.
 - Back is Telegram's own button, never one on the page. A page's main action
-  is `BottomBar`.
+  is `MainButton`.
 - **Colours come from the theme.** Use the `--ui-*` tokens in
   `src/lib/ui/tokens.css` (they wrap Telegram's `--tg-theme-*`). Never
   hard-code a colour, opacity or size that has a token.

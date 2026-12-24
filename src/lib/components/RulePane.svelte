@@ -1,8 +1,8 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
-import BottomBar from "$ui/patterns/BottomBar.svelte";
 import Footnote from "$ui/patterns/Footnote.svelte";
 import Hero from "$ui/patterns/Hero.svelte";
+import MainButton from "$ui/patterns/MainButton.svelte";
 import Section from "$ui/patterns/Section.svelte";
 import Sheet from "$ui/patterns/Sheet.svelte";
 import Icon, { type IconName } from "$ui/primitives/Icon.svelte";
@@ -114,5 +114,5 @@ const meta = $derived(META[pane]);
         <RuleList bind:rules={config.filters.blacklist} />
     {/if}
 
-    <BottomBar label="Done" onclick={onclose} />
+    <MainButton label="Done" onclick={onclose} />
 </Sheet>

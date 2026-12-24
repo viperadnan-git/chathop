@@ -8,7 +8,7 @@ let {
     page = false,
     children,
 }: {
-    /** Another layer is on top. Reaches every BottomBar in this one, so it
+    /** Another layer is on top. Reaches every MainButton in this one, so it
      * lets go of Telegram's bottom button. */
     covered: boolean;
     /** A page over another, which needs a box of its own to cover it. */

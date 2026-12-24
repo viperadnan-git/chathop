@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from "bun:test";
-import { bottomButton } from "../src/lib/ui/telegram/index.ts";
+import { bottomButton, secondaryButton } from "../src/lib/ui/telegram/index.ts";
 
 let app;
 beforeEach(() => {
@@ -25,6 +25,13 @@ beforeEach(() => {
         offClick: (cb) => {
             fake.handlers = fake.handlers.filter((h) => h !== cb);
         },
+    };
+    fake.second = {};
+    fake.SecondaryButton = {
+        ...fake.MainButton,
+        setParams: (params) => Object.assign(fake.second, params),
+        showProgress() {},
+        hideProgress() {},
     };
     app = fake;
 });
@@ -109,4 +116,29 @@ test("a label Telegram refuses does not throw", () => {
     expect(app.handlers).toEqual([onclick]);
     bottomButton({ label: ` ${"x".repeat(80)}`, onclick }, app);
     expect(app.params.text).toBe("x".repeat(64));
+});
+
+test("the secondary button is text on the bar, at its side", () => {
+    app.themeParams = { hint_color: "#888888", button_color: "#248bda" };
+    const state = { label: "Cancel", onclick() {} };
+    expect(secondaryButton({ ...state, position: "top" }, app)).toBe(true);
+    expect(app.second).toEqual({
+        text: "Cancel",
+        is_active: true,
+        is_visible: true,
+        text_color: "#248bda",
+        position: "top",
+    });
+    secondaryButton({ ...state, disabled: true }, app);
+    expect(app.second.text_color).toBe("#888888");
+    expect(app.second.position).toBe("left");
+    // The main one is untouched.
+    expect(app.params).toEqual({});
+    secondaryButton(null, app);
+    expect(app.second.is_visible).toBe(false);
+});
+test("a client before 7.10 has no secondary button", () => {
+    app.isVersionAtLeast = () => false;
+    expect(secondaryButton({ label: "Cancel", onclick() {} }, app)).toBe(false);
+    expect(bottomButton({ label: "Save", onclick() {} }, app)).toBe(true);
 });

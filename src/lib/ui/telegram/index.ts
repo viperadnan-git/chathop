@@ -1,3 +1,21 @@
+type NativeButton = {
+    setParams(params: {
+        text?: string;
+        is_active?: boolean;
+        is_visible?: boolean;
+        color?: string;
+        text_color?: string;
+        position?: Position;
+    }): void;
+    showProgress(leaveActive?: boolean): void;
+    hideProgress(): void;
+    onClick(cb: () => void): void;
+    offClick(cb: () => void): void;
+};
+
+/** Where the secondary button stands, against the main one. */
+export type Position = "left" | "right" | "top" | "bottom";
+
 type WebApp = {
     initData: string;
     Serverless?: unknown;
@@ -7,18 +25,9 @@ type WebApp = {
     close(): void;
     platform?: string;
     themeParams?: { hint_color?: string; button_color?: string };
-    MainButton?: {
-        setParams(params: {
-            text?: string;
-            is_active?: boolean;
-            is_visible?: boolean;
-            color?: string;
-        }): void;
-        showProgress(leaveActive?: boolean): void;
-        hideProgress(): void;
-        onClick(cb: () => void): void;
-        offClick(cb: () => void): void;
-    };
+    MainButton?: NativeButton;
+    /** Bot API 7.10. */
+    SecondaryButton?: NativeButton;
     isExpanded?: boolean;
     disableVerticalSwipes?(): void;
     // Colour keys, not hex, so they keep following the user's theme.
@@ -106,48 +115,61 @@ type BottomState = {
     label: string;
     disabled?: boolean;
     busy?: boolean;
+    /** The secondary button only. */
+    position?: Position;
     onclick: () => void;
 };
 
-let tap: (() => void) | undefined;
-let holder: object | undefined;
+function driver(which: "MainButton" | "SecondaryButton") {
+    const main = which === "MainButton";
+    let tap: (() => void) | undefined;
+    let holder: object | undefined;
+
+    return (
+        state: BottomState | null,
+        app = webApp,
+        owner?: object,
+    ): boolean => {
+        const button = app?.[which];
+        // The script defines both in a plain browser too, drawing nothing.
+        if (!button || app.platform === "unknown") return false;
+        // With no isVersionAtLeast it is not the real script: let it through.
+        if (!main && app.isVersionAtLeast?.("7.10") === false) return false;
+
+        if (!state && owner && holder && holder !== owner) return true;
+        holder = state ? owner : undefined;
+
+        if (tap) button.offClick(tap);
+        tap = state?.onclick;
+        if (!state) {
+            button.hideProgress();
+            button.setParams({ is_visible: false });
+            return true;
+        }
+        button.onClick(state.onclick);
+
+        // Before setParams: hideProgress re-enables an inactive button.
+        if (state.busy) button.showProgress();
+        else button.hideProgress();
+        // Clients do not dim an inactive button themselves. The main one is
+        // a fill, the secondary one is text on the bar.
+        const theme = app.themeParams ?? {};
+        const color = state.disabled ? theme.hint_color : theme.button_color;
+        // setParams throws on an empty label, and on one over 64.
+        const text = state.label.trim().slice(0, 64);
+        button.setParams({
+            ...(text && { text }),
+            is_active: !state.disabled && !state.busy,
+            is_visible: true,
+            ...(color && (main ? { color } : { text_color: color })),
+            ...(!main && { position: state.position ?? "left" }),
+        });
+        return true;
+    };
+}
 
 /** Shows, updates or (null) hides Telegram's bottom button. False when there is
  * none to drive. An owner's null leaves a button that another owner holds. */
-export function bottomButton(
-    state: BottomState | null,
-    app = webApp,
-    owner?: object,
-): boolean {
-    const button = app?.MainButton;
-    // The script defines MainButton in a plain browser too, drawing nothing.
-    if (!button || app.platform === "unknown") return false;
-
-    if (!state && owner && holder && holder !== owner) return true;
-    holder = state ? owner : undefined;
-
-    if (tap) button.offClick(tap);
-    tap = state?.onclick;
-    if (!state) {
-        button.hideProgress();
-        button.setParams({ is_visible: false });
-        return true;
-    }
-    button.onClick(state.onclick);
-
-    // Before setParams: hideProgress re-enables an inactive button.
-    if (state.busy) button.showProgress();
-    else button.hideProgress();
-    // Clients do not dim an inactive button themselves.
-    const theme = app.themeParams ?? {};
-    const color = state.disabled ? theme.hint_color : theme.button_color;
-    // setParams throws on an empty label, and on one over 64.
-    const text = state.label.trim().slice(0, 64);
-    button.setParams({
-        ...(text && { text }),
-        is_active: !state.disabled && !state.busy,
-        is_visible: true,
-        ...(color && { color }),
-    });
-    return true;
-}
+export const bottomButton = driver("MainButton");
+/** The same, for the second button beside or over it. */
+export const secondaryButton = driver("SecondaryButton");

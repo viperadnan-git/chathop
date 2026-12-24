@@ -12,10 +12,10 @@ import {
 import { bars, type Period, total } from "$stats";
 import { isStopped, statusLabel } from "$status";
 import Alert from "$ui/patterns/Alert.svelte";
-import BottomBar from "$ui/patterns/BottomBar.svelte";
 import { alert, ask } from "$ui/patterns/confirm.svelte";
 import Footnote from "$ui/patterns/Footnote.svelte";
 import Hero from "$ui/patterns/Hero.svelte";
+import MainButton from "$ui/patterns/MainButton.svelte";
 import Row from "$ui/patterns/Row.svelte";
 import Section from "$ui/patterns/Section.svelte";
 import Sheet from "$ui/patterns/Sheet.svelte";
@@ -694,7 +694,7 @@ function wayOut(on: "editor" | "delivery" | "caption") {
     </Section>
 
     {#if dirty}
-        <BottomBar
+        <MainButton
             label="Save"
             disabled={conflict || incomplete}
             busy={saving}

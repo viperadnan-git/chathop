@@ -44,7 +44,7 @@ const motion = $derived({
     grid-area: 1 / 1;
 }
 /* Clear of the drawn bar, as it is of Telegram's own. */
-:global(body:has(.ui-bottom-bar)) .ui-toast {
+:global(body:has(.ui-main-button)) .ui-toast {
     margin-bottom: calc(var(--ui-main-button) + 2 * var(--ui-main-button-gap));
 }
 .pill {
