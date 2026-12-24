@@ -1,20 +1,51 @@
 <script lang="ts">
+import Row from "../patterns/Row.svelte";
 import { selection } from "../telegram/haptics";
 import Icon from "./Icon.svelte";
 
-let { checked = $bindable(), label }: { checked?: boolean; label: string } =
-    $props();
+let {
+    checked = $bindable(),
+    label,
+    row = false,
+    onchange,
+}: {
+    checked?: boolean;
+    label: string;
+    /** A line in a card, one of a list. */
+    row?: boolean;
+    onchange?: (checked: boolean) => void;
+} = $props();
 </script>
 
-<label class="ui-check">
-    <input type="checkbox" bind:checked onchange={() => selection()} />
-    <span class="box"><Icon name="tick" size={14} /></span>
-    <span>{label}</span>
-</label>
+{#snippet control()}
+    <input
+        type="checkbox"
+        bind:checked
+        aria-label={label}
+        onchange={() => {
+            selection();
+            onchange?.(!!checked);
+        }}
+    />
+    <span class="box"><Icon name="tick" size={row ? 16 : 14} /></span>
+{/snippet}
+
+{#if row}
+    <Row {label}>
+        {#snippet leading()}
+            <span class="ui-check row">{@render control()}</span>
+        {/snippet}
+    </Row>
+{:else}
+    <label class="ui-check page">
+        {@render control()}
+        <span>{label}</span>
+    </label>
+{/if}
 
 <style>
 /* On the page, not in a card: its box starts on a note's edge. */
-.ui-check {
+.page {
     position: relative;
     display: inline-flex;
     align-items: flex-start;
@@ -32,6 +63,13 @@ input {
     margin: 0;
     opacity: 0;
 }
+/* All of the row, whose text is not a label. */
+.row input {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+}
 /* One line tall, so it stays on the first. */
 .box {
     flex: none;
@@ -39,27 +77,31 @@ input {
     place-items: center;
     width: 20px;
     height: 20px;
-    border: 1.5px solid color-mix(in srgb, var(--ui-muted) 55%, transparent);
+    --ring: color-mix(in srgb, var(--ui-muted) 55%, transparent);
+    box-shadow: inset 0 0 0 1.6px var(--ring);
     border-radius: var(--ui-r-button);
     background: var(--ui-card);
     color: var(--ui-on-accent);
     transition:
-        background-color var(--ui-quick) var(--ui-ease),
-        border-color var(--ui-quick) var(--ui-ease);
+        background-color var(--ui-swift) var(--ui-ease),
+        box-shadow var(--ui-swift) var(--ui-ease);
+}
+.row .box {
+    width: var(--ui-icon-box);
+    height: var(--ui-icon-box);
+    margin: 0 2px;
+    --ring: var(--ui-muted);
+    border-radius: 50%;
 }
 .box > :global(.ui-icon) {
-    opacity: 0;
-    transform: scale(0.5);
-    transition:
-        opacity var(--ui-quick) var(--ui-ease),
-        transform var(--ui-quick) var(--ui-ease);
+    transform: scale(0);
+    transition: transform var(--ui-swift) var(--ui-ease);
 }
 input:checked + .box {
-    border-color: var(--ui-button-bg);
+    box-shadow: inset 0 0 0 0 var(--ring);
     background: var(--ui-button-bg);
 }
 input:checked + .box > :global(.ui-icon) {
-    opacity: 1;
     transform: none;
 }
 input:focus-visible + .box {

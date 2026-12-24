@@ -1,30 +1,40 @@
 <script lang="ts">
-import { impact } from "../telegram/haptics";
+import { impact, selection } from "../telegram/haptics";
 import Icon, { type IconName } from "./Icon.svelte";
 
 let {
     options,
+    value,
+    label,
     onpick,
     disabled = false,
 }: {
     options: readonly { value: string; label: string; icon: IconName }[];
+    /** The one chosen, where one always is: a picture over each name. */
+    value?: string;
+    /** What is being chosen. */
+    label?: string;
     onpick: (value: string) => void;
     disabled?: boolean;
 } = $props();
+
+const picker = $derived(value !== undefined);
 </script>
 
-<div class="ui-choices">
+<div class={["ui-choices", { picker }]} role="group" aria-label={label}>
     {#each options as option (option.value)}
         <button
             type="button"
             {disabled}
+            aria-pressed={picker ? option.value === value : undefined}
             onclick={() => {
-                impact();
+                if (picker) selection();
+                else impact();
                 onpick(option.value);
             }}
         >
-            <Icon name={option.icon} size={20} />
-            {option.label}
+            <Icon name={option.icon} size={picker ? 44 : 20} />
+            <span>{option.label}</span>
         </button>
     {/each}
 </div>
@@ -49,23 +59,50 @@ button {
     color: var(--ui-accent);
     font-size: var(--ui-body);
     line-height: 20px;
-    transition: background-color var(--ui-swift) var(--ui-ease);
 }
 button:not(:first-child) {
     border-left: 1px solid var(--ui-separator);
 }
 @media (hover: hover) and (pointer: fine) {
-    button:hover:not(:disabled) {
+    .ui-choices:not(.picker) > button:hover:not(:disabled) {
         background: var(--ui-hover);
     }
 }
-button:active:not(:disabled) {
-    background: var(--ui-press);
-    transition-duration: 0s;
-    transition-delay: var(--ui-press-delay);
+.ui-choices:not(.picker) > button:active:not(:disabled) {
+    background: var(--ui-hover);
+    transition: background-color 0s var(--ui-press-delay);
 }
 button:disabled {
     opacity: var(--ui-disabled);
     cursor: default;
+}
+/* live */
+.picker {
+    grid-auto-columns: auto;
+    justify-content: space-around;
+    padding: 18px 18px 12px;
+}
+.picker button {
+    flex-direction: column;
+    gap: 12px;
+    padding: 0;
+    border: 0;
+    color: var(--ui-muted);
+    font-size: var(--ui-caption);
+    line-height: calc(10 / 7);
+}
+.picker span {
+    padding: 3px 8px 2px;
+    border-radius: var(--ui-r-pill);
+}
+.picker button > :global(*) {
+    transition: all var(--ui-quick) ease-in;
+}
+.picker [aria-pressed="false"] > :global(.ui-icon) {
+    opacity: 0.4;
+}
+.picker [aria-pressed="true"] > span {
+    background: var(--ui-button-bg);
+    color: var(--ui-on-accent);
 }
 </style>

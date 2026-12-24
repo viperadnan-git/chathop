@@ -23,28 +23,61 @@ function specks(length: number) {
 </script>
 
 <script lang="ts">
+import { impact } from "../telegram/haptics";
 import Icon, { type IconName } from "./Icon.svelte";
 
-let { value, icon = "key" }: { value: string; icon?: IconName } = $props();
+let {
+    value,
+    icon = "key",
+    oncopy,
+}: {
+    value: string;
+    icon?: IconName;
+    /** Takes taps: the first shows the value, the next calls this. */
+    oncopy?: () => void;
+} = $props();
+
+// The value that was shown, so another one starts hidden.
+let seen = $state<string>();
+const shown = $derived(seen === value);
+
+function tap() {
+    impact();
+    if (shown) oncopy?.();
+    seen = value;
+}
 
 const mask = $derived(specks(value.length));
 </script>
 
-<div class="ui-secret-field" role="img" aria-label="Hidden value">
+<svelte:element
+    this={oncopy ? "button" : "div"}
+    type={oncopy ? "button" : undefined}
+    class="ui-secret-field"
+    role={oncopy ? "button" : "img"}
+    aria-label={shown ? undefined : oncopy ? "Show the value" : "Hidden value"}
+    title={shown ? "Copy" : undefined}
+    onclick={oncopy ? tap : undefined}
+>
     <span class="icon"><Icon name={icon} size={19} /></span>
-    <span class="mask">
-        <svg width={mask.width} height={HEIGHT} aria-hidden="true">
-            {#each mask.paths as d, i (i)}
-                <path {d} opacity={LEVELS[i]} />
-            {/each}
-        </svg>
-    </span>
-</div>
+    {#if shown}
+        <span class="shown">{value}</span>
+    {:else}
+        <span class="mask">
+            <svg width={mask.width} height={HEIGHT} aria-hidden="true">
+                {#each mask.paths as d, i (i)}
+                    <path {d} opacity={LEVELS[i]} />
+                {/each}
+            </svg>
+        </span>
+    {/if}
+</svelte:element>
 
 <style>
 .ui-secret-field {
     display: flex;
     align-items: center;
+    width: calc(100% - 2 * var(--ui-row-pad));
     height: var(--ui-field);
     margin: var(--ui-row-pad) var(--ui-row-pad) 8px;
     padding: 9px var(--ui-field-inset);
@@ -71,6 +104,19 @@ const mask = $derived(specks(value.length));
     display: flex;
     min-width: 0;
     overflow: hidden;
+}
+.shown {
+    min-width: 0;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    animation: show 0.15s ease;
+}
+@keyframes show {
+    from {
+        color: transparent;
+    }
 }
 svg {
     flex: none;

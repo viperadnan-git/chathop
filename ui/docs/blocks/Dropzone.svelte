@@ -3,6 +3,7 @@ import Button from "../../primitives/Button.svelte";
 import Dropzone from "../../primitives/Dropzone.svelte";
 
 let file = $state<File | null>(null);
+let busy = $state(false);
 </script>
 
 <section>
@@ -12,6 +13,7 @@ let file = $state<File | null>(null);
             label="Welcome picture"
             caption="What can this bot do?"
             bind:file
+            {busy}
         >
             {#snippet action(open)}
                 <Button
@@ -25,5 +27,6 @@ let file = $state<File | null>(null);
         </Dropzone>
         <Dropzone label="Picture" />
     </div>
+    <label><input type="checkbox" bind:checked={busy} /> Uploading</label>
     <p>Picked: {file?.name ?? "nothing"}</p>
 </section>

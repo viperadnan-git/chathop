@@ -10,8 +10,9 @@ let {
     note,
 }: {
     title?: string;
-    /** Beside the title: a Select, a TextButton. */
-    trailing?: Snippet;
+    /** Beside the title: a Select, a TextButton. Gets the heading, for the
+     * Select's `anchor`. */
+    trailing?: Snippet<[HTMLElement | undefined]>;
     /** Closer to the section above: settings that belong together. */
     tight?: boolean;
     /** Squarer corners: a token, a form of several fields, a list of what
@@ -21,13 +22,15 @@ let {
     /** Footnotes, under the card. */
     note?: Snippet;
 } = $props();
+
+let heading: HTMLElement | undefined = $state();
 </script>
 
 <section class={["ui-section", { headed: title || trailing, tight }]}>
     {#if title || trailing}
-        <div class="heading">
+        <div class="heading" bind:this={heading}>
             {#if title}<h2>{title}</h2>{/if}
-            {#if trailing}<div class="trailing">{@render trailing()}</div>{/if}
+            {#if trailing}<div class="trailing">{@render trailing(heading)}</div>{/if}
         </div>
     {/if}
     <div class={["ui-card", { compact }]}>{@render children()}</div>

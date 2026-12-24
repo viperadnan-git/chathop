@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import type { HTMLButtonAttributes } from "svelte/elements";
 import Badge from "../primitives/Badge.svelte";
 import Icon from "../primitives/Icon.svelte";
 import { impact } from "../telegram/haptics";
@@ -19,6 +20,7 @@ let {
     leading,
     trailing,
     onclick,
+    ...aria
 }: {
     label: string;
     badge?: string;
@@ -40,6 +42,10 @@ let {
     leading?: Snippet;
     trailing?: Snippet;
     onclick?: () => void;
+    /** What the tap opens: rows under it, in an Expand, or a Menu. */
+    "aria-expanded"?: boolean;
+    "aria-controls"?: string;
+    "aria-haspopup"?: HTMLButtonAttributes["aria-haspopup"];
 } = $props();
 
 const id = $props.id();
@@ -58,6 +64,7 @@ function tap() {
     class={["ui-row", tone, { tappable: onclick, chevroned: chevron, disabled }]}
     disabled={whole ? disabled : undefined}
     onclick={whole ? tap : undefined}
+    {...whole ? aria : {}}
 >
     <!-- A control cannot sit in a button, so the button lies under it. -->
     {#if onclick && trailing}
@@ -67,6 +74,7 @@ function tap() {
             aria-labelledby="{id}-text {value ? `${id}-value` : ''}"
             {disabled}
             onclick={tap}
+            {...aria}
         ></button>
     {/if}
     {#if leading}<span class="leading">{@render leading()}</span>{/if}
@@ -109,10 +117,12 @@ function tap() {
     padding: var(--ui-row-block) var(--ui-row-text-end) var(--ui-row-block)
         var(--ui-row-pad);
     text-align: left;
-    transition: background-color var(--ui-swift) var(--ui-ease);
 }
 .ui-row:not(:last-child) {
     margin-bottom: 1px;
+}
+/* Not over a closed Expand that ends the card: nothing follows. */
+.ui-row:not(:last-child, :has(+ :global(.ui-expand:last-child:not(.open)))) {
     box-shadow: 0 1px 0 var(--ui-separator);
 }
 /* The right edge belongs to what stands on it. */
@@ -136,7 +146,11 @@ function tap() {
     inset: 0;
 }
 @media (hover: hover) and (pointer: fine) {
-    .tappable:hover:not(.disabled) {
+    .tappable:hover:not(.disabled),
+    .ui-row:has(
+            > .leading > :global(.ui-check),
+            > .trailing > :global(.ui-toggle:only-child:enabled)
+        ):hover {
         background: var(--ui-hover);
     }
 }
@@ -145,9 +159,13 @@ function tap() {
         :has(> .hit:active),
         :global(.ui-pressed *)
     ):not(.disabled) {
-    background: var(--ui-press);
-    transition-duration: 0s;
-    transition-delay: var(--ui-press-delay);
+    background: var(--ui-hover);
+    transition: background-color 0s var(--ui-press-delay);
+}
+/* A menu's trigger, over the menu's scrim. */
+.ui-row[aria-haspopup][aria-expanded="true"] {
+    z-index: var(--ui-z-dialog);
+    background: var(--ui-open);
 }
 /* The content, so the separator keeps its colour. */
 .disabled > * {
@@ -165,7 +183,7 @@ function tap() {
     width: var(--ui-icon-slot);
     padding: 0 7px 0 1px;
 }
-.leading:has(> :global(:is(.ui-avatar, .ui-shimmer))) {
+.leading:has(> :global(:is(.ui-avatar, .ui-shimmer, .ui-check))) {
     width: auto;
     padding: 0;
 }
@@ -221,6 +239,14 @@ function tap() {
     flex-shrink: 0;
     font-size: var(--ui-note);
     line-height: calc(10 / 7);
+}
+.aside > :global(.ui-icon) {
+    transition: transform var(--ui-swift) var(--ui-ease);
+}
+.ui-row:is([aria-expanded="true"], :has(> [aria-expanded="true"]))
+    .aside
+    > :global(.ui-icon) {
+    transform: rotate(180deg);
 }
 .trailing {
     display: flex;

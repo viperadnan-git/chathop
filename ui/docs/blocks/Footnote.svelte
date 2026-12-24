@@ -15,4 +15,6 @@ import Link from "../../primitives/Link.svelte";
         longer have access to the bot.
         <Link href="https://core.telegram.org" arrow>Read more</Link>
     </Footnote>
+    <Footnote tone="success">This username is available.</Footnote>
+    <Footnote busy>Checking the username…</Footnote>
 </section>

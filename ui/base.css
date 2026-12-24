@@ -41,6 +41,16 @@ a {
     text-decoration: none;
 }
 
+/* Fades as the field takes focus. live */
+::placeholder {
+    color: var(--ui-muted);
+    opacity: 1;
+    transition: opacity 0.15s ease;
+}
+:focus::placeholder {
+    opacity: 0.4;
+}
+
 /* :where, so a component can still move it. The outline follows the
    element's own radius; setting one here reshaped every square row. */
 :where(:focus-visible) {

@@ -12,12 +12,14 @@ import DialogBlock from "./blocks/Dialog.svelte";
 import DropzoneBlock from "./blocks/Dropzone.svelte";
 import EmptyStateBlock from "./blocks/EmptyState.svelte";
 import ExampleBlock from "./blocks/Example.svelte";
+import ExpandBlock from "./blocks/Expand.svelte";
 import FootnoteBlock from "./blocks/Footnote.svelte";
 import HeroBlock from "./blocks/Hero.svelte";
 import IconBlock from "./blocks/Icon.svelte";
 import IconButtonBlock from "./blocks/IconButton.svelte";
 import InputBlock from "./blocks/Input.svelte";
 import LinkBlock from "./blocks/Link.svelte";
+import MenuBlock from "./blocks/Menu.svelte";
 import PageFooterBlock from "./blocks/PageFooter.svelte";
 import RowBlock from "./blocks/Row.svelte";
 import ScreenBlock from "./blocks/Screen.svelte";
@@ -31,6 +33,7 @@ import ShimmerBlock from "./blocks/Shimmer.svelte";
 import StableTextBlock from "./blocks/StableText.svelte";
 import TextareaBlock from "./blocks/Textarea.svelte";
 import TextButtonBlock from "./blocks/TextButton.svelte";
+import ToastBlock from "./blocks/Toast.svelte";
 import ToggleBlock from "./blocks/Toggle.svelte";
 import Tokens from "./blocks/Tokens.svelte";
 
@@ -98,6 +101,7 @@ $effect(() => {
     <TextareaBlock />
     <SearchFieldBlock />
     <SecretFieldBlock />
+    <MenuBlock />
     <SelectBlock />
     <DropzoneBlock />
     <CheckBlock />
@@ -108,12 +112,14 @@ $effect(() => {
     <SectionBlock />
     <FootnoteBlock />
     <RowBlock />
+    <ExpandBlock />
     <ButtonPairBlock />
     <BottomBarBlock />
     <EmptyStateBlock />
     <PageFooterBlock />
     <AlertBlock />
     <DialogBlock />
+    <ToastBlock />
     <SheetBlock />
     <ShimmerBlock />
     <StableTextBlock />

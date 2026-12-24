@@ -5,11 +5,23 @@ let {
     value = $bindable(),
     placeholder = "",
     label,
-}: { value?: string; placeholder?: string; label: string } = $props();
+    maxlength,
+}: {
+    value?: string;
+    placeholder?: string;
+    label: string;
+    maxlength?: number;
+} = $props();
 </script>
 
 <div class="ui-textarea" data-value={value ?? ""}>
-    <textarea bind:value {placeholder} aria-label={label} rows="1"></textarea>
+    <textarea
+        bind:value
+        {placeholder}
+        {maxlength}
+        aria-label={label}
+        rows="1"
+    ></textarea>
 </div>
 
 <style>
@@ -45,10 +57,6 @@ textarea {
     color: var(--ui-text);
     resize: none;
     overflow: hidden;
-}
-textarea::placeholder {
-    color: var(--ui-muted);
-    opacity: 1;
 }
 /* The caret shows focus, as in BotFather. */
 textarea:focus {

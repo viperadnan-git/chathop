@@ -18,6 +18,12 @@ let editing = $state(false);
     <div class="ui-card">
         <Input label="Recipient" bind:value={user} status="error" clearable />
     </div>
+    <div class="ui-card">
+        <Input label="Username" value="@example_bot" readonly />
+    </div>
+    <div class="ui-card">
+        <Input label="Title" placeholder="At most 5 characters" maxlength={5} />
+    </div>
     <!-- Mounted by a tap: on load it would take the page's focus. -->
     {#if editing}
         <div class="ui-card">

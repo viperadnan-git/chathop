@@ -44,20 +44,22 @@
     --ui-r-pill: 999px;
 
     /*
-     * Motion, read off Telegram's own web client, where
-     * `cubic-bezier(.4, 0, .2, 1)` at `.2s` is what nearly everything uses.
-     * Timed by role, not by component.
+     * Motion, live: `.2s ease` for what has no timing of its own. Timed by
+     * role, not by component. A tint on hover or press comes at once.
      *
-     * Motion animates transform and opacity only, stops under
-     * prefers-reduced-motion, and nothing loops under an inert screen.
+     * Motion animates transform and opacity only (Expand also moves what
+     * is under it), stops under prefers-reduced-motion, and nothing loops
+     * under an inert screen.
      */
-    --ui-ease: cubic-bezier(0.4, 0, 0.2, 1);
+    --ui-ease: ease;
     --ui-ease-out: cubic-bezier(0.33, 1, 0.68, 1);
+    --ui-ease-page: cubic-bezier(0.26, 0.08, 0.25, 1); /* a page, live */
     --ui-ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
     --ui-quick: 0.12s;
     --ui-swift: 0.2s;
     /* A touch that turns into a scroll lets go before this: no flash. Set it
-       as the :active transition-delay of anything with a press state. */
+       as the :active transition-delay of anything with a press state. Ours:
+       BotFather has no press state, only a hover that a tap leaves on. */
     --ui-press-delay: 70ms;
     --ui-slow: 0.3s;
 
@@ -152,6 +154,7 @@
     );
     --ui-on-accent: var(--tg-theme-button-text-color, #fff);
     --ui-button-bg: var(--tg-theme-button-color, #248bda);
+    --ui-success: #5cc377; /* live; Telegram has no such colour */
     --ui-danger: var(--tg-theme-destructive-text-color, #f88277);
     /* The fill is deeper than the text: #e3695d on s02, off one theme colour. */
     --ui-danger-bg: color-mix(in srgb, var(--ui-danger) 80%, #8f0500);
@@ -174,6 +177,9 @@
     /* Lifts Segmented's thumb off a light track. */
     --ui-thumb-shadow: 0 0 0 0.5px rgb(0 0 0 / 4%), 0 1px 2px rgb(0 0 0 / 16%);
 
+    --ui-menu-scrim: rgb(0 0 0 / 60%); /* the same behind a menu, live */
+    --ui-toast-shadow: 0 6px 20px rgb(0 0 0 / 6%); /* live */
+
     --ui-scrim: rgb(0 0 0 / 50%); /* over the page, behind a dialog */
 
     /* The rail joining a source to its destinations is drawn, not a gap, so
@@ -184,6 +190,10 @@
        @media (hover: hover) and (pointer: fine): on touch it sticks. */
     --ui-press: color-mix(in srgb, var(--ui-text) 9%, transparent);
     --ui-hover: color-mix(in srgb, var(--ui-text) 5%, transparent);
+    /* A row whose menu is open: hover's look, but not see-through. */
+    --ui-open: color-mix(in srgb, var(--ui-text) 5%, var(--ui-card));
+    /* How much of a filled button's colour is left: it darkens. live */
+    --ui-fill-hover: 89%;
     --ui-disabled: 0.4;
     /* The same for something with no background to tint: text, a glyph. */
     --ui-press-fade: 0.6;

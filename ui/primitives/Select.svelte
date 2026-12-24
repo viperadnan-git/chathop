@@ -1,43 +1,93 @@
 <script lang="ts">
-import { selection } from "../telegram/haptics";
+import Row from "../patterns/Row.svelte";
+import { impact, selection } from "../telegram/haptics";
 import Icon, { type IconName } from "./Icon.svelte";
+import Menu from "./Menu.svelte";
 
 let {
     value = $bindable(),
     options,
     label,
     icon,
+    row = false,
+    action,
+    anchor,
     onchange,
 }: {
     value?: string;
     options: { value: string; label: string }[];
     label: string;
     icon?: IconName;
+    /** A line in a card, its value at the end, not a pill beside a heading. */
+    row?: boolean;
+    /** Over the values: a way to add one. */
+    action?: { label: string; onclick: () => void };
+    /** Opens its menu under this: the heading a Section hands to `trailing`. */
+    anchor?: HTMLElement;
     onchange?: (value: string) => void;
 } = $props();
 
+const id = $props.id();
+let open = $state(false);
+
+// The first value stands until one is given, as in a native select.
+$effect(() => {
+    if (value === undefined) value = options[0]?.value;
+});
+
 const current = $derived(options.find((option) => option.value === value));
+const items = $derived([
+    ...(action ? [{ ...action, tone: "accent" as const }] : []),
+    ...options.map((option) => ({
+        label: option.label,
+        checked: option.value === value,
+        onclick() {
+            if (option.value === value) return;
+            value = option.value;
+            selection();
+            onchange?.(option.value);
+        },
+    })),
+]);
 </script>
 
-<!-- The select lies invisible over the pill: a native one is as wide as its
-     longest option, not the chosen one. -->
-<div class="ui-select">
-    {#if icon}<span class="icon"><Icon name={icon} size={16} /></span>{/if}
-    <span class="value" aria-hidden="true">{current?.label ?? ""}</span>
-    <span class="caret"><Icon name="arrow" size={16} /></span>
-    <select
-        bind:value
-        aria-label={label}
-        onchange={(event) => {
-            selection();
-            onchange?.(event.currentTarget.value);
+<Menu
+    {id}
+    bind:open
+    {items}
+    {label}
+    {anchor}
+    align={row ? "end" : "start"}
+    maxHeight={row ? undefined : "234px" /* live */}
+/>
+{#if row}
+    <Row
+        {label}
+        value={current?.label}
+        valueTone="plain"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={id}
+        onclick={() => (open = !open)}
+    />
+{:else}
+    <button
+        type="button"
+        class="ui-select"
+        aria-label="{label}: {current?.label ?? ''}"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={id}
+        onclick={() => {
+            impact("soft");
+            open = !open;
         }}
     >
-        {#each options as option (option.value)}
-            <option value={option.value}>{option.label}</option>
-        {/each}
-    </select>
-</div>
+        {#if icon}<span class="icon"><Icon name={icon} size={16} /></span>{/if}
+        <span class="value">{current?.label ?? ""}</span>
+        <span class="caret"><Icon name="arrow" size={16} /></span>
+    </button>
+{/if}
 
 <style>
 .ui-select {
@@ -75,40 +125,25 @@ const current = $derived(options.find((option) => option.value === value));
     color: color-mix(in srgb, var(--ui-muted) 72%, var(--ui-card));
 }
 /* The tap target: as tall as a row. */
-select {
-    position: absolute;
-    inset: calc((var(--ui-pill) - var(--ui-row)) / 2) 0;
-    width: 100%;
-    height: var(--ui-row);
-    border: 0;
-    font: inherit;
-    opacity: 0;
-    cursor: pointer;
-}
-.ui-select:has(:focus-visible) {
-    outline: 2px solid var(--ui-accent);
-    outline-offset: 2px;
-}
-/* The press tint, over the fill. */
-.ui-select::after {
+.ui-select::before {
     content: "";
     position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: var(--ui-press);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity var(--ui-quick) var(--ui-ease);
+    inset: calc((var(--ui-pill) - var(--ui-row)) / 2) 0;
+}
+/* Over its menu's scrim. */
+.ui-select[aria-expanded="true"] {
+    z-index: var(--ui-z-dialog);
 }
 @media (hover: hover) and (pointer: fine) {
-    .ui-select:hover::after {
-        background: var(--ui-hover);
-        opacity: 1;
+    .ui-select:hover {
+        background: var(--ui-quiet);
     }
 }
-.ui-select:active::after {
-    background: var(--ui-press);
-    opacity: 1;
-    transition-delay: var(--ui-press-delay);
+.ui-select:active {
+    background: var(--ui-quiet);
+    transition: background-color 0s var(--ui-press-delay);
+}
+.ui-select[aria-expanded="true"] {
+    background: var(--ui-quiet);
 }
 </style>

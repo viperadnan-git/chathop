@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { Snippet } from "svelte";
 import { impact } from "../telegram/haptics";
 import Icon from "./Icon.svelte";
 
@@ -10,6 +11,7 @@ let {
     status = "",
     describedby,
     autofocus = false,
+    found,
     oninput,
 }: {
     value?: string;
@@ -17,12 +19,16 @@ let {
     /** The placeholder, unless it says something else. */
     label?: string;
     name?: string;
-    /** Puts a mark in the magnifier's place. */
-    status?: "" | "error";
+    /** error: a mark in the magnifier's place. busy: a spinner in the clear
+     * button's. */
+    status?: "" | "error" | "busy";
     /** The id of the text that explains an error. */
     describedby?: string;
     /** For a page that is there to fill this field in. */
     autofocus?: boolean;
+    /** Who was found: an Avatar in the magnifier's place. Holds the text as
+     * it is until it is cleared. */
+    found?: Snippet;
     oninput?: (value: string) => void;
 } = $props();
 
@@ -34,9 +40,11 @@ function set(next: string) {
 }
 </script>
 
-<label class="ui-search-field">
+<label class={["ui-search-field", { found }]}>
     <span class={["icon", status]}>
-        {#if status === "error"}
+        {#if found}
+            {@render found()}
+        {:else if status === "error"}
             <Icon name="alert" size={20} />
         {:else}
             <Icon name="search" size={17} />
@@ -50,6 +58,8 @@ function set(next: string) {
         {placeholder}
         {name}
         {autofocus}
+        readonly={!!found}
+        aria-busy={status === "busy"}
         aria-label={label ?? placeholder}
         aria-invalid={status === "error"}
         aria-describedby={describedby}
@@ -59,9 +69,10 @@ function set(next: string) {
         autocapitalize="off"
         autocomplete="off"
     />
-    {#if value}
+    <span class="end">
         <button
             type="button"
+            class={{ shown: value && status !== "busy" }}
             aria-label="Clear"
             onclick={() => {
                 impact();
@@ -71,7 +82,10 @@ function set(next: string) {
         >
             <Icon name="close" size={18} />
         </button>
-    {/if}
+        <span class={["spinner", { shown: status === "busy" }]}>
+            <Icon name="spinner" size={18} spin={status === "busy"} />
+        </span>
+    </span>
 </label>
 
 <style>
@@ -100,7 +114,7 @@ input {
     flex: 1;
     min-width: 0;
     height: 100%;
-    padding: 12px var(--ui-row-pad) 12px 0;
+    padding: 12px 0;
     border: 0;
     border-radius: 0;
     appearance: none;
@@ -110,34 +124,42 @@ input {
     font-size: var(--ui-body);
     line-height: 18px;
 }
-/* The button brings the room to the edge. */
-input:has(+ button) {
-    padding-right: 0;
+.found .icon {
+    padding-left: 0;
+}
+.found input {
+    font-weight: var(--ui-weight-badge);
+    cursor: default;
 }
 input::-webkit-search-cancel-button {
     appearance: none;
-}
-input::placeholder {
-    color: var(--ui-muted);
-    opacity: 1;
 }
 /* The caret shows focus, as in BotFather. */
 input:focus {
     outline: none;
 }
-button {
+.end {
     flex: none;
+    display: grid;
+}
+/* In one place: each fades as the other takes it. live */
+button,
+.spinner {
+    grid-area: 1 / 1;
     display: grid;
     place-items: center;
     width: var(--ui-field);
     height: var(--ui-field);
     color: var(--ui-muted);
-    transition: opacity var(--ui-quick) var(--ui-ease);
+    visibility: hidden;
+    opacity: 0;
+    transition:
+        visibility var(--ui-swift) var(--ui-ease),
+        opacity var(--ui-swift) var(--ui-ease);
 }
-@media (hover: hover) and (pointer: fine) {
-    button:hover {
-        opacity: var(--ui-hover-fade);
-    }
+.shown {
+    visibility: visible;
+    opacity: 1;
 }
 button:active {
     opacity: var(--ui-press-fade);

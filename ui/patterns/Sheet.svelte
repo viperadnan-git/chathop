@@ -20,11 +20,11 @@ let { covered = false, children }: { covered?: boolean; children: Snippet } =
     overflow-y: auto;
     overscroll-behavior: contain;
     background: var(--ui-page);
-    animation: sheet-in var(--ui-slow) var(--ui-ease-sheet);
+    animation: sheet-in var(--ui-swift) var(--ui-ease-page);
 }
 @keyframes sheet-in {
     from {
-        transform: translateY(14px);
+        transform: scale(1.02);
         opacity: 0;
     }
 }

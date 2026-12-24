@@ -13,6 +13,8 @@ let {
     mono = false,
     status = "",
     clearable = false,
+    readonly = false,
+    maxlength,
     autofocus = false,
     oninput,
 }: {
@@ -29,6 +31,9 @@ let {
     status?: "" | "error";
     /** Shows a button that empties the field while it holds something. */
     clearable?: boolean;
+    /** Shows a value that cannot be changed here. */
+    readonly?: boolean;
+    maxlength?: number;
     /** For a page that is there to fill this field in. */
     autofocus?: boolean;
     /** For a field whose stored form differs from what is typed. */
@@ -53,6 +58,8 @@ function set(next: string) {
         {value}
         {placeholder}
         {autofocus}
+        {readonly}
+        {maxlength}
         aria-label={label}
         aria-invalid={status === "error"}
         aria-describedby={describedby}
@@ -61,9 +68,10 @@ function set(next: string) {
         autocapitalize="off"
         autocomplete="off"
     />
-    {#if clearable && value}
+    {#if clearable}
         <button
             type="button"
+            class={{ shown: value }}
             aria-label="Clear"
             onclick={() => {
                 impact();
@@ -78,6 +86,7 @@ function set(next: string) {
 
 <style>
 .ui-input {
+    position: relative;
     display: flex;
     align-items: center;
     height: var(--ui-field);
@@ -108,37 +117,42 @@ input {
     padding-left: 0;
 }
 .error input {
-    color: var(--ui-danger);
+    color: var(--ui-danger-bg);
+    transition: color 50ms ease-in;
 }
-/* The button brings the room to the edge. */
-input:has(+ button) {
-    padding-right: 0;
+input:read-only {
+    color: var(--ui-muted);
+    cursor: default;
+}
+/* Text stops short of the button that lies over its end. */
+input:has(+ .shown) {
+    padding-right: var(--ui-field);
 }
 .mono input {
     font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
     font-size: var(--ui-note);
-}
-input::placeholder {
-    color: var(--ui-muted);
-    opacity: 1;
 }
 /* The caret shows focus, as in BotFather. */
 input:focus {
     outline: none;
 }
 button {
-    flex: none;
+    position: absolute;
+    right: 0;
     display: grid;
     place-items: center;
     width: var(--ui-field);
     height: var(--ui-field);
     color: var(--ui-muted);
-    transition: opacity var(--ui-quick) var(--ui-ease);
+    visibility: hidden;
+    opacity: 0;
+    transition:
+        visibility var(--ui-swift) var(--ui-ease),
+        opacity var(--ui-swift) var(--ui-ease);
 }
-@media (hover: hover) and (pointer: fine) {
-    button:hover {
-        opacity: var(--ui-hover-fade);
-    }
+.shown {
+    visibility: visible;
+    opacity: 1;
 }
 button:active {
     opacity: var(--ui-press-fade);

@@ -86,25 +86,37 @@
             "name": "SecretField",
             "type": "registry:ui",
             "files": [{ "path": "primitives/SecretField.svelte" }],
-            "registryDependencies": ["tokens", "Icon"]
+            "registryDependencies": ["tokens", "telegram", "Icon"]
+        },
+        {
+            "name": "Menu",
+            "type": "registry:ui",
+            "files": [{ "path": "primitives/Menu.svelte" }],
+            "registryDependencies": ["tokens", "Icon", "Screen"]
         },
         {
             "name": "Select",
             "type": "registry:ui",
             "files": [{ "path": "primitives/Select.svelte" }],
-            "registryDependencies": ["tokens", "telegram", "Icon"]
+            "registryDependencies": [
+                "tokens",
+                "telegram",
+                "Icon",
+                "Menu",
+                "Row"
+            ]
         },
         {
             "name": "Dropzone",
             "type": "registry:ui",
             "files": [{ "path": "primitives/Dropzone.svelte" }],
-            "registryDependencies": ["tokens", "telegram", "Icon"]
+            "registryDependencies": ["tokens", "telegram", "Icon", "Menu"]
         },
         {
             "name": "Check",
             "type": "registry:ui",
             "files": [{ "path": "primitives/Check.svelte" }],
-            "registryDependencies": ["tokens", "telegram", "Icon"]
+            "registryDependencies": ["tokens", "telegram", "Icon", "Row"]
         },
         {
             "name": "Segmented",
@@ -143,13 +155,19 @@
             "name": "Footnote",
             "type": "registry:ui",
             "files": [{ "path": "patterns/Footnote.svelte" }],
-            "registryDependencies": ["tokens"]
+            "registryDependencies": ["tokens", "Icon"]
         },
         {
             "name": "Row",
             "type": "registry:ui",
             "files": [{ "path": "patterns/Row.svelte" }],
             "registryDependencies": ["tokens", "telegram", "Icon", "Badge"]
+        },
+        {
+            "name": "Expand",
+            "type": "registry:ui",
+            "files": [{ "path": "patterns/Expand.svelte" }],
+            "registryDependencies": ["tokens"]
         },
         {
             "name": "ButtonPair",
@@ -189,6 +207,15 @@
                 { "path": "patterns/confirm.svelte.ts" }
             ],
             "registryDependencies": ["tokens", "Button"]
+        },
+        {
+            "name": "Toast",
+            "type": "registry:ui",
+            "files": [
+                { "path": "patterns/Toast.svelte" },
+                { "path": "patterns/notice.svelte.ts" }
+            ],
+            "registryDependencies": ["tokens", "Icon"]
         },
         {
             "name": "Sheet",

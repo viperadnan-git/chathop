@@ -1,13 +1,15 @@
 <script lang="ts">
-import type { Snippet } from "svelte";
+import { type Snippet, tick } from "svelte";
 import { impact, selection } from "../telegram/haptics";
 import Icon from "./Icon.svelte";
+import Menu from "./Menu.svelte";
 
 let {
     file = $bindable(),
     label,
     caption,
     accept = "image/*",
+    busy = false,
     action,
     onchange,
 }: {
@@ -16,6 +18,8 @@ let {
     /** A line under the picture, in the same frame. */
     caption?: string;
     accept?: string;
+    /** Uploading: the picture is blurred. */
+    busy?: boolean;
     /** Under the frame: a pill Button. Gets the function that opens the
      * picker. */
     action?: Snippet<[() => void]>;
@@ -24,6 +28,8 @@ let {
 
 let input: HTMLInputElement;
 let preview = $state("");
+let menu = $state(false);
+const id = $props.id();
 
 $effect(() => {
     if (!file) return;
@@ -35,10 +41,7 @@ $effect(() => {
     };
 });
 
-function pick() {
-    const next = input.files?.[0];
-    // Emptied, so the same file can be picked again after a clear.
-    input.value = "";
+function take(next?: File) {
     // A dropped file is not held to `accept`.
     if (!next?.type.startsWith("image/")) return;
     file = next;
@@ -46,36 +49,67 @@ function pick() {
     onchange?.(next);
 }
 
-function clear() {
+async function clear() {
     file = null;
     impact();
     onchange?.(null);
+    await tick();
     input.focus();
 }
 </script>
 
 <div class="ui-dropzone">
-    <div class={["frame", { filled: preview, captioned: caption }]}>
-        <div class="target">
+    <div class={["frame", { filled: preview, captioned: caption, busy }]}>
+        <Menu
+            {id}
+            bind:open={menu}
+            {label}
+            align="end"
+            items={[
+                { label: "Replace picture", onclick: () => input.click() },
+                { label: "Remove picture", onclick: clear },
+            ]}
+        />
+        <div class={["target", { open: menu }]}>
             {#if preview}
                 <img src={preview} alt={file?.name} />
             {:else}
                 <Icon name="camera" size={28} />
             {/if}
-            <!-- Invisible over the target: it takes the tap and the drop. -->
+            <!-- Both lie invisible over the target and take the tap and the
+                 drop: the picker while it is empty, then the menu's button. -->
             <input
                 bind:this={input}
                 type="file"
                 {accept}
                 aria-label={label}
-                onchange={pick}
+                hidden={!!preview}
+                onchange={() => {
+                    const next = input.files?.[0];
+                    // Emptied, so the same file can be picked again.
+                    input.value = "";
+                    take(next);
+                }}
             />
+            {#if preview}
+                <button
+                    type="button"
+                    aria-label="{label}: replace or remove"
+                    aria-haspopup="menu"
+                    aria-expanded={menu}
+                    aria-controls={id}
+                    onclick={() => {
+                        impact("soft");
+                        menu = !menu;
+                    }}
+                    ondragover={(event) => event.preventDefault()}
+                    ondrop={(event) => {
+                        event.preventDefault();
+                        take(event.dataTransfer?.files[0]);
+                    }}
+                ></button>
+            {/if}
         </div>
-        {#if preview}
-            <button type="button" aria-label="Remove picture" onclick={clear}>
-                <Icon name="close" size={18} />
-            </button>
-        {/if}
         {#if caption}<div class="caption">{caption}</div>{/if}
     </div>
     {#if action}
@@ -137,7 +171,15 @@ img {
     height: calc(100% + 6px);
     object-fit: cover;
 }
-input {
+.busy img {
+    filter: blur(15px);
+}
+/* Over its menu's scrim. */
+.open {
+    z-index: var(--ui-z-dialog);
+}
+input,
+button {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -145,7 +187,7 @@ input {
     opacity: 0;
     cursor: pointer;
 }
-.frame:has(input:focus-visible) {
+.frame:has(.target > :focus-visible) {
     outline: 2px solid var(--ui-accent);
     outline-offset: 2px;
 }
@@ -164,51 +206,7 @@ input {
     inset: -3px;
     border-radius: 0;
 }
-@media (hover: hover) and (pointer: fine) {
-    .target:hover::after {
-        background: var(--ui-hover);
-        opacity: 1;
-    }
-}
 .target:active::after {
-    background: var(--ui-press);
-    opacity: 1;
-    transition-delay: var(--ui-press-delay);
-}
-button {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    display: grid;
-    place-items: center;
-    width: var(--ui-pill);
-    height: var(--ui-pill);
-    border-radius: 50%;
-    background: var(--ui-quiet);
-    color: var(--ui-text);
-}
-/* The tap target. */
-button::before {
-    content: "";
-    position: absolute;
-    inset: -8px;
-}
-button::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    background: var(--ui-press);
-    opacity: 0;
-    transition: opacity var(--ui-quick) var(--ui-ease);
-}
-@media (hover: hover) and (pointer: fine) {
-    button:hover::after {
-        background: var(--ui-hover);
-        opacity: 1;
-    }
-}
-button:active::after {
     background: var(--ui-press);
     opacity: 1;
     transition-delay: var(--ui-press-delay);

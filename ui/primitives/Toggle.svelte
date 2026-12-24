@@ -41,7 +41,7 @@ let {
     padding: var(--inset);
     border-radius: var(--ui-r-pill);
     background: var(--ui-toggle-off);
-    transition: background-color var(--ui-swift) var(--ui-ease);
+    transition: background-color 0.1s ease-in; /* live */
 }
 /* The tap area: as tall as a row, or all of the row it sits in. */
 .ui-toggle::after {
@@ -61,7 +61,7 @@ let {
     height: var(--ui-toggle-knob);
     border-radius: 50%;
     background: var(--ui-card);
-    transition: transform var(--ui-swift) var(--ui-ease);
+    transition: transform 0.3s cubic-bezier(0.23, 1, 0.32, 1); /* live */
 }
 .on .knob {
     transform: translateX(

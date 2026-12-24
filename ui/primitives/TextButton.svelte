@@ -45,11 +45,6 @@ let {
 .danger {
     color: var(--ui-danger);
 }
-@media (hover: hover) and (pointer: fine) {
-    .ui-text-button:hover:not(:disabled) {
-        opacity: var(--ui-hover-fade);
-    }
-}
 .ui-text-button:is(:active, :global(.ui-pressed *)):not(:disabled) {
     opacity: var(--ui-press-fade);
     transition-delay: var(--ui-press-delay);

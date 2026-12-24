@@ -43,6 +43,7 @@ let {
 
 <style>
 .ui-button {
+    --dark: color-mix(in srgb, var(--fill) var(--ui-fill-hover), black);
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -51,6 +52,7 @@ let {
     min-height: var(--ui-button);
     padding: 12px 20px;
     border-radius: var(--ui-r-button);
+    background-color: var(--fill);
     font-size: var(--ui-body);
     font-weight: var(--ui-weight-button);
     line-height: 20px;
@@ -73,15 +75,15 @@ let {
     inset: calc((var(--ui-pill) - var(--ui-tap)) / 2) 0;
 }
 .accent {
-    background: var(--ui-button-bg);
+    --fill: var(--ui-button-bg);
     color: var(--ui-on-accent);
 }
 .danger {
-    background: var(--ui-danger-bg);
+    --fill: var(--ui-danger-bg);
     color: var(--ui-on-danger);
 }
 .quiet {
-    background: var(--ui-quiet);
+    --fill: var(--ui-quiet);
     color: var(--ui-text);
 }
 .content {
@@ -99,26 +101,15 @@ let {
     display: grid;
     place-items: center;
 }
-/* The press tint, over whichever fill the tone has. */
-.ui-button::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: var(--ui-press);
-    opacity: 0;
-    transition: opacity var(--ui-quick) var(--ui-ease);
-}
+/* The fill darkens, at once; a quiet one changes under a finger only. live */
 @media (hover: hover) and (pointer: fine) {
-    .ui-button:hover:not(:disabled)::after {
-        background: var(--ui-hover);
-        opacity: 1;
+    .ui-button:hover:not(:disabled, .quiet) {
+        background-color: var(--dark);
     }
 }
-.ui-button:is(:active, :global(.ui-pressed *)):not(:disabled)::after {
-    background: var(--ui-press);
-    opacity: 1;
-    transition-delay: var(--ui-press-delay);
+.ui-button:is(:active, :global(.ui-pressed *)):not(:disabled) {
+    background-color: var(--dark);
+    transition: background-color 0s var(--ui-press-delay);
 }
 .ui-button:disabled {
     cursor: default;

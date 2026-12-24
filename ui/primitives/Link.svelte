@@ -46,11 +46,6 @@ let {
     text-align: inherit;
     transition: opacity var(--ui-quick) var(--ui-ease);
 }
-@media (hover: hover) and (pointer: fine) {
-    .ui-link:hover {
-        opacity: var(--ui-hover-fade);
-    }
-}
 .ui-link:is(:active, :global(.ui-pressed *)) {
     opacity: var(--ui-press-fade);
     transition-delay: var(--ui-press-delay);

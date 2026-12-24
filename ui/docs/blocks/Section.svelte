@@ -17,12 +17,13 @@ let language = $state("");
     <h2>Section</h2>
     <div class="group">
         <Section title="List">
-            {#snippet trailing()}
+            {#snippet trailing(heading)}
                 <Select
                     bind:value={language}
                     {options}
                     label="Language"
                     icon="globe"
+                    anchor={heading}
                 />
                 <TextButton label="Edit" onclick={() => {}} />
             {/snippet}
