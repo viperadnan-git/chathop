@@ -98,24 +98,22 @@ import `sdk`.
 
 ## Front-end rules
 
-- Read [src/lib/ui/README.md](src/lib/ui/README.md) first. Build a screen from
-  `Screen` (or `Sheet`), `Hero`, `Section`, `Row` and `MainButton`, imported
-  through `$ui`.
-- The kit imports nothing outside its folder and knows nothing of this app.
-  App-only components live in `src/lib/components/`.
+- **`src/lib/ui/` is a separate library that happens to live in this repo.**
+  Read [src/lib/ui/README.md](src/lib/ui/README.md) before building a screen
+  or touching the folder: it says what belongs in the kit, lists every
+  component, and its rules are binding here. Never add anything specific to
+  this app to the kit.
+- Import the kit through `$ui`. What only this app needs lives in
+  `src/lib/components/` and `src/app.css`, under names without the `ui-` or
+  `--ui-` prefix.
 - Back is Telegram's own button, never one on the page. A page's main action
   is `MainButton`.
-- **Colours come from the theme.** Use the `--ui-*` tokens in
-  `src/lib/ui/tokens.css` (they wrap Telegram's `--tg-theme-*`). Never
-  hard-code a colour, opacity or size that has a token.
-- **A new kit component** (`src/lib/ui/`) needs the tokens and a row in
-  `src/lib/ui/README.md`.
-- **Don't restyle a component from outside** with `:global(.ui-…)`; give it a
-  prop or variant.
-- Biome enforces this (`biome.jsonc`, plugins in `scripts/lint/`): it fails on
-  a colour literal or a `--tg-theme-*` outside `tokens.css`, a selector for a
-  `ui-` class or a `--ui-*` set outside the kit, and a kit import not through
-  `$ui` or one that leaves the kit.
+- **Colours come from the theme.** Use the `--ui-*` tokens; never hard-code a
+  colour, opacity or size that has one. Don't restyle a kit component from
+  outside with `:global(.ui-…)`; give it a prop or variant.
+- Biome enforces this (`biome.jsonc`, plugins in `scripts/lint/`). When it
+  refuses a `--ui-*` value or a `ui-` selector outside the kit, rename it in
+  the app; moving it into the kit to pass is the mistake.
 - Google Sans loads from tags in `index.html`; without them the kit falls back
   to the system font.
 - **Copy:** sentence case; the bot speaks as "I". An error says what is wrong
