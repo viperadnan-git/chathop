@@ -147,6 +147,8 @@
     /* Lifts Segmented's thumb off a light track. */
     --ui-thumb-shadow: 0 0 0 0.5px rgb(0 0 0 / 4%), 0 1px 2px rgb(0 0 0 / 16%);
 
+    --ui-scrim: rgb(0 0 0 / 50%); /* over the page, behind a dialog */
+
     /* The rail joining a source to its destinations is drawn, not a gap, so
        it has to lift off the card rather than sink into it. */
     --ui-rail: color-mix(in srgb, var(--ui-text) 13%, transparent);

@@ -117,6 +117,96 @@
             "type": "registry:ui",
             "files": [{ "path": "primitives/Choices.svelte" }],
             "registryDependencies": ["tokens", "telegram", "Icon"]
+        },
+        {
+            "name": "Screen",
+            "type": "registry:ui",
+            "files": [
+                { "path": "patterns/Screen.svelte" },
+                { "path": "patterns/covered.ts" }
+            ],
+            "registryDependencies": ["tokens"]
+        },
+        {
+            "name": "Hero",
+            "type": "registry:ui",
+            "files": [{ "path": "patterns/Hero.svelte" }],
+            "registryDependencies": ["tokens", "Badge"]
+        },
+        {
+            "name": "Section",
+            "type": "registry:ui",
+            "files": [{ "path": "patterns/Section.svelte" }],
+            "registryDependencies": ["tokens"]
+        },
+        {
+            "name": "Footnote",
+            "type": "registry:ui",
+            "files": [{ "path": "patterns/Footnote.svelte" }],
+            "registryDependencies": ["tokens"]
+        },
+        {
+            "name": "Row",
+            "type": "registry:ui",
+            "files": [{ "path": "patterns/Row.svelte" }],
+            "registryDependencies": ["tokens", "telegram", "Icon", "Badge"]
+        },
+        {
+            "name": "ButtonPair",
+            "type": "registry:ui",
+            "files": [{ "path": "patterns/ButtonPair.svelte" }],
+            "registryDependencies": ["tokens"]
+        },
+        {
+            "name": "BottomBar",
+            "type": "registry:ui",
+            "files": [{ "path": "patterns/BottomBar.svelte" }],
+            "registryDependencies": ["tokens", "telegram", "Button", "Screen"]
+        },
+        {
+            "name": "EmptyState",
+            "type": "registry:ui",
+            "files": [{ "path": "patterns/EmptyState.svelte" }],
+            "registryDependencies": ["tokens"]
+        },
+        {
+            "name": "PageFooter",
+            "type": "registry:ui",
+            "files": [{ "path": "patterns/PageFooter.svelte" }],
+            "registryDependencies": ["tokens"]
+        },
+        {
+            "name": "Alert",
+            "type": "registry:ui",
+            "files": [{ "path": "patterns/Alert.svelte" }],
+            "registryDependencies": ["tokens", "Icon"]
+        },
+        {
+            "name": "Dialog",
+            "type": "registry:ui",
+            "files": [
+                { "path": "patterns/Dialog.svelte" },
+                { "path": "patterns/confirm.svelte.ts" }
+            ],
+            "registryDependencies": ["tokens", "Button"]
+        },
+        {
+            "name": "Sheet",
+            "type": "registry:ui",
+            "files": [{ "path": "patterns/Sheet.svelte" }],
+            "registryDependencies": ["tokens", "Screen"]
+        },
+        {
+            "name": "Shimmer",
+            "type": "registry:ui",
+            "files": [{ "path": "patterns/Shimmer.svelte" }],
+            "registryDependencies": ["tokens"]
+        },
+        {
+            "name": "StableText",
+            "type": "registry:ui",
+            "files": [{ "path": "patterns/StableText.svelte" }],
+            "registryDependencies": ["tokens"]
         }
     ]
 }

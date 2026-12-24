@@ -108,13 +108,21 @@ type BottomState = {
 };
 
 let tap: (() => void) | undefined;
+let holder: object | undefined;
 
 /** Shows, updates or (null) hides Telegram's bottom button. False when there is
- * none to drive. */
-export function bottomButton(state: BottomState | null, app = webApp): boolean {
+ * none to drive. An owner's null leaves a button that another owner holds. */
+export function bottomButton(
+    state: BottomState | null,
+    app = webApp,
+    owner?: object,
+): boolean {
     const button = app?.MainButton;
     // The script defines MainButton in a plain browser too, drawing nothing.
     if (!button || app.platform === "unknown") return false;
+
+    if (!state && owner && holder && holder !== owner) return true;
+    holder = state ? owner : undefined;
 
     if (tap) button.offClick(tap);
     tap = state?.onclick;

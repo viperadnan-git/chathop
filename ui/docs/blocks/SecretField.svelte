@@ -13,6 +13,7 @@ import SecretField from "../../primitives/SecretField.svelte";
 <style>
 .card {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--ui-gap);
     padding: var(--ui-row-pad);
 }

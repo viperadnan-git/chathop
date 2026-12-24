@@ -62,3 +62,25 @@ test("busy shows progress and blocks taps", () => {
     expect(app.progress).toBe(true);
     expect(app.params.is_active).toBe(false);
 });
+test("an owner's release leaves another owner's button alone", () => {
+    const [a, b] = [{}, {}];
+    const done = () => {};
+    bottomButton({ label: "Save", onclick() {} }, app, a);
+    bottomButton({ label: "Done", onclick: done }, app, b);
+    bottomButton(null, app, a);
+    expect(app.params.is_visible).toBe(true);
+    expect(app.params.text).toBe("Done");
+    expect(app.handlers).toEqual([done]);
+
+    bottomButton(null, app, b);
+    expect(app.params.is_visible).toBe(false);
+    expect(app.handlers).toEqual([]);
+});
+test("a release with nobody holding the button keeps it hidden", () => {
+    const a = {};
+    bottomButton({ label: "Save", onclick() {} }, app, a);
+    bottomButton(null, app, a);
+    expect(() => bottomButton(null, app, a)).not.toThrow();
+    expect(app.params.is_visible).toBe(false);
+    expect(app.handlers).toEqual([]);
+});
