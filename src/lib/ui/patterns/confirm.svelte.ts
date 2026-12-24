@@ -1,7 +1,10 @@
 import { popup } from "../telegram";
 
-/** Set `native` to false to always draw the kit's Dialog. */
+/** For every dialog: set `native` to false to always draw the kit's Dialog. */
 export const dialogs = { native: true };
+
+/** For one dialog, over `dialogs`. */
+export type DialogOptions = { native?: boolean };
 
 type Request = {
     title: string;
@@ -15,9 +18,12 @@ type Request = {
 export const dialog = $state<{ current: Request | null }>({ current: null });
 
 // Telegram's own popup where it can show this one, the Dialog where not.
-function open(req: Omit<Request, "settle">): Promise<boolean> {
+function open(
+    req: Omit<Request, "settle">,
+    options?: DialogOptions,
+): Promise<boolean> {
     const shown =
-        dialogs.native &&
+        (options?.native ?? dialogs.native) &&
         popup({
             title: req.title,
             message: req.body.join("\n\n"),
@@ -60,19 +66,30 @@ export const ask = (
     body: string | string[],
     confirmLabel?: string,
     destructive = true,
+    options?: DialogOptions,
 ): Promise<boolean> =>
-    open({
-        title,
-        body: Array.isArray(body) ? body : [body],
-        confirmLabel,
-        destructive,
-        cancellable: true,
-    });
+    open(
+        {
+            title,
+            body: Array.isArray(body) ? body : [body],
+            confirmLabel,
+            destructive,
+            cancellable: true,
+        },
+        options,
+    );
 
-export const alert = (title: string, body: string | string[]): Promise<void> =>
-    open({
-        title,
-        body: Array.isArray(body) ? body : [body],
-        destructive: false,
-        cancellable: false,
-    }).then(() => {});
+export const alert = (
+    title: string,
+    body: string | string[],
+    options?: DialogOptions,
+): Promise<void> =>
+    open(
+        {
+            title,
+            body: Array.isArray(body) ? body : [body],
+            destructive: false,
+            cancellable: false,
+        },
+        options,
+    ).then(() => {});
