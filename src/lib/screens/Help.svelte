@@ -1,15 +1,17 @@
 <script lang="ts">
+import Expand from "$ui/patterns/Expand.svelte";
+import Footnote from "$ui/patterns/Footnote.svelte";
+import Hero from "$ui/patterns/Hero.svelte";
+import Row from "$ui/patterns/Row.svelte";
+import Screen from "$ui/patterns/Screen.svelte";
+import Section from "$ui/patterns/Section.svelte";
+import Icon from "$ui/primitives/Icon.svelte";
+import AppFooter from "../components/AppFooter.svelte";
 import SyntaxList from "../components/SyntaxList.svelte";
 import { project } from "../project";
-import Card from "../ui/Card.svelte";
-import Heading from "../ui/Heading.svelte";
-import Hero from "../ui/Hero.svelte";
-import Icon from "../ui/Icon.svelte";
-import Note from "../ui/Note.svelte";
-import Screen from "../ui/Screen.svelte";
 
-let { onback, backLabel = "Back" }: { onback: () => void; backLabel?: string } =
-    $props();
+// The shell passes what the old header used; Telegram draws both now.
+let _: { onback?: () => void; backLabel?: string } = $props();
 
 const chatFormats: [string, string][] = [
     ["-1001234567890", "Chat id of a channel or supergroup"],
@@ -60,71 +62,55 @@ const faq = [
         a: "Bold, links and the rest survive every caption edit — offsets are recomputed around each change rather than dropped.",
     },
 ];
+
+const open = $state(faq.map(() => false));
 </script>
 
-<Screen {onback} {backLabel} title="Help" credit>
+<Screen>
     <Hero title="Help">
-        {#snippet glyph()}<Icon name="help" size={46} stroke={1.6} />{/snippet}
+        {#snippet media()}<Icon name="help" size={48} />{/snippet}
         {#snippet lede()}{project.tagline}{/snippet}
     </Hero>
 
-    <Heading title="Naming a chat" />
-    <SyntaxList items={chatFormats} />
-    <Note>Anywhere a chat is expected, any of these will do.</Note>
+    <Section title="Naming a chat">
+        <SyntaxList items={chatFormats} />
+        {#snippet note()}
+            <Footnote>Anywhere a chat is expected, any of these will do.</Footnote>
+        {/snippet}
+    </Section>
 
-    <Heading title="Commands" />
-    <SyntaxList items={commands} />
-    <Note>
-        Everyone has their own forwards. You must be an admin of the chat you
-        forward into.
-    </Note>
+    <Section title="Commands">
+        <SyntaxList items={commands} />
+        {#snippet note()}
+            <Footnote>
+                Everyone has their own forwards. You must be an admin of the
+                chat you forward into.
+            </Footnote>
+        {/snippet}
+    </Section>
 
-    <Heading title="If you run this bot" />
-    <SyntaxList items={adminCommands} />
-    <Note>Only whoever claimed the bot can use these.</Note>
+    <Section title="If you run this bot">
+        <SyntaxList items={adminCommands} />
+        {#snippet note()}
+            <Footnote>Only whoever claimed the bot can use these.</Footnote>
+        {/snippet}
+    </Section>
 
-    <Heading title="Questions" />
-    <Card>
-        {#each faq as item}
-            <details>
-                <summary>{item.q}</summary>
-                <p>{item.a}</p>
-            </details>
+    <Section title="Questions">
+        {#each faq as item, i (item.q)}
+            <Row
+                label={item.q}
+                aria-expanded={open[i]}
+                aria-controls="answer-{i}"
+                onclick={() => (open[i] = !open[i])}
+            >
+                {#snippet aside()}<Icon name="arrow" size={14} />{/snippet}
+            </Row>
+            <Expand id="answer-{i}" open={open[i]}>
+                <Footnote>{item.a}</Footnote>
+            </Expand>
         {/each}
-    </Card>
-</Screen>
+    </Section>
 
-<style>
-details:not(:last-child) {
-    box-shadow: inset 0 -1px 0 var(--ui-separator);
-}
-summary {
-    list-style: none;
-    padding: 15px var(--ui-gutter);
-    font-size: var(--ui-body);
-    cursor: pointer;
-}
-summary::-webkit-details-marker {
-    display: none;
-}
-summary::after {
-    content: "";
-    float: right;
-    width: 8px;
-    height: 8px;
-    margin-top: 6px;
-    border-right: 2px solid var(--ui-muted);
-    border-bottom: 2px solid var(--ui-muted);
-    transform: rotate(-45deg);
-}
-details[open] summary::after {
-    transform: rotate(45deg);
-}
-details p {
-    margin: 0;
-    padding: 0 var(--ui-gutter) 15px;
-    font-size: var(--ui-note);
-    line-height: 1.45;
-    color: var(--ui-muted);
-}
-</style>
+    <AppFooter />
+</Screen>

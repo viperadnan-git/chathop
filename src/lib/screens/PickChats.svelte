@@ -20,31 +20,28 @@ export type PickMode =
 </script>
 
 <script lang="ts">
+import Alert from "$ui/patterns/Alert.svelte";
+import BottomBar from "$ui/patterns/BottomBar.svelte";
+import Footnote from "$ui/patterns/Footnote.svelte";
+import Hero from "$ui/patterns/Hero.svelte";
+import Row from "$ui/patterns/Row.svelte";
+import Section from "$ui/patterns/Section.svelte";
+import Sheet from "$ui/patterns/Sheet.svelte";
+import Icon from "$ui/primitives/Icon.svelte";
+import IconButton from "$ui/primitives/IconButton.svelte";
 import * as api from "../api";
-import Chat from "../components/Chat.svelte";
+import ChatAvatar from "../components/ChatAvatar.svelte";
 import ChatChooser from "../components/ChatChooser.svelte";
 import CopyId from "../components/CopyId.svelte";
-import RepoCard from "../components/RepoCard.svelte";
+import RepoRow from "../components/RepoRow.svelte";
 import { run } from "../haptics";
 import { until } from "../poll";
 import { requestChat, TOO_OLD } from "../telegram";
-import Alert from "../ui/Alert.svelte";
-import Button from "../ui/Button.svelte";
-import Card from "../ui/Card.svelte";
-import HeaderAction from "../ui/HeaderAction.svelte";
-import Heading from "../ui/Heading.svelte";
-import Hero from "../ui/Hero.svelte";
-import Icon from "../ui/Icon.svelte";
-import IconButton from "../ui/IconButton.svelte";
-import Note from "../ui/Note.svelte";
-import Row from "../ui/Row.svelte";
-import Sheet from "../ui/Sheet.svelte";
 
 type Kind = "channel" | "group";
 
 let {
     mode,
-    onclose,
     oncreated,
     onstale,
 }: {
@@ -72,16 +69,17 @@ const open: Role = $derived(kept ? other(kept) : "source");
 const copy = $derived(
     mode.kind === "swap"
         ? {
-              title: "Change chat",
-              hero: `Change ${mode.end}`,
-              icon: "swap",
+              title: `Change ${mode.end}`,
+              icon: "swap" as const,
               go: `Use this ${mode.end}`,
               busy: "Changing…",
           }
         : {
-              title: "Add forwarding",
-              hero: mode.kind === "add" ? "Add a destination" : "Choose two chats",
-              icon: "forward",
+              title:
+                  mode.kind === "add"
+                      ? "Add a destination"
+                      : "Choose two chats",
+              icon: "forward" as const,
               go: "Start forwarding",
               busy: "Setting it up…",
           },
@@ -243,65 +241,42 @@ async function startOver() {
 </script>
 
 {#snippet field(role: Role, chosen: PickedChat | null)}
-    <Card>
-        {#if waiting === role}
-            <Row label="Waiting for Telegram…">
-                {#snippet leading()}<Icon name="spinner" size={20} />{/snippet}
-            </Row>
-        {:else if chosen && (kept === role || asking !== role)}
-            {#snippet id()}<CopyId id={chosen.chatId} />{/snippet}
-            {#snippet change()}
-                <IconButton
-                    name="edit"
-                    variant="normal"
-                    label="Change {chosen.name || 'this chat'}"
-                    onclick={() => (asking = role)}
-                />
-            {/snippet}
-            <!-- A kept end is shown, not chosen: nothing to change. -->
-            <div class="chosen">
-                <Chat
-                    chatId={chosen.chatId}
-                    name={chosen.name}
-                    description={id}
-                    trailing={kept === role ? undefined : change}
-                />
-            </div>
-        {:else}
-            <ChatChooser
-                onpick={(kind) => choose(role, kind)}
-                onfind={(input) => find(role, input)}
-                disabled={!!waiting || (!!finding && finding !== role)}
-                finding={finding === role}
+    {#if waiting === role}
+        <Row label="Waiting for Telegram…">
+            {#snippet leading()}<Icon name="spinner" size={20} />{/snippet}
+        </Row>
+    {:else if chosen && (kept === role || asking !== role)}
+        {#snippet change()}
+            <IconButton
+                name="edit"
+                label="Change {chosen.name || 'this chat'}"
+                onclick={() => (asking = role)}
             />
-        {/if}
-    </Card>
-{/snippet}
-
-{#snippet clearAction()}
-    <HeaderAction
-        label="Clear"
-        tone="danger"
-        prominent
-        disabled={kept
-            ? !(open === "source" ? pickedSource : pickedDest)
-            : !source && !dest}
-        onclick={startOver}
-    >
-        {#snippet leading()}<Icon name="undo" size={16} />{/snippet}
-    </HeaderAction>
-{/snippet}
-
-<Sheet
-    onback={onclose}
-    backLabel="Cancel"
-    title={copy.title}
-    action={clearAction}
->
-    <Hero title={copy.hero}>
-        {#snippet glyph()}
-            <Icon name={copy.icon} size={46} stroke={1.6} />
         {/snippet}
+        <!-- A kept end is shown, not chosen: nothing to change. -->
+        <Row
+            label={chosen.name || "Unnamed chat"}
+            strong
+            trailing={kept === role ? undefined : change}
+        >
+            {#snippet leading()}
+                <ChatAvatar chatId={chosen.chatId} name={chosen.name} />
+            {/snippet}
+            {#snippet detail()}<CopyId id={chosen.chatId} />{/snippet}
+        </Row>
+    {:else}
+        <ChatChooser
+            onpick={(kind) => choose(role, kind)}
+            onfind={(input) => find(role, input)}
+            disabled={!!waiting || (!!finding && finding !== role)}
+            finding={finding === role}
+        />
+    {/if}
+{/snippet}
+
+<Sheet>
+    <Hero title={copy.title}>
+        {#snippet media()}<Icon name={copy.icon} size={48} />{/snippet}
         {#snippet lede()}
             {#if current}
                 {open === "source" ? "Messages will come from" : "Messages will go to"}
@@ -319,43 +294,56 @@ async function startOver() {
 
     {#if error}
         <Alert>{error}</Alert>
-        {#if full}<Card><RepoCard /></Card>{/if}
+        {#if full}<Section><RepoRow /></Section>{/if}
     {/if}
 
-    <Heading title="Forward from" />
-    {@render field("source", source)}
-    {#if kept !== "source"}
-        <Note>
-            Channel or Group adds me as an admin, so I can read every message.
-            For a link or ID, add me first; in a channel, as an admin.
-        </Note>
-    {/if}
+    <Section title="Forward from">
+        {@render field("source", source)}
+        {#snippet note()}
+            {#if kept !== "source"}
+                <Footnote>
+                    Channel or Group adds me as an admin, so I can read every
+                    message. For a link or ID, add me first; in a channel, as
+                    an admin.
+                </Footnote>
+            {/if}
+        {/snippet}
+    </Section>
 
-    <Heading title="Forward to" />
-    {@render field("destination", dest)}
-    {#if kept !== "destination"}
-        <Note>
-            Channel or Group adds me with permission to post. For a link or ID,
-            I have to be able to post there already.
-        </Note>
-    {/if}
+    <Section title="Forward to">
+        {@render field("destination", dest)}
+        {#snippet note()}
+            {#if kept !== "destination"}
+                <Footnote>
+                    Channel or Group adds me with permission to post. For a
+                    link or ID, I have to be able to post there already.
+                </Footnote>
+            {/if}
+            {#if source && dest && source.chatId === dest.chatId}
+                <Footnote tone="danger">A chat cannot forward to itself.</Footnote>
+            {:else if unchanged}
+                <Footnote tone="danger">That is the chat it uses now.</Footnote>
+            {/if}
+        {/snippet}
+    </Section>
 
-    {#if source && dest && source.chatId === dest.chatId}
-        <Note tone="danger">A chat cannot forward to itself.</Note>
-    {:else if unchanged}
-        <Note tone="danger">That is the chat it uses now.</Note>
-    {/if}
+    <Section title="Actions">
+        <Row
+            label="Clear"
+            tone="danger"
+            disabled={kept
+                ? !(open === "source" ? pickedSource : pickedDest)
+                : !source && !dest}
+            onclick={startOver}
+        >
+            {#snippet leading()}<Icon name="undo" size={19} />{/snippet}
+        </Row>
+    </Section>
 
-    <Button
+    <BottomBar
         label={creating ? copy.busy : copy.go}
-        disabled={!ready || creating}
+        disabled={!ready}
+        busy={creating}
         onclick={create}
     />
 </Sheet>
-
-<style>
-.chosen {
-    display: flex;
-    padding: 9px var(--ui-gutter);
-}
-</style>

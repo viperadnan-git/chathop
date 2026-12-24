@@ -1,18 +1,20 @@
 <script lang="ts">
 import { bars, type Period, reasons as reasonsOf, total } from "$stats";
 import { FAILURES } from "$status";
+import Alert from "$ui/patterns/Alert.svelte";
+import Footnote from "$ui/patterns/Footnote.svelte";
+import Hero from "$ui/patterns/Hero.svelte";
+import Row from "$ui/patterns/Row.svelte";
+import Section from "$ui/patterns/Section.svelte";
+import Sheet from "$ui/patterns/Sheet.svelte";
+import Shimmer from "$ui/patterns/Shimmer.svelte";
+import Icon from "$ui/primitives/Icon.svelte";
 import * as api from "../api";
 import Activity, { PERIOD_NAME } from "../components/Activity.svelte";
 import Said from "../components/Said.svelte";
-import Alert from "../ui/Alert.svelte";
-import Card from "../ui/Card.svelte";
-import Heading from "../ui/Heading.svelte";
-import Note from "../ui/Note.svelte";
-import Row from "../ui/Row.svelte";
-import Sheet from "../ui/Sheet.svelte";
-import Shimmer from "../ui/Shimmer.svelte";
 
-let { onclose }: { onclose: () => void } = $props();
+// The shell still passes it; back is Telegram's own button now.
+let _: { onclose: () => void } = $props();
 
 let stats = $state<api.BotStats | null>(null);
 let error = $state("");
@@ -40,67 +42,80 @@ const unknown = $derived(
 
 {#snippet blank()}<Shimmer width="28px" />{/snippet}
 
-<Sheet title="Stats" onback={onclose}>
+{#snippet count(label: string, number?: number, description = "", danger = false)}
+    <Row
+        {label}
+        {description}
+        value={n(number)}
+        valueTone={danger ? "danger" : ""}
+        trailing={stats ? undefined : blank}
+    />
+{/snippet}
+
+<Sheet>
+    <Hero title="Stats">
+        {#snippet media()}<Icon name="stats" size={48} />{/snippet}
+        {#snippet lede()}What was forwarded, and what was not{/snippet}
+    </Hero>
+
     {#if error}
         <Alert>{error}</Alert>
     {:else}
         <!-- Drawn at once, each number a blank until the answer is here. -->
-        <Heading title="Every forward" />
-        <Card>
+        <Section title="Every forward">
             <Activity doc={stats?.stats} hour={stats?.hour} bind:period />
-            <Row label="Posts waiting to be sent" value={n(stats?.waiting)} trailing={stats ? undefined : blank} />
-        </Card>
-        <Note>Forwards that were deleted are no longer counted here.</Note>
+            {@render count("Posts waiting to be sent", stats?.waiting)}
+            {#snippet note()}
+                <Footnote>
+                    Forwards that were deleted are no longer counted here.
+                </Footnote>
+            {/snippet}
+        </Section>
 
         {#if reasons.length}
-            <Heading title="Not delivered" />
-            <Card>
-                {#each reasons as [code, n] (code)}
-                    <Row
-                        label={(FAILURES[code] ?? FAILURES.other)[0]}
-                        value={n.toLocaleString()}
-                    />
+            <Section title="Not delivered">
+                {#each reasons as [code, times] (code)}
+                    {@render count((FAILURES[code] ?? FAILURES.other)[0], times)}
                 {/each}
-            </Card>
-            <Note>In the last {PERIOD_NAME[period]}.</Note>
+                {#snippet note()}
+                    <Footnote>In the last {PERIOD_NAME[period]}.</Footnote>
+                {/snippet}
+            </Section>
         {/if}
 
         {#if unknown.length}
-            <Heading title="Errors I do not recognise" />
-            <Card>
+            <Section title="Errors I do not recognise">
                 {#each unknown as [text, at] (text)}
                     <Said {text} {at} hour={stats?.hour ?? 0} />
                 {/each}
-            </Card>
-            <Note>
-                Word for word, the latest first. They are counted under
-                "{FAILURES.other[0]}".
-            </Note>
+                {#snippet note()}
+                    <Footnote>
+                        Word for word, the latest first. They are counted under
+                        "{FAILURES.other[0]}".
+                    </Footnote>
+                {/snippet}
+            </Section>
         {/if}
 
-        <Heading title="People" />
-        <Card>
-            <Row label="Everyone" value={n(stats?.users.total)} trailing={stats ? undefined : blank} />
-            <Row label="Here in the last 7 days" value={n(stats?.users.recent)} trailing={stats ? undefined : blank} />
-            <Row
-                label="Cannot be reached"
-                description="They blocked me, or their account is gone"
-                value={n(stats?.users.unreachable)}
-                trailing={stats ? undefined : blank}
-            />
-        </Card>
+        <Section title="People">
+            {@render count("Everyone", stats?.users.total)}
+            {@render count("Here in the last 7 days", stats?.users.recent)}
+            {@render count(
+                "Cannot be reached",
+                stats?.users.unreachable,
+                "They blocked me, or their account is gone",
+            )}
+        </Section>
 
-        <Heading title="Forwards" />
-        <Card>
-            <Row label="Active" value={n(stats?.forwards.active)} trailing={stats ? undefined : blank} />
-            <Row label="Paused" value={n(stats?.forwards.paused)} trailing={stats ? undefined : blank} />
-            <Row
-                label="Stopped"
-                description="Something broke, and I switched them off"
-                value={n(stats?.forwards.stopped)}
-                valueTone={stats?.forwards.stopped ? "danger" : ""}
-                trailing={stats ? undefined : blank}
-            />
-        </Card>
+        <Section title="Forwards">
+            {@render count("Active", stats?.forwards.active)}
+            {@render count("Paused", stats?.forwards.paused)}
+            {@render count(
+                "Stopped",
+                stats?.forwards.stopped,
+                "Something broke, and I switched them off",
+                !!stats?.forwards.stopped,
+            )}
+        </Section>
     {/if}
 </Sheet>

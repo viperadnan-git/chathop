@@ -1,19 +1,20 @@
 <script lang="ts">
-import RepoCard from "../components/RepoCard.svelte";
+import Alert from "$ui/patterns/Alert.svelte";
+import Footnote from "$ui/patterns/Footnote.svelte";
+import Hero from "$ui/patterns/Hero.svelte";
+import Row from "$ui/patterns/Row.svelte";
+import Screen from "$ui/patterns/Screen.svelte";
+import Section from "$ui/patterns/Section.svelte";
+import Icon from "$ui/primitives/Icon.svelte";
+import AppFooter from "../components/AppFooter.svelte";
+import Brand from "../components/Brand.svelte";
+import RepoRow from "../components/RepoRow.svelte";
 import { project } from "../project";
-import Alert from "../ui/Alert.svelte";
-import Card from "../ui/Card.svelte";
-import Heading from "../ui/Heading.svelte";
-import Hero from "../ui/Hero.svelte";
-import Icon from "../ui/Icon.svelte";
-import Note from "../ui/Note.svelte";
-import Row from "../ui/Row.svelte";
-import Screen from "../ui/Screen.svelte";
 </script>
 
-<Screen credit>
+<Screen>
     <Hero title={project.name}>
-        {#snippet glyph()}<Icon name="mark" size={52} />{/snippet}
+        {#snippet media()}<Brand name="mark" size={48} />{/snippet}
         {#snippet lede()}{project.short}{/snippet}
     </Hero>
 
@@ -22,38 +23,42 @@ import Screen from "../ui/Screen.svelte";
         will not forward anything for you.
     </Alert>
 
-    <Heading title="Run your own" />
-    <Card><RepoCard /></Card>
-    <Note>
-        Free to copy, change and host. Make a bot with <b>@BotFather</b>, turn
-        on Serverless, and deploy — the README has every command.
-    </Note>
+    <Section title="Run your own">
+        <RepoRow />
+        {#snippet note()}
+            <Footnote>
+                Free to copy, change and host. Make a bot with <b>@BotFather</b>,
+                turn on Serverless, and deploy — the README has every command.
+            </Footnote>
+        {/snippet}
+    </Section>
 
-    <Heading title="What you get" />
-    <Card>
+    <Section title="What you get">
         <Row
             label="Nothing to host"
             description="It runs inside Telegram. No server to rent, nothing to keep alive"
         >
-            {#snippet leading()}<Icon name="channel" size={22} />{/snippet}
+            {#snippet leading()}<Icon name="channel" size={19} />{/snippet}
         </Row>
         <Row
             label="Different rules per chat"
             description="Allow or block by word, pattern, media type or sender"
         >
-            {#snippet leading()}<Icon name="allow" size={22} />{/snippet}
+            {#snippet leading()}<Icon name="allow" size={19} />{/snippet}
         </Row>
         <Row
             label="Change the text on the way"
             description="Find and replace, strip links, add a line above or below"
         >
-            {#snippet leading()}<Icon name="replace" size={22} />{/snippet}
+            {#snippet leading()}<Icon name="replace" size={19} />{/snippet}
         </Row>
         <Row
             label="Open to everyone"
             description="Each person sees only the forwards they added"
         >
-            {#snippet leading()}<Icon name="group" size={22} />{/snippet}
+            {#snippet leading()}<Icon name="group" size={19} />{/snippet}
         </Row>
-    </Card>
+    </Section>
+
+    <AppFooter />
 </Screen>

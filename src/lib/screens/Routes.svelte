@@ -1,18 +1,16 @@
 <script lang="ts">
 import Alert from "$ui/patterns/Alert.svelte";
 import Hero from "$ui/patterns/Hero.svelte";
-import PageFooter from "$ui/patterns/PageFooter.svelte";
 import Row from "$ui/patterns/Row.svelte";
 import Screen from "$ui/patterns/Screen.svelte";
 import Section from "$ui/patterns/Section.svelte";
 import Icon, { type IconName } from "$ui/primitives/Icon.svelte";
-import Link from "$ui/primitives/Link.svelte";
 import type { Settings } from "../api";
+import AppFooter from "../components/AppFooter.svelte";
 import Brand from "../components/Brand.svelte";
 import RouteLink from "../components/RouteLink.svelte";
 import RouteSkeleton from "../components/RouteSkeleton.svelte";
 import { project } from "../project";
-import { openTelegramLink } from "../telegram";
 import { type Route, withDefaults } from "../types";
 
 let {
@@ -118,11 +116,5 @@ const plural = (n: number, one: string, many = `${one}s`) =>
         {/if}
     </Section>
 
-    <PageFooter>
-        Free and open source ·
-        <Link href={project.repo}>Source on GitHub</Link> ·
-        <Link onclick={() => openTelegramLink("https://t.me/vipercommunity")}
-            >Community</Link
-        >
-    </PageFooter>
+    <AppFooter />
 </Screen>
