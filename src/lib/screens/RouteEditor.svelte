@@ -137,7 +137,7 @@ $effect(() => ondirty(dirty));
 // can open on a config that is already out of date. Re-seeded only while
 // nothing is pending: a save then posts what the server holds, plus the edit.
 $effect(() => {
-    if (dirty) return;
+    if (dirty || saving) return;
     openedVersion = route.version;
     const fresh = withDefaults(route.config);
     if (fingerprint(fresh) === opened) return;
@@ -239,6 +239,7 @@ async function reset() {
 }
 
 async function save() {
+    if (saving || switching) return;
     // Said on the tap: the page that explains it may not be the one open.
     if (conflict || incomplete) {
         await alert(
@@ -250,14 +251,16 @@ async function save() {
         return;
     }
     saving = true;
+    // The fields stay editable while this is in flight.
+    const sent = $state.snapshot(config) as RouteConfig;
     try {
         await onsave({
             version: openedVersion,
-            config: pruneConfig(snapshot as RouteConfig),
+            config: pruneConfig(sent),
         });
         // What was saved is the new baseline, or Save stays lit and
         // backing out asks about changes already written.
-        openedConfig = withDefaults($state.snapshot(config));
+        openedConfig = withDefaults(sent);
         openedVersion = route.version;
         toast("Saved");
     } catch (e) {
@@ -638,7 +641,7 @@ function wayOut(on: "editor" | "delivery" | "caption") {
     <Section title="Status">
         <Row label="Forwarding active">
             {#snippet detail()}{@render statusHint()}{/snippet}
-            {#snippet trailing()}<Toggle bind:checked={active} disabled={switching} label="Forwarding active" onchange={setActive} />{/snippet}
+            {#snippet trailing()}<Toggle bind:checked={active} disabled={switching || saving} label="Forwarding active" onchange={setActive} />{/snippet}
         </Row>
         <Deliveries forwarded={route.forwarded} last={delivered} />
         <!-- While asking, only a forward that has delivered is sure to have any. -->
@@ -750,7 +753,7 @@ function wayOut(on: "editor" | "delivery" | "caption") {
     </Section>
 
     {#if dirty}
-        <MainButton label="Save" busy={saving} onclick={save} />
+        <MainButton label="Save" busy={saving || switching} onclick={save} />
     {/if}
 </Sheet>
 
@@ -761,13 +764,13 @@ function wayOut(on: "editor" | "delivery" | "caption") {
         bind:config
         {from}
         {dirty}
-        {saving}
+        saving={saving || switching}
         onsave={save}
         children={{ delivery, filters, caption, activity }[page]}
     />
 {/if}
 {#if pane && pane !== page}
-    <RulePane {pane} bind:config {from} {dirty} {saving} onsave={save} />
+    <RulePane {pane} bind:config {from} {dirty} saving={saving || switching} onsave={save} />
 {/if}
 
 <style>
