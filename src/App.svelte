@@ -31,10 +31,13 @@ import { cached, forget, remember } from "./lib/snapshot.svelte";
 import {
     askToMessage,
     backButton,
+    closingConfirmation,
     init,
     isPicking,
     onBackButton,
     onReturn,
+    onSettingsButton,
+    settingsButton,
 } from "./lib/telegram";
 import type { BrokenEnd, Route, RouteConfig } from "./lib/types";
 import { isStopped, statusLabel, stuckReason } from "./lib/types";
@@ -242,9 +245,20 @@ onLocation(async (next, prev) => {
 });
 
 onBackButton(() => back());
+// The bot's settings are an admin's.
+onSettingsButton(() => {
+    if (top.name !== "bot") go({ name: "bot" });
+});
 
 $effect(() => {
     backButton(depth > 0);
+});
+$effect(() => {
+    settingsButton(!!settings?.isAdmin);
+});
+// Telegram's close button skips the discard question.
+$effect(() => {
+    closingConfirmation(Object.values(dirty).some(Boolean));
 });
 
 async function load() {

@@ -1,12 +1,21 @@
 <script lang="ts">
 import Button from "../primitives/Button.svelte";
-import { bottomButton, type Position, secondaryButton } from "../telegram";
+import {
+    bottomButton,
+    hideKeyboard,
+    type Position,
+    secondaryButton,
+} from "../telegram";
 import { getCovered } from "./covered";
 
 type Action = {
     label: string;
     disabled?: boolean;
     busy?: boolean;
+    /** Telegram's button only: a shimmer across it. */
+    shine?: boolean;
+    /** Telegram's button only: a custom emoji's id, before the label. */
+    emoji?: string;
     onclick: () => void;
 };
 
@@ -14,6 +23,8 @@ let {
     label,
     disabled = false,
     busy = false,
+    shine,
+    emoji,
     onclick,
     secondary,
 }: Action & {
@@ -21,17 +32,28 @@ let {
     secondary?: Action & { position?: Position };
 } = $props();
 
+// Telegram's button is outside the page: a tap on it leaves the keyboard up.
+const native = (tap: () => void) => () => {
+    hideKeyboard();
+    tap();
+};
+
 const owner = {};
 const covered = getCovered();
 let drawn = $state(false);
 let drawnSecond = $state(false);
 
 $effect(() => {
-    const state = covered() ? null : { label, disabled, busy, onclick };
+    const state = covered()
+        ? null
+        : { label, disabled, busy, shine, emoji, onclick: native(onclick) };
     drawn = !bottomButton(state, undefined, owner);
 });
 $effect(() => {
-    const state = covered() || !secondary ? null : { ...secondary };
+    const state =
+        covered() || !secondary
+            ? null
+            : { ...secondary, onclick: native(secondary.onclick) };
     drawnSecond = !secondaryButton(state, undefined, owner) && !!secondary;
 });
 $effect(() => () => {

@@ -155,9 +155,12 @@
     --ui-danger-bg: color-mix(in srgb, var(--ui-danger) 80%, #8f0500);
     --ui-on-danger: #fff;
     --ui-toggle-off: var(--ui-danger-bg);
-    /* A faint line on whatever is under it. BotFather lets the page's colour
-       show through instead; quieter here at the owner's request. */
-    --ui-separator: color-mix(in srgb, var(--ui-text) 7%, transparent);
+    /* Telegram's own (Bot API 7.6); before it, a faint line on whatever is
+       under it. */
+    --ui-separator: var(
+        --tg-theme-section-separator-color,
+        color-mix(in srgb, var(--ui-text) 7%, transparent)
+    );
 
     /* Telegram's peer colours, by id % 7: red, orange, violet, green, cyan,
        blue, pink. */

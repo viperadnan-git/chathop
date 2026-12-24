@@ -6,6 +6,10 @@ type NativeButton = {
         color?: string;
         text_color?: string;
         position?: Position;
+        /** Bot API 7.10. */
+        has_shine_effect?: boolean;
+        /** Bot API 9.5. */
+        icon_custom_emoji_id?: string;
     }): void;
     showProgress(leaveActive?: boolean): void;
     hideProgress(): void;
@@ -51,6 +55,28 @@ type WebApp = {
         hide(): void;
         onClick(cb: () => void): void;
     };
+    /** Bot API 7.0. */
+    SettingsButton?: {
+        show(): void;
+        hide(): void;
+        onClick(cb: () => void): void;
+    };
+    /** Bot API 6.2. */
+    showPopup?(
+        params: { title?: string; message: string; buttons?: PopupButton[] },
+        cb?: (id: string | null) => void,
+    ): void;
+    enableClosingConfirmation?(): void;
+    disableClosingConfirmation?(): void;
+    /** Bot API 9.1. */
+    hideKeyboard?(): void;
+};
+
+export type PopupButton = {
+    id?: string;
+    /** ok, close and cancel carry Telegram's own, translated text. */
+    type?: "default" | "ok" | "close" | "cancel" | "destructive";
+    text?: string;
 };
 
 type WithTelegram = { Telegram?: { WebApp?: WebApp } };
@@ -92,6 +118,61 @@ export function backButton(visible: boolean) {
 export const onBackButton = (cb: () => void) =>
     safely(() => webApp?.BackButton?.onClick(cb));
 
+/** The Settings item in the Mini App's menu. Call once; show it with
+ * `settingsButton`. */
+export const onSettingsButton = (cb: () => void) =>
+    safely(() => webApp?.SettingsButton?.onClick(cb));
+
+export function settingsButton(visible: boolean) {
+    safely(() =>
+        visible
+            ? webApp?.SettingsButton?.show()
+            : webApp?.SettingsButton?.hide(),
+    );
+}
+
+/** Whether Telegram asks before the app is closed. */
+export function closingConfirmation(on: boolean, app = webApp) {
+    safely(() =>
+        on
+            ? app?.enableClosingConfirmation?.()
+            : app?.disableClosingConfirmation?.(),
+    );
+}
+
+/** The native bottom button is outside the page, so a tap on it leaves the
+ * keyboard up. */
+export const hideKeyboard = (app = webApp) =>
+    safely(() => app?.hideKeyboard?.());
+
+/**
+ * Telegram's own popup. Resolves with the id of the button pressed, or null
+ * when it is dismissed. Null when it cannot be shown: no Telegram, text over
+ * Telegram's limits, or another popup open. Draw your own then.
+ */
+export function popup(
+    params: { title?: string; message: string; buttons: PopupButton[] },
+    app = webApp,
+): Promise<string | null> | null {
+    if (!app?.showPopup || app.platform === "unknown") return null;
+    if (app.isVersionAtLeast?.("6.2") === false) return null;
+    const { title = "", message, buttons } = params;
+    if (title.length > 64 || !message || message.length > 256) return null;
+    if (!buttons.length || buttons.length > 3) return null;
+    if (buttons.some((b) => (b.text ?? "").length > 64)) return null;
+    let settle: (id: string | null) => void = () => {};
+    const pressed = new Promise<string | null>((resolve) => {
+        settle = resolve;
+    });
+    try {
+        // Throws while another popup is open.
+        app.showPopup(params, (id) => settle(id ?? null));
+    } catch {
+        return null;
+    }
+    return pressed;
+}
+
 export const openLink = (url: string) => {
     if (webApp?.openLink) safely(() => webApp.openLink?.(url));
     else globalThis.open(url, "_blank");
@@ -117,6 +198,10 @@ type BottomState = {
     busy?: boolean;
     /** The secondary button only. */
     position?: Position;
+    /** A shimmer across it, to draw the eye. */
+    shine?: boolean;
+    /** A custom emoji's id, shown before the label. */
+    emoji?: string;
     onclick: () => void;
 };
 
@@ -124,6 +209,7 @@ function driver(which: "MainButton" | "SecondaryButton") {
     const main = which === "MainButton";
     let tap: (() => void) | undefined;
     let holder: object | undefined;
+    let extras = false;
 
     return (
         state: BottomState | null,
@@ -164,6 +250,16 @@ function driver(which: "MainButton" | "SecondaryButton") {
             ...(color && (main ? { color } : { text_color: color })),
             ...(!main && { position: state.position ?? "left" }),
         });
+        // Apart, and only once asked for: an older client may refuse them.
+        if (state.shine || state.emoji || extras) {
+            extras = !!(state.shine || state.emoji);
+            safely(() =>
+                button.setParams({
+                    has_shine_effect: !!state.shine,
+                    icon_custom_emoji_id: state.emoji ?? "",
+                }),
+            );
+        }
         return true;
     };
 }
