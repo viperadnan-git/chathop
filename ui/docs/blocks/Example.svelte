@@ -59,7 +59,7 @@ let ephemeral = $state(false);
             <Section title="Settings">
                 {#each settings as { label, icon } (label)}
                     <Row {label} chevron {onclick}>
-                        {#snippet leading()}<Icon name={icon} />{/snippet}
+                        {#snippet leading()}<Icon name={icon} size={19} />{/snippet}
                     </Row>
                 {/each}
             </Section>

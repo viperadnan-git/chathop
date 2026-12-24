@@ -23,7 +23,7 @@ let {
                 onpick(option.value);
             }}
         >
-            <Icon name={option.icon} />
+            <Icon name={option.icon} size={20} />
             {option.label}
         </button>
     {/each}
@@ -39,7 +39,7 @@ button {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 8px;
     min-height: var(--ui-row);
     padding: 0 var(--ui-row-pad);
     color: var(--ui-accent);

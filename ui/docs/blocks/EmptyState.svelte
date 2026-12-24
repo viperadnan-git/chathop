@@ -2,8 +2,8 @@
 import EmptyState from "../../patterns/EmptyState.svelte";
 import Hero from "../../patterns/Hero.svelte";
 import Screen from "../../patterns/Screen.svelte";
+import Avatar from "../../primitives/Avatar.svelte";
 import Button from "../../primitives/Button.svelte";
-import Icon from "../../primitives/Icon.svelte";
 </script>
 
 <section>
@@ -12,7 +12,7 @@ import Icon from "../../primitives/Icon.svelte";
         <Screen>
             <EmptyState>
                 <Hero title="Telegram Stars">
-                    {#snippet media()}<Icon name="star" size={64} />{/snippet}
+                    {#snippet media()}<Avatar name="Telegram Stars" size="100px" />{/snippet}
                     {#snippet lede()}
                         Stars are used for in-app payments on Telegram. Users
                         buy them through Apple, Google, or @PremiumBot –

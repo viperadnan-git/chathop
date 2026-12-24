@@ -31,7 +31,7 @@ let {
         onclick();
     }}
 >
-    <Icon {name} />
+    <Icon {name} size={20} />
 </button>
 
 <style>

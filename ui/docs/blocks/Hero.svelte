@@ -13,8 +13,22 @@ import Link from "../../primitives/Link.svelte";
             <Avatar name="Reddit Bot" seed={1} size="var(--ui-media)" />
         {/snippet}
     </Hero>
+    <Hero>
+        {#snippet media()}
+            <Avatar name="Reddit Bot" seed={1} size="var(--ui-media)" />
+        {/snippet}
+        {#snippet action()}
+            <Button
+                label="Set New Photo"
+                tone="quiet"
+                variant="pill"
+                icon="camera"
+                onclick={() => {}}
+            />
+        {/snippet}
+    </Hero>
     <Hero title="Serverless" tag="beta">
-        {#snippet media()}<Icon name="cloud" size={64} />{/snippet}
+        {#snippet media()}<Icon name="cloud" size={48} />{/snippet}
         {#snippet lede()}
             Run your bot logic in the cloud without hosting a server. Handle
             updates with JavaScript functions, share code via libraries.

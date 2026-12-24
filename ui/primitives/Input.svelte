@@ -10,6 +10,7 @@ let {
     mono = false,
     status = "",
     clearable = false,
+    autofocus = false,
     oninput,
 }: {
     value?: string;
@@ -20,6 +21,8 @@ let {
     status?: "" | "error";
     /** Shows a button that empties the field while it holds something. */
     clearable?: boolean;
+    /** For a page that is there to fill this field in. */
+    autofocus?: boolean;
     /** For a field whose stored form differs from what is typed. */
     oninput?: (value: string) => void;
 } = $props();
@@ -34,13 +37,15 @@ function set(next: string) {
 
 <div class={["ui-input", { mono }]}>
     {#if status === "error"}
-        <span class="alert"><Icon name="alert" size={28} /></span>
+        <span class="alert"><Icon name="alert" size={22} /></span>
     {/if}
+    <!-- svelte-ignore a11y_autofocus -->
     <input
         bind:this={input}
         {type}
         {value}
         {placeholder}
+        {autofocus}
         aria-label={label}
         aria-invalid={status === "error"}
         oninput={(event) => set(event.currentTarget.value)}
@@ -58,7 +63,7 @@ function set(next: string) {
                 input.focus();
             }}
         >
-            <Icon name="close" size={27} />
+            <Icon name="close" size={20} />
         </button>
     {/if}
 </div>
@@ -75,16 +80,10 @@ function set(next: string) {
 .ui-input:not(:last-child) {
     border-bottom: 1px solid var(--ui-separator);
 }
-/* The glyph's "!" is a hole; the disc behind it fills it. */
 .alert {
     display: grid;
-    margin: 0 8px 0 -2px;
-    color: var(--ui-alert);
-    background: radial-gradient(
-        circle,
-        var(--ui-on-danger) 7px,
-        transparent 7px
-    );
+    margin: 0 11px 0 1px;
+    color: var(--ui-danger);
 }
 input {
     flex: 1;

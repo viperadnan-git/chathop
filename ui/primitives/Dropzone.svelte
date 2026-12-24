@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { Snippet } from "svelte";
 import { impact, selection } from "../telegram/haptics";
 import Icon from "./Icon.svelte";
 
@@ -7,6 +8,7 @@ let {
     label,
     caption,
     accept = "image/*",
+    action,
     onchange,
 }: {
     file?: File | null;
@@ -14,6 +16,9 @@ let {
     /** A line under the picture, in the same frame. */
     caption?: string;
     accept?: string;
+    /** Under the frame: a pill Button. Gets the function that opens the
+     * picker. */
+    action?: Snippet<[() => void]>;
     onchange?: (file: File | null) => void;
 } = $props();
 
@@ -49,32 +54,51 @@ function clear() {
 }
 </script>
 
-<div class={["ui-dropzone", { filled: preview, captioned: caption }]}>
-    <div class="target">
+<div class="ui-dropzone">
+    <div class={["frame", { filled: preview, captioned: caption }]}>
+        <div class="target">
+            {#if preview}
+                <img src={preview} alt={file?.name} />
+            {:else}
+                <Icon name="camera" size={28} />
+            {/if}
+            <!-- Invisible over the target: it takes the tap and the drop. -->
+            <input
+                bind:this={input}
+                type="file"
+                {accept}
+                aria-label={label}
+                onchange={pick}
+            />
+        </div>
         {#if preview}
-            <img src={preview} alt={file?.name} />
-        {:else}
-            <Icon name="camera" size={36} />
+            <button type="button" aria-label="Remove picture" onclick={clear}>
+                <Icon name="close" size={18} />
+            </button>
         {/if}
-        <!-- Invisible over the target: it takes the tap and the drop. -->
-        <input
-            bind:this={input}
-            type="file"
-            {accept}
-            aria-label={label}
-            onchange={pick}
-        />
+        {#if caption}<div class="caption">{caption}</div>{/if}
     </div>
-    {#if preview}
-        <button type="button" aria-label="Remove picture" onclick={clear}>
-            <Icon name="close" />
-        </button>
+    {#if action}
+        <div class="action">{@render action(() => input.click())}</div>
     {/if}
-    {#if caption}<div class="caption">{caption}</div>{/if}
 </div>
 
 <style>
 .ui-dropzone {
+    padding: 18px var(--ui-row-pad); /* s05 */
+}
+.ui-dropzone:has(> .action) {
+    padding-bottom: 12px;
+}
+.ui-dropzone:not(:last-child) {
+    border-bottom: 1px solid var(--ui-separator);
+}
+.action {
+    display: flex;
+    justify-content: center;
+    margin-top: 12px;
+}
+.frame {
     position: relative;
     width: 100%;
     max-width: 292px;
@@ -117,7 +141,7 @@ input {
     opacity: 0;
     cursor: pointer;
 }
-.ui-dropzone:has(input:focus-visible) {
+.frame:has(input:focus-visible) {
     outline: 2px solid var(--ui-accent);
     outline-offset: 2px;
 }

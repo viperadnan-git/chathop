@@ -15,7 +15,7 @@ let groups = $state(true);
     <div class="group">
         <Section>
             <Row label="Create a New Bot" tone="accent" {onclick}>
-                {#snippet leading()}<Icon name="plus" size={29} />{/snippet}
+                {#snippet leading()}<Icon name="plus" size={22} />{/snippet}
             </Row>
             <Row
                 label="Reddit Bot"
@@ -31,10 +31,10 @@ let groups = $state(true);
         </Section>
         <Section>
             <Row label="Serverless" badge="NEW" chevron {onclick}>
-                {#snippet leading()}<Icon name="cloud" />{/snippet}
+                {#snippet leading()}<Icon name="cloud" size={19} />{/snippet}
             </Row>
             <Row label="Delete Bot" tone="danger" {onclick}>
-                {#snippet leading()}<Icon name="trash" />{/snippet}
+                {#snippet leading()}<Icon name="trash" size={19} />{/snippet}
             </Row>
         </Section>
         <Section>
@@ -46,6 +46,7 @@ let groups = $state(true);
                 chevron
                 {onclick}
             />
+            <Row label="Callbacks" value="Off" valueTone="plain" />
             <Row label="Status" value="Failed" valueTone="danger" />
             <Row label="Allow Groups">
                 {#snippet detail()}
@@ -59,6 +60,19 @@ let groups = $state(true);
                 {/snippet}
                 {#snippet trailing()}
                     <Toggle label="Allow Groups" bind:checked={groups} />
+                {/snippet}
+            </Row>
+        </Section>
+        <Section>
+            <Row label="/start" chevron {onclick}>
+                {#snippet aside()}Start the bot{/snippet}
+            </Row>
+            <Row label="Group Admin Rights">
+                {#snippet aside()}
+                    0/13<Icon name="arrow" size={14} />
+                {/snippet}
+                {#snippet trailing()}
+                    <Toggle label="Group Admin Rights" />
                 {/snippet}
             </Row>
         </Section>

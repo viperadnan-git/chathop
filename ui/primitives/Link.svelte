@@ -1,6 +1,7 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import { openLink } from "../telegram";
+import Icon from "./Icon.svelte";
 
 let {
     href,
@@ -17,9 +18,7 @@ let {
 
 {#snippet content()}
     {@render children()}{#if arrow}<span class="arrow"
-            >&nbsp;<svg viewBox="0 0 4 8" aria-hidden="true"
-                ><path d="M.65.65 3.4 4 .65 7.35" /></svg
-            ></span
+            >&nbsp;<Icon name="next" size={14} /></span
         >{/if}
 {/snippet}
 
@@ -61,14 +60,9 @@ let {
 .arrow {
     white-space: nowrap;
 }
-svg {
-    width: 4px;
-    height: 8px;
-    overflow: visible;
-    fill: none;
-    stroke: currentcolor;
-    stroke-width: 1.3;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+/* The glyph's box is wider than its ink. */
+.arrow > :global(.ui-icon) {
+    margin: 0 -4.5px;
+    vertical-align: -3px;
 }
 </style>

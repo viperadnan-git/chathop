@@ -35,10 +35,10 @@ let {
     }}
 >
     <span class="content">
-        {#if icon}<Icon name={icon} size={20} />{/if}
+        {#if icon}<Icon name={icon} size={18} />{/if}
         {label}
     </span>
-    {#if busy}<span class="spinner"><Icon name="spinner" /></span>{/if}
+    {#if busy}<span class="spinner"><Icon name="spinner" size={18} /></span>{/if}
 </button>
 
 <style>
@@ -64,6 +64,10 @@ let {
     padding: 0 10px;
     border-radius: var(--ui-r-pill);
     font-size: var(--ui-caption);
+}
+/* An icon sits further in than text does. s04 */
+.pill > .content:has(> :global(.ui-icon)) {
+    padding-left: 2px;
 }
 .accent {
     background: var(--ui-button-bg);

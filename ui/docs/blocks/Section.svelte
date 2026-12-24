@@ -32,6 +32,12 @@ let language = $state("");
                 <Footnote>What a user sees in the menu.</Footnote>
             {/snippet}
         </Section>
+        <Section tight>
+            <Row label="Menu" value="Off" chevron onclick={() => {}} />
+            {#snippet note()}
+                <Footnote>Belongs with the section above.</Footnote>
+            {/snippet}
+        </Section>
         <Section>
             <Input label="Name" value="Reddit Bot" />
             <Input label="About" placeholder="About" />

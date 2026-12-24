@@ -1,8 +1,10 @@
 <script lang="ts">
 import Input from "../../primitives/Input.svelte";
+import TextButton from "../../primitives/TextButton.svelte";
 
 let name = $state("Reddit Bot");
 let user = $state("viperadnan");
+let editing = $state(false);
 </script>
 
 <section>
@@ -15,4 +17,12 @@ let user = $state("viperadnan");
     <div class="ui-card">
         <Input label="Recipient" bind:value={user} status="error" clearable />
     </div>
+    <!-- Mounted by a tap: on load it would take the page's focus. -->
+    {#if editing}
+        <div class="ui-card">
+            <Input label="Name" placeholder="Autofocus" autofocus />
+        </div>
+    {:else}
+        <TextButton label="Autofocus" onclick={() => (editing = true)} />
+    {/if}
 </section>

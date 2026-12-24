@@ -38,7 +38,7 @@
             "name": "Link",
             "type": "registry:ui",
             "files": [{ "path": "primitives/Link.svelte" }],
-            "registryDependencies": ["tokens", "telegram"]
+            "registryDependencies": ["tokens", "telegram", "Icon"]
         },
         {
             "name": "Button",
@@ -80,7 +80,7 @@
             "name": "SearchField",
             "type": "registry:ui",
             "files": [{ "path": "primitives/SearchField.svelte" }],
-            "registryDependencies": ["tokens", "Icon"]
+            "registryDependencies": ["tokens", "telegram", "Icon"]
         },
         {
             "name": "SecretField",

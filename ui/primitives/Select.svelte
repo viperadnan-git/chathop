@@ -22,9 +22,9 @@ const current = $derived(options.find((option) => option.value === value));
 <!-- The select lies invisible over the pill: a native one is as wide as its
      longest option, not the chosen one. -->
 <div class="ui-select">
-    {#if icon}<span class="icon"><Icon name={icon} size={20} /></span>{/if}
+    {#if icon}<span class="icon"><Icon name={icon} size={15} /></span>{/if}
     <span class="value" aria-hidden="true">{current?.label ?? ""}</span>
-    <span class="caret"><Icon name="arrow" size={20} /></span>
+    <span class="caret"><Icon name="arrow" size={16} /></span>
     <select
         bind:value
         aria-label={label}
@@ -47,7 +47,7 @@ const current = $derived(options.find((option) => option.value === value));
     flex-shrink: 0;
     max-width: 100%;
     height: var(--ui-pill);
-    padding: 0 5px 0 6px;
+    padding: 0 7px 0 8px;
     border-radius: var(--ui-r-button);
     background: var(--ui-card);
     font-size: var(--ui-caption);
@@ -62,15 +62,16 @@ const current = $derived(options.find((option) => option.value === value));
 }
 .value {
     min-width: 0;
-    padding-left: 2px;
+    padding-left: 4px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 .value:first-child {
-    padding-left: 4px;
+    padding-left: 2px;
 }
 .caret {
+    margin-left: 2px;
     color: color-mix(in srgb, var(--ui-muted) 72%, var(--ui-card));
     transform: translateY(1px);
 }

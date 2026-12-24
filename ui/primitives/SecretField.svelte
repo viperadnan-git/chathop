@@ -31,7 +31,7 @@ const mask = $derived(specks(value.length));
 </script>
 
 <div class="ui-secret-field" role="img" aria-label="Hidden value">
-    <Icon name={icon} />
+    <Icon name={icon} size={19} />
     <span class="mask">
         <svg width={mask.width} height={HEIGHT} aria-hidden="true">
             {#each mask.paths as d, i (i)}
@@ -45,9 +45,9 @@ const mask = $derived(specks(value.length));
 .ui-secret-field {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     height: var(--ui-field);
-    padding: 0 var(--ui-row-pad) 0 12px;
+    padding: 0 var(--ui-row-pad) 0 15px;
     border-radius: var(--ui-r-button);
     background: var(--ui-inset);
 }

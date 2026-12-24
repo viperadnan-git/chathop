@@ -1,4 +1,5 @@
 <script lang="ts">
+import Button from "../../primitives/Button.svelte";
 import Dropzone from "../../primitives/Dropzone.svelte";
 
 let file = $state<File | null>(null);
@@ -6,21 +7,23 @@ let file = $state<File | null>(null);
 
 <section>
     <h2>Dropzone</h2>
-    <div class="ui-card card">
+    <div class="ui-card">
         <Dropzone
             label="Welcome picture"
             caption="What can this bot do?"
             bind:file
-        />
+        >
+            {#snippet action(open)}
+                <Button
+                    label="Set Welcome Picture"
+                    tone="quiet"
+                    variant="pill"
+                    icon="camera"
+                    onclick={open}
+                />
+            {/snippet}
+        </Dropzone>
         <Dropzone label="Picture" />
     </div>
     <p>Picked: {file?.name ?? "nothing"}</p>
 </section>
-
-<style>
-.card {
-    display: grid;
-    gap: 12px;
-    padding: 18px var(--ui-row-pad);
-}
-</style>

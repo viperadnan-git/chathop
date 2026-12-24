@@ -12,7 +12,7 @@ import Icon, { iconNames } from "../../primitives/Icon.svelte";
     <div class="line">
         <Icon name="gear" size={20} />
         <Icon name="gear" />
-        <Icon name="gear" size={64} />
+        <Icon name="gear" size={48} />
         <Icon name="refresh" spin />
     </div>
 </section>

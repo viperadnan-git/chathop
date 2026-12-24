@@ -15,8 +15,8 @@ let {
 /* Sizes itself: an invisible copy of the text shares the textarea's cell. */
 .ui-textarea {
     display: grid;
-    /* One line is as tall as an Input. */
-    padding: 11px var(--ui-row-pad);
+    /* One line is as tall as an Input, its text a pixel above the middle. */
+    padding: 10px var(--ui-row-pad) 12px;
     font-size: var(--ui-body);
     line-height: calc(var(--ui-field) - 22px);
 }

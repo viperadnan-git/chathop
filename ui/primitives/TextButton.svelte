@@ -28,7 +28,8 @@ let {
 .ui-text-button {
     flex-shrink: 0;
     min-height: var(--ui-pill);
-    padding: 0 12px;
+    /* BotFather's text sits a pixel above the middle. */
+    padding: 0 12px 2px;
     font-size: var(--ui-body);
     font-weight: var(--ui-weight-button);
     transition: opacity var(--ui-quick) var(--ui-ease);

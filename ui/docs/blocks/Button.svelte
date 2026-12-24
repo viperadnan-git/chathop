@@ -26,7 +26,7 @@ const onclick = () => {};
             label="Set New Photo"
             tone="quiet"
             variant="pill"
-            icon="photo"
+            icon="camera"
             {onclick}
         />
         <Button label="Accent" variant="pill" {onclick} />

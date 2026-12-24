@@ -28,7 +28,7 @@ setCovered(() => covered);
     margin: 0 auto;
     padding: calc(var(--ui-safe-top) + var(--ui-section-gap))
         calc(var(--ui-safe-right) + var(--ui-gutter))
-        calc(var(--ui-safe-bottom) + 40px)
+        calc(var(--ui-safe-bottom) + var(--ui-screen-end))
         calc(var(--ui-safe-left) + var(--ui-gutter));
     background: var(--ui-page);
     color: var(--ui-text);

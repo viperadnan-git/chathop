@@ -1,4 +1,5 @@
 <script lang="ts">
+import { impact } from "../telegram/haptics";
 import Icon from "./Icon.svelte";
 
 let {
@@ -10,30 +11,51 @@ let {
     placeholder?: string;
     oninput?: (value: string) => void;
 } = $props();
+
+let input: HTMLInputElement;
+
+function set(next: string) {
+    value = next;
+    oninput?.(next);
+}
 </script>
 
 <label class="ui-search-field">
-    <Icon name="search" size={22} />
+    <Icon name="search" size={17} />
     <input
+        bind:this={input}
         type="search"
-        bind:value
+        {value}
         {placeholder}
         aria-label={placeholder}
-        oninput={(event) => oninput?.(event.currentTarget.value)}
+        oninput={(event) => set(event.currentTarget.value)}
         enterkeyhint="search"
         spellcheck="false"
         autocapitalize="off"
         autocomplete="off"
     />
+    {#if value}
+        <button
+            type="button"
+            aria-label="Clear"
+            onclick={() => {
+                impact();
+                set("");
+                input.focus();
+            }}
+        >
+            <Icon name="close" size={20} />
+        </button>
+    {/if}
 </label>
 
 <style>
 .ui-search-field {
     display: flex;
     align-items: center;
-    gap: 11px;
+    gap: 13px;
     height: var(--ui-field);
-    padding: 0 var(--ui-row-pad) 0 15px;
+    padding: 0 var(--ui-row-pad) 0 18px;
     border-radius: var(--ui-r-field);
     background: var(--ui-card);
     color: var(--ui-muted);
@@ -63,5 +85,28 @@ input::placeholder {
 /* The caret shows focus, as in BotFather. */
 input:focus {
     outline: none;
+}
+button {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: var(--ui-field);
+    height: var(--ui-field);
+    margin-right: calc(-1 * var(--ui-row-pad));
+    padding: 0;
+    color: var(--ui-muted);
+    transition: opacity var(--ui-quick) var(--ui-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+    button:hover {
+        opacity: var(--ui-hover-fade);
+    }
+}
+button:active {
+    opacity: var(--ui-press-fade);
+    transition-delay: var(--ui-press-delay);
+}
+button:focus-visible {
+    outline-offset: -2px;
 }
 </style>

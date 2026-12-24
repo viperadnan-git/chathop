@@ -7,6 +7,7 @@ import { impact } from "../telegram/haptics";
 let {
     label,
     badge,
+    aside,
     description = "",
     detail,
     value = "",
@@ -21,17 +22,21 @@ let {
 }: {
     label: string;
     badge?: string;
+    /** Muted, straight after the label: a word, a count and a caret. */
+    aside?: Snippet;
     description?: string;
     /** In place of description, for text that changes: see StableText. */
     detail?: Snippet;
     value?: string;
-    /** accent: an action rather than a reading. */
-    valueTone?: "" | "danger" | "accent";
+    /** Muted by default. plain: like the label. accent: an action
+     * rather than a reading. */
+    valueTone?: "" | "plain" | "danger" | "accent";
     /** A name, not a setting. */
     strong?: boolean;
     chevron?: boolean;
     tone?: "" | "accent" | "danger";
     disabled?: boolean;
+    /** An Icon of 19, or an Avatar. */
     leading?: Snippet;
     trailing?: Snippet;
     onclick?: () => void;
@@ -57,6 +62,7 @@ let {
         <span class={["label", { strong }]}>
             {label}
             {#if badge}<span class="badge"><Badge label={badge} /></span>{/if}
+            {#if aside}<span class="aside">{@render aside()}</span>{/if}
         </span>
         {#if detail}
             <span class="description">{@render detail()}</span>
@@ -73,7 +79,7 @@ let {
         <span class="end {valueTone}">
             {#if value}<span class="value">{value}</span>{/if}
             {#if chevron}
-                <span class="chevron"><Icon name="next" /></span>
+                <span class="chevron"><Icon name="next" size={18} /></span>
             {/if}
         </span>
     {/if}
@@ -151,6 +157,15 @@ let {
 .badge {
     margin-left: 4px;
 }
+.aside {
+    margin-left: 4px;
+    color: var(--ui-muted);
+    font-weight: 400;
+}
+.aside > :global(.ui-icon) {
+    margin-left: 2px;
+    vertical-align: -2.5px;
+}
 .description {
     color: var(--ui-muted);
     font-size: var(--ui-caption);
@@ -181,12 +196,19 @@ let {
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
 }
-/* The glyph's own box is wider than its ink. */
+/* A value alone ends nearer the edge. s11 */
+.end:not(:has(> .chevron)) {
+    margin-right: -2px;
+}
+/* The glyph's box is wider than its ink. */
 .chevron {
     display: flex;
     flex-shrink: 0;
-    margin: 0 -9.5px 0 -4.5px;
+    margin: 0 -6.5px 0 -1.5px;
     color: color-mix(in srgb, var(--ui-muted) 72%, var(--ui-card));
+}
+.end.plain {
+    color: var(--ui-text);
 }
 .end.danger {
     color: var(--ui-danger);

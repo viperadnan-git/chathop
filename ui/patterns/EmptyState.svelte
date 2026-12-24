@@ -15,4 +15,8 @@ let { children }: { children: Snippet } = $props();
     align-items: center;
     justify-content: center;
 }
+/* In the middle of the page, not of its uneven padding. s16 */
+.ui-empty-state:last-child {
+    margin-bottom: calc(var(--ui-section-gap) - var(--ui-screen-end));
+}
 </style>

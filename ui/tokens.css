@@ -75,11 +75,11 @@
     --ui-rail-arm: 13px;
     --ui-rail-r: 8px;
     --ui-media: 64px; /* hero photo, s02 */
-    --ui-hero-icon: 64px; /* the icon's 24-unit box; its glyph is 45, s06 */
     --ui-avatar-lg: 64px; /* a chat shown on its own, not in a list */
     --ui-gap: 10px; /* between buttons, s02 */
     --ui-id: 13px; /* a chat id, and anything set beside one */
     --ui-section-gap: 22px; /* card to the next heading's 28px line, s03 */
+    --ui-screen-end: 40px; /* under the last thing on a page */
 
     /*
      * Safe areas. Here, not in base.css: one undefined variable silently
@@ -128,7 +128,6 @@
     /* The fill is deeper than the text: #e3695d on s02, off one theme colour. */
     --ui-danger-bg: color-mix(in srgb, var(--ui-danger) 80%, #8f0500);
     --ui-on-danger: #fff;
-    --ui-alert: color-mix(in srgb, var(--ui-danger), #ff2e4f); /* s17 */
     --ui-toggle-off: var(--ui-danger-bg); /* s09 */
     /* The page showing through the card, s02. */
     --ui-separator: var(--tg-theme-section-separator-color, var(--ui-page));
