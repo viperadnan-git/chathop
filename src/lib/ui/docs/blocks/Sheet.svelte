@@ -4,6 +4,7 @@ import Row from "../../patterns/Row.svelte";
 import Section from "../../patterns/Section.svelte";
 import Sheet from "../../patterns/Sheet.svelte";
 import Button from "../../primitives/Button.svelte";
+import Select from "../../primitives/Select.svelte";
 
 let depth = $state(0);
 </script>
@@ -20,6 +21,14 @@ let depth = $state(0);
         <Sheet covered={depth > 1}>
             <Section title="Sheet">
                 <Row label="Open another" chevron onclick={() => (depth = 2)} />
+                <Select
+                    row
+                    label="A menu in a sheet"
+                    options={[
+                        { value: "off", label: "Off" },
+                        { value: "on", label: "On" },
+                    ]}
+                />
             </Section>
             <BottomBar label="Close" onclick={() => (depth = 0)} />
         </Sheet>

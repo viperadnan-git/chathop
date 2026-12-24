@@ -1,6 +1,7 @@
 | Component | Use it for | Props |
 |-----------|------------|-------|
 | Icon | A glyph in the text's colour | `name: IconName; size?: number = 24; spin?: boolean` |
+| Chevron | Says a tap opens something, in a positioned line that is not a Row and ends in `--ui-row-text-end` of padding | `accent?: boolean = false` |
 | Avatar | A photo, or a name's first letter on a peer colour | `name: string; src?: string; seed?: number = 0; size?: string = "var(--ui-avatar)"` |
 | Badge | A short tag beside a label or a title | `label: string; variant?: "filled" \| "super" = "filled"` |
 | Link | A link in running text | `href?: string; onclick?: () => void; arrow?: boolean = false; children: Snippet` |
@@ -12,15 +13,15 @@
 | Textarea | Text of any length, as a row in a card that grows with it | `value?: string; placeholder?: string; label: string; maxlength?: number` |
 | SearchField | Filtering a list, or naming someone to look up, on the page itself or alone in a Section; a button clears it while it holds text. `focus()` puts the caret in it, for one shown by a tap | `value?: string; placeholder?: string = "Search"; label?: string; name?: string; status?: "" \| "error" \| "busy" = ""; describedby?: string; autofocus?: boolean; found?: Snippet; oninput?: (value: string) => void` |
 | SecretField | A secret that is there but not shown, inside a card; with `oncopy`, a tap shows it and the next copies it | `value: string; icon?: IconName = "key"; oncopy?: () => void` |
-| Menu | A list that opens from its trigger: a button that toggles `open`, with `aria-haspopup="menu"`, `aria-expanded` and this `id` as its `aria-controls` | `id: string; open?: boolean; items: { label: string; checked?: boolean; tone?: "" \| "accent"; onclick: () => void }[]; label: string; align?: "start" \| "end" = "start"; anchor?: HTMLElement; maxHeight?: string` |
-| Select | One of a few values: beside a heading, or as a `row` in a card. Opens a Menu | `value?: string; options: { value: string; label: string }[]; label: string; icon?: IconName; row?: boolean = false; action?: { label: string; onclick: () => void }; anchor?: HTMLElement; onchange?: (value: string) => void` |
+| Menu | A list that opens from its trigger: a button that toggles `open`, with `aria-haspopup="menu"`, `aria-expanded` and this `id` as its `aria-controls` | `id: string; open?: boolean; items: { label: string; checked?: boolean; tone?: "" \| "accent"; onclick: () => void }[]; label: string; align?: "start" \| "end" = "start"; maxHeight?: string` |
+| Select | One of a few values: beside a heading, or as a `row` in a card. Opens a Menu | `value?: string; options: { value: string; label: string }[]; label: string; icon?: IconName; row?: boolean = false; action?: { label: string; onclick: () => void }; onchange?: (value: string) => void` |
 | Dropzone | Picking one image, with a preview whose tap opens a Menu, as a row in a card: brings its own padding and separator | `file?: File \| null; label: string; caption?: string; action?: Snippet<[() => void]>; accept?: string = "image/*"; busy?: boolean = false; onchange?: (file: File \| null) => void` |
 | Check | Agreeing to something, on the page under a card; or, as a `row`, one of a list to tick | `checked?: boolean; label: string; row?: boolean = false; onchange?: (checked: boolean) => void` |
 | Segmented | Switching between two to four views | `value: string; options: { value: string; label: string }[]; label: string; stretch?: boolean` |
 | Choices | Two or three ways to go on, side by side in a card; with a `value`, a picture for each and one of them chosen | `options: readonly { value: string; label: string; icon: IconName }[]; value?: string; label?: string; onpick: (value: string) => void; disabled?: boolean` |
 | Screen | The page: its column, gutters and safe areas | `covered?: boolean = false; children: Snippet` |
 | Hero | What a page opens with: picture, title, a line or two | `title?: string; tag?: string; subtitle?: string; media?: Snippet; lede?: Snippet; action?: Snippet` |
-| Section | A card of rows, under a heading | `title?: string; trailing?: Snippet<[HTMLElement \| undefined]>; tight?: boolean; compact?: boolean; children: Snippet; note?: Snippet` |
+| Section | A card of rows, under a heading | `title?: string; trailing?: Snippet; tight?: boolean; compact?: boolean; children: Snippet; note?: Snippet` |
 | Footnote | Text under a card, in a Section's `note` | `tone?: "" \| "danger" \| "success" = ""; busy?: boolean = false; id?: string; children: Snippet` |
 | Row | A line in a card: a setting, a name, an action | `label: string; badge?: string; aside?: Snippet; description?: string; detail?: Snippet; value?: string; valueTone?: "" \| "plain" \| "danger" \| "accent" = ""; strong?: boolean; chevron?: boolean; tone?: "" \| "accent" \| "danger" = ""; disabled?: boolean; leading?: Snippet; trailing?: Snippet; onclick?: () => void; aria-expanded?: boolean; aria-controls?: string; aria-haspopup?: "menu"` |
 | Item | Card content that is not a Row: draws the separator a Row would, and leaves the padding to what it holds | `children: Snippet` |
@@ -35,6 +36,8 @@
 | Sheet | A page over the page; back is Telegram's button | `covered?: boolean = false; children: Snippet` |
 | Shimmer | Standing in for text that is loading | `width?: string = "100%"; height?: string; radius?: string = "6px"` |
 | StableText | Text that changes without moving what is around it | `options: Record<string, string>; active: string` |
+
+While a Dialog asks, BottomBar steps aside and open Menus close.
 
 `primitives/` holds controls and `patterns/` layout. A control that is also a
 line in a card (Select, Check) is built on Row, so it cannot drift from one;
@@ -63,4 +66,4 @@ The page loads Google Sans; without it the kit falls back to the system font:
 Colours and the font are changed in `tokens.css`.
 
 Fields are 14px, which makes iOS zoom in on focus: add `maximum-scale=1` to the
-page's viewport meta.
+page's viewport meta. The cost: Android web views lose pinch zoom.

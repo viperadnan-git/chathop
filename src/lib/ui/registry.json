@@ -23,6 +23,12 @@
             "registryDependencies": ["tokens"]
         },
         {
+            "name": "Chevron",
+            "type": "registry:ui",
+            "files": [{ "path": "primitives/Chevron.svelte" }],
+            "registryDependencies": ["tokens", "Icon"]
+        },
+        {
             "name": "Avatar",
             "type": "registry:ui",
             "files": [{ "path": "primitives/Avatar.svelte" }],
@@ -161,7 +167,7 @@
             "name": "Row",
             "type": "registry:ui",
             "files": [{ "path": "patterns/Row.svelte" }],
-            "registryDependencies": ["tokens", "telegram", "Icon", "Badge"]
+            "registryDependencies": ["tokens", "telegram", "Chevron", "Badge"]
         },
         {
             "name": "Item",

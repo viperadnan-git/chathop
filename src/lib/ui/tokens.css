@@ -160,8 +160,9 @@
     --ui-danger-bg: color-mix(in srgb, var(--ui-danger) 80%, #8f0500);
     --ui-on-danger: #fff;
     --ui-toggle-off: var(--ui-danger-bg); /* s09 */
-    /* The page showing through the card, s02. */
-    --ui-separator: var(--tg-theme-section-separator-color, var(--ui-page));
+    /* A faint line on whatever is under it. BotFather lets the page's colour
+       show through instead; quieter here at the owner's request. */
+    --ui-separator: color-mix(in srgb, var(--ui-text) 7%, transparent);
 
     /* Telegram's peer colours, by id % 7: red, orange, violet, green, cyan,
        blue, pink. Orange and green are on s01. */
@@ -177,6 +178,16 @@
     /* Lifts Segmented's thumb off a light track. */
     --ui-thumb-shadow: 0 0 0 0.5px rgb(0 0 0 / 4%), 0 1px 2px rgb(0 0 0 / 16%);
 
+    /* A step lighter than the card, live: #2e3a47 on #212a33, #384553 under
+       a pointer. White, not the text: on a light theme it stays light. */
+    --ui-menu: color-mix(
+        in srgb,
+        color-mix(in srgb, #fff, var(--ui-accent)) 10%,
+        var(--ui-card)
+    );
+    --ui-menu-hover: color-mix(in srgb, var(--ui-text) 5%, var(--ui-menu));
+    /* Dark, not the page's colour as live: a light theme has to show it. */
+    --ui-menu-shadow: 0 0 0 0.5px rgb(0 0 0 / 8%), 0 4px 16px rgb(0 0 0 / 24%);
     --ui-menu-scrim: rgb(0 0 0 / 60%); /* the same behind a menu, live */
     --ui-toast-shadow: 0 6px 20px rgb(0 0 0 / 6%); /* live */
 

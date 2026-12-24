@@ -11,7 +11,6 @@ let {
     icon,
     row = false,
     action,
-    anchor,
     onchange,
 }: {
     value?: string;
@@ -22,8 +21,6 @@ let {
     row?: boolean;
     /** Over the values: a way to add one. */
     action?: { label: string; onclick: () => void };
-    /** Opens its menu under this: the heading a Section hands to `trailing`. */
-    anchor?: HTMLElement;
     onchange?: (value: string) => void;
 } = $props();
 
@@ -56,8 +53,7 @@ const items = $derived([
     bind:open
     {items}
     {label}
-    {anchor}
-    align={row ? "end" : "start"}
+    align="end"
     maxHeight={row ? undefined : "234px" /* live */}
 />
 {#if row}

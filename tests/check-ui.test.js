@@ -29,7 +29,16 @@ test("each rule reports its file", () => {
             /^src\/lib\/ui\/primitives\/Orphan\.svelte:\d+ unlisted$/,
         ),
     );
-    expect(out).toHaveLength(5);
+    expect(out).toContainEqual(
+        expect.stringMatching(/^src\/GlobalInner\.svelte:4 global-ui$/),
+    );
+    expect(out).toContainEqual(
+        expect.stringMatching(/^src\/GlobalBlock\.svelte:8 global-ui$/),
+    );
+    expect(out).toContainEqual(
+        expect.stringMatching(/^src\/Path\.svelte:2 kit-by-path$/),
+    );
+    expect(out).toHaveLength(8);
 });
 
 test("only the roots given are scanned", () => {

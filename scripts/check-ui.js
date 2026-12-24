@@ -6,8 +6,23 @@ const KIT = "src/lib/ui";
 const COLOUR =
     /(?<!&)#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3})\b|\b(?:rgba?|hsl)\(/gi;
 const THEME = /--tg-theme-/g;
-const GLOBAL = /:global\(\s*\.ui-/g;
+// Anywhere inside the brackets, or after a bare :global up to its block.
+const GLOBAL =
+    /:global\((?:[^()]|\([^()]*\)|\()*?\.ui-|:global(?=\s)[^{}]*\.ui-/g;
+const GLOBAL_BLOCK = /:global\s*\{/g;
 const IMPORT = /(?:\bfrom\s+|\bimport\s*\(?\s*)["']([^"'\n]+)["']/g;
+
+/** Where each `.ui-` inside a `:global { … }` block starts. */
+function* inGlobalBlocks(text) {
+    for (const { index, 0: head } of text.matchAll(GLOBAL_BLOCK)) {
+        const start = index + head.length;
+        let end = start;
+        for (let depth = 1; depth && end < text.length; end++)
+            depth += { "{": 1, "}": -1 }[text[end]] ?? 0;
+        for (const match of text.slice(start, end).matchAll(/\.ui-/g))
+            yield start + match.index;
+    }
+}
 
 export function check(roots, cwd = process.cwd()) {
     const out = new Set();
@@ -42,6 +57,13 @@ export function check(roots, cwd = process.cwd()) {
         }
         if (!inUi) {
             scan(GLOBAL, "global-ui");
+            for (const index of inGlobalBlocks(text))
+                report(index, "global-ui");
+            for (const match of text.matchAll(IMPORT)) {
+                const target = resolve(cwd, dirname(path), match[1]) + sep;
+                if (match[1].startsWith(".") && target.startsWith(ui))
+                    report(match.index, "kit-by-path");
+            }
             continue;
         }
 

@@ -2,7 +2,7 @@
 import type { Snippet } from "svelte";
 import type { HTMLButtonAttributes } from "svelte/elements";
 import Badge from "../primitives/Badge.svelte";
-import Icon from "../primitives/Icon.svelte";
+import Chevron from "../primitives/Chevron.svelte";
 import { impact } from "../telegram/haptics";
 
 let {
@@ -102,7 +102,7 @@ function tap() {
         <span class="value {valueTone}" id="{id}-value">{value}</span>
     {/if}
     {#if chevron}
-        <span class="chevron {valueTone}"><Icon name="next" size={18} /></span>
+        <Chevron accent={valueTone === "accent"} />
     {/if}
 </svelte:element>
 
@@ -168,7 +168,7 @@ function tap() {
     background: var(--ui-open);
 }
 /* The content, so the separator keeps its colour. */
-.disabled > * {
+.disabled > :global(*) {
     opacity: var(--ui-disabled);
 }
 .disabled,
@@ -273,30 +273,14 @@ function tap() {
     line-height: 20px;
     font-variant-numeric: tabular-nums;
 }
-/* In the row's end padding, so text stops at one edge beside it. The box is
-   the arrow's ink; the glyph is wider and overflows it evenly. */
-.chevron {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    right: var(--ui-row-end);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 9px;
-    color: color-mix(in srgb, var(--ui-muted) 72%, var(--ui-card));
-    pointer-events: none;
-}
 .value.plain {
     color: var(--ui-text);
 }
 .value.danger {
     color: var(--ui-danger);
 }
-.accent:is(.value, .chevron) {
-    color: var(--ui-accent);
-}
 .value.accent {
+    color: var(--ui-accent);
     font-weight: var(--ui-weight-button);
 }
 .ui-row.accent > .leading,

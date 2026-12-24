@@ -7,6 +7,7 @@ import BottomBarBlock from "./blocks/BottomBar.svelte";
 import ButtonBlock from "./blocks/Button.svelte";
 import ButtonPairBlock from "./blocks/ButtonPair.svelte";
 import CheckBlock from "./blocks/Check.svelte";
+import ChevronBlock from "./blocks/Chevron.svelte";
 import ChoicesBlock from "./blocks/Choices.svelte";
 import DialogBlock from "./blocks/Dialog.svelte";
 import DropzoneBlock from "./blocks/Dropzone.svelte";
@@ -91,6 +92,7 @@ $effect(() => {
     </fieldset>
     <Tokens />
     <IconBlock />
+    <ChevronBlock />
     <AvatarBlock />
     <BadgeBlock />
     <LinkBlock />

@@ -18,7 +18,6 @@ let {
     items,
     label,
     align = "start",
-    anchor,
     maxHeight,
 }: {
     /** The trigger's `aria-controls`: that is how the two are joined. */
@@ -26,10 +25,9 @@ let {
     open?: boolean;
     items: MenuItem[];
     label: string;
-    /** The trigger's edge it lines up with. */
+    /** The trigger's edge it lines up with; the start where the end has no
+     * room. */
     align?: "start" | "end";
-    /** Opens right under this instead of 6px from the trigger. */
-    anchor?: HTMLElement;
     /** Scrolls past this. Without it, only past the screen. */
     maxHeight?: string;
 } = $props();
@@ -51,22 +49,28 @@ function close() {
 }
 
 function show(menu: HTMLElement) {
-    // Fixed, because a card clips what is in it.
+    // In the top layer a card cannot clip it, nor a transform around it move
+    // it. Without popovers, position: fixed does for all but the transform.
+    menu.showPopover?.();
+
     function place() {
-        const box = (anchor ?? trigger())?.getBoundingClientRect();
+        const box = trigger()?.getBoundingClientRect();
         if (!box) return;
-        const gap = anchor ? 0 : GAP;
+        // What the keyboard and a pinch leave of the window.
+        const start = visualViewport?.offsetTop ?? 0;
+        const end = start + (visualViewport?.height ?? innerHeight);
         const { offsetWidth: width, offsetHeight: height } = menu;
         const right = document.documentElement.clientWidth - width - GAP;
-        const bottom = innerHeight - height - GAP;
-        const left = align === "end" ? box.right - width : box.left;
-        const above = box.top - gap - height;
-        const below = box.bottom + gap;
-        const top = below + height > innerHeight && above > 0 ? above : below;
+        const bottom = end - height - GAP;
+        const byEnd = box.right - width;
+        const left = align === "end" && byEnd >= GAP ? byEnd : box.left;
+        const above = box.top - GAP - height;
+        const below = box.bottom + GAP;
+        const top = below + height > end && above > start ? above : below;
         // Scrolled away with its trigger, it may leave the screen.
-        const fits = box.bottom > 0 && box.top < innerHeight;
+        const fits = box.bottom > start && box.top < end;
         menu.style.left = `${Math.max(GAP, Math.min(left, right))}px`;
-        menu.style.top = `${fits && top === below ? Math.max(GAP, Math.min(top, bottom)) : top}px`;
+        menu.style.top = `${fits && top === below ? Math.max(start + GAP, Math.min(top, bottom)) : top}px`;
     }
 
     place();
@@ -74,11 +78,17 @@ function show(menu: HTMLElement) {
         menu.querySelector<HTMLElement>('[aria-checked="true"]') ??
         (menu.firstElementChild as HTMLElement | null);
     first?.focus();
-    addEventListener("scroll", place, true);
-    addEventListener("resize", place);
+    // animationend: a Sheet scales in, and its trigger with it.
+    const events = ["scroll", "resize", "animationend"];
+    for (const type of events) {
+        addEventListener(type, place, true);
+        visualViewport?.addEventListener(type, place);
+    }
     return () => {
-        removeEventListener("scroll", place, true);
-        removeEventListener("resize", place);
+        for (const type of events) {
+            removeEventListener(type, place, true);
+            visualViewport?.removeEventListener(type, place);
+        }
         // Closed by a tap on the trigger, where that does not focus it.
         const at = document.activeElement;
         if (!at || at === document.body || menu.contains(at))
@@ -126,6 +136,7 @@ function openByArrow(event: KeyboardEvent) {
     <div
         {id}
         class="ui-menu"
+        popover="manual"
         role="menu"
         tabindex="-1"
         aria-label={label}
@@ -169,15 +180,19 @@ function openByArrow(event: KeyboardEvent) {
 }
 .ui-menu {
     position: fixed;
+    inset: auto;
     z-index: var(--ui-z-dialog);
+    margin: 0;
+    padding: 0;
+    border: 0;
     min-width: 160px;
     max-width: calc(100vw - 2 * var(--ui-gutter));
     max-height: min(var(--max, 100dvh), 100dvh - 12px);
     overflow-y: auto;
     overscroll-behavior: contain;
     border-radius: var(--ui-r-card);
-    background: var(--ui-quiet);
-    box-shadow: 0 0 12px -4px var(--ui-page);
+    background: var(--ui-menu);
+    box-shadow: var(--ui-menu-shadow);
     color: var(--ui-text);
     font-size: var(--ui-body);
     font-weight: 400;
@@ -201,14 +216,14 @@ button:focus-visible {
 }
 @media (hover: hover) and (pointer: fine) {
     button:hover {
-        background: var(--ui-hover);
+        background: var(--ui-menu-hover);
     }
 }
 button:focus-visible {
-    background: var(--ui-hover);
+    background: var(--ui-menu-hover);
 }
 button:active {
-    background: var(--ui-hover);
+    background: var(--ui-menu-hover);
     transition: background-color 0s var(--ui-press-delay);
 }
 .accent {
@@ -216,7 +231,7 @@ button:active {
 }
 /* An action, apart from the values under it. live */
 .accent:not(:last-child) {
-    border-bottom: 1px solid var(--ui-card);
+    border-bottom: 1px solid var(--ui-separator);
 }
 /* As wide as the tick's ink; the glyph overflows it evenly. */
 .tick {

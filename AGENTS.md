@@ -124,7 +124,7 @@ import `sdk`.
 ```sh
 bun install
 bun run dev      # Mini App in a browser; endpoint calls fail without a bot
-bun run check    # biome + svelte-check + tsc + bun test
+bun run check    # biome + svelte-check + tsc + check-ui + bun test
 bun run deploy   # build, push, then run tasks/setup
 bunx tgcloud status    # local vs cloud, incl. schema and webhook drift
 bunx tgcloud migrate   # apply schema.js changes (push never touches the DB)

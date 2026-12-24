@@ -11,6 +11,8 @@ const surfaces = [
     ["page", "text", "muted", "accent", "danger"],
     ["card", "text", "muted", "accent", "danger"],
     ["inset", "text", "muted"],
+    ["menu", "text", "muted", "accent"],
+    ["menu-hover", "text"],
     ["button-bg", "on-accent"],
     ["danger-bg", "on-danger"],
     ["toggle-off", "on-danger"],
