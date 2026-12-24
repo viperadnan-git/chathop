@@ -31,7 +31,7 @@ const mask = $derived(specks(value.length));
 </script>
 
 <div class="ui-secret-field" role="img" aria-label="Hidden value">
-    <Icon name={icon} size={19} />
+    <span class="icon"><Icon name={icon} size={19} /></span>
     <span class="mask">
         <svg width={mask.width} height={HEIGHT} aria-hidden="true">
             {#each mask.paths as d, i (i)}
@@ -45,11 +45,27 @@ const mask = $derived(specks(value.length));
 .ui-secret-field {
     display: flex;
     align-items: center;
-    gap: 10px;
     height: var(--ui-field);
-    padding: 0 var(--ui-row-pad) 0 15px;
+    margin: var(--ui-row-pad) var(--ui-row-pad) 8px;
+    padding: 9px var(--ui-field-inset);
     border-radius: var(--ui-r-button);
     background: var(--ui-inset);
+}
+/* A field in the card, not a row of it. */
+.ui-secret-field:last-child {
+    margin-bottom: var(--ui-row-pad);
+}
+/* What is left of a Row's slot and gap, so text starts on its icon column. */
+.icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: var(--ui-icon-box);
+    height: var(--ui-icon-box);
+    margin-right: calc(
+        var(--ui-icon-slot) + var(--ui-inline-gap) - var(--ui-field-inset) -
+            var(--ui-icon-box)
+    );
 }
 .mask {
     display: flex;

@@ -85,13 +85,14 @@ function clear() {
 
 <style>
 .ui-dropzone {
-    padding: 18px var(--ui-row-pad); /* s05 */
+    padding: 18px; /* live */
 }
 .ui-dropzone:has(> .action) {
     padding-bottom: 12px;
 }
 .ui-dropzone:not(:last-child) {
-    border-bottom: 1px solid var(--ui-separator);
+    margin-bottom: 1px;
+    box-shadow: 0 1px 0 var(--ui-separator);
 }
 .action {
     display: flex;
@@ -119,8 +120,11 @@ function clear() {
     color: var(--ui-accent);
 }
 .captioned .target {
-    border-bottom-left-radius: 4px;
-    border-bottom-right-radius: 4px;
+    border-bottom-left-radius: 6px;
+    border-bottom-right-radius: 6px;
+}
+.captioned {
+    padding-bottom: 10px;
 }
 .filled .target {
     border-color: transparent;
@@ -179,7 +183,6 @@ button {
     place-items: center;
     width: var(--ui-pill);
     height: var(--ui-pill);
-    padding: 0;
     border-radius: 50%;
     background: var(--ui-quiet);
     color: var(--ui-text);
@@ -211,9 +214,9 @@ button:active::after {
     transition-delay: var(--ui-press-delay);
 }
 .caption {
-    padding: 10px 10px 9px;
+    padding: 10px 10px 0;
     font-weight: var(--ui-weight-button);
-    line-height: 19px;
+    line-height: 20px;
     overflow-wrap: anywhere;
 }
 </style>

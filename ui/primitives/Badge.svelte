@@ -18,21 +18,21 @@ let {
     white-space: nowrap;
 }
 .filled {
-    padding: 0 5.5px;
+    padding: 2px 5px 1px;
     border-radius: var(--ui-r-badge);
     background: var(--ui-button-bg);
     color: var(--ui-on-accent);
     font-size: var(--ui-badge);
-    font-weight: var(--ui-weight-button);
-    line-height: 17px;
+    font-weight: var(--ui-weight-badge);
+    line-height: 14px;
 }
-/* Moved, not vertical-align: that would make the title's line taller. */
+/* From the top of the title's 30px line, 18px tall: centred 6px over the
+   title. live */
 .super {
-    position: relative;
-    top: -8px;
     color: var(--ui-muted);
-    font-size: var(--ui-body);
+    font-size: 0.7em;
     font-weight: 400;
-    line-height: 1;
+    line-height: 18px;
+    vertical-align: top;
 }
 </style>

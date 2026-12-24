@@ -4,6 +4,7 @@ import Section from "../../patterns/Section.svelte";
 import StableText from "../../patterns/StableText.svelte";
 import Avatar from "../../primitives/Avatar.svelte";
 import Icon from "../../primitives/Icon.svelte";
+import Link from "../../primitives/Link.svelte";
 import Toggle from "../../primitives/Toggle.svelte";
 
 const onclick = () => {};
@@ -81,6 +82,28 @@ let groups = $state(true);
                 <Row label="Pressed" chevron {onclick} />
             </div>
             <Row label="Disabled" value="Off" chevron disabled {onclick} />
+            <Row label="Link inside">
+                {#snippet detail()}
+                    Only the words open it. <Link {onclick}>Read more</Link>
+                {/snippet}
+                {#snippet trailing()}<Toggle label="Link inside" />{/snippet}
+            </Row>
+            <Row
+                label="Tap and control"
+                description="A second line"
+                value="On"
+                {onclick}
+            >
+                {#snippet trailing()}<Toggle label="Control" />{/snippet}
+            </Row>
+            <Row
+                label="Both disabled"
+                description="A second line"
+                disabled
+                {onclick}
+            >
+                {#snippet trailing()}<Toggle label="Blocked" />{/snippet}
+            </Row>
         </Section>
         <div class="narrow">
             <Section>

@@ -36,32 +36,45 @@ let {
     chevron?: boolean;
     tone?: "" | "accent" | "danger";
     disabled?: boolean;
-    /** An Icon of 19, or an Avatar. */
+    /** An Icon, centred in a slot of its own, or an Avatar. */
     leading?: Snippet;
     trailing?: Snippet;
     onclick?: () => void;
 } = $props();
+
+const id = $props.id();
+const whole = $derived(!!onclick && !trailing);
+
+function tap() {
+    impact();
+    onclick?.();
+}
 </script>
 
 <svelte:element
-    this={onclick ? "button" : "div"}
-    type={onclick ? "button" : undefined}
-    role={onclick ? "button" : undefined}
-    class={["ui-row", tone, { tappable: onclick, disabled }]}
-    disabled={onclick ? disabled : undefined}
-    onclick={onclick
-        ? () => {
-              impact();
-              onclick();
-          }
-        : undefined}
+    this={whole ? "button" : "div"}
+    type={whole ? "button" : undefined}
+    role={whole ? "button" : undefined}
+    class={["ui-row", tone, { tappable: onclick, chevroned: chevron, disabled }]}
+    disabled={whole ? disabled : undefined}
+    onclick={whole ? tap : undefined}
 >
+    <!-- A control cannot sit in a button, so the button lies under it. -->
+    {#if onclick && trailing}
+        <button
+            type="button"
+            class="hit"
+            aria-labelledby="{id}-text {value ? `${id}-value` : ''}"
+            {disabled}
+            onclick={tap}
+        ></button>
+    {/if}
     {#if leading}<span class="leading">{@render leading()}</span>{/if}
 
-    <span class="text">
-        <span class={["label", { strong }]}>
-            {label}
-            {#if badge}<span class="badge"><Badge label={badge} /></span>{/if}
+    <span class="text" id="{id}-text">
+        <span class="heading">
+            <span class={["label", { strong }]}>{label}</span>
+            {#if badge}<Badge label={badge} />{/if}
             {#if aside}<span class="aside">{@render aside()}</span>{/if}
         </span>
         {#if detail}
@@ -72,47 +85,76 @@ let {
     </span>
 
     {#if trailing}
-        <span class="trailing">{@render trailing()}</span>
+        <span class="trailing" inert={disabled && !!onclick}>
+            {@render trailing()}
+        </span>
     {/if}
 
-    {#if value || chevron}
-        <span class="end {valueTone}">
-            {#if value}<span class="value">{value}</span>{/if}
-            {#if chevron}
-                <span class="chevron"><Icon name="next" size={18} /></span>
-            {/if}
-        </span>
+    {#if value}
+        <span class="value {valueTone}" id="{id}-value">{value}</span>
+    {/if}
+    {#if chevron}
+        <span class="chevron {valueTone}"><Icon name="next" size={18} /></span>
     {/if}
 </svelte:element>
 
 <style>
-/* content-box: the separator adds to the row's height, as in BotFather. */
 .ui-row {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 8px;
-    box-sizing: content-box;
-    width: calc(100% - 2 * var(--ui-row-pad));
-    min-height: calc(var(--ui-row) - 18px);
-    padding: 9px var(--ui-row-pad);
+    gap: var(--ui-inline-gap);
+    width: 100%;
+    min-height: var(--ui-row);
+    padding: var(--ui-row-block) var(--ui-row-text-end) var(--ui-row-block)
+        var(--ui-row-pad);
     text-align: left;
     transition: background-color var(--ui-swift) var(--ui-ease);
 }
 .ui-row:not(:last-child) {
-    border-bottom: 1px solid var(--ui-separator);
+    margin-bottom: 1px;
+    box-shadow: 0 1px 0 var(--ui-separator);
+}
+/* The right edge belongs to what stands on it. */
+.ui-row:has(> .value):not(.chevroned),
+.ui-row:has(> .trailing:last-child) {
+    padding-right: var(--ui-row-end);
+}
+.ui-row:has(> .trailing:last-child > :global(.ui-toggle:last-child)) {
+    padding-right: var(--ui-row-toggle-end);
+}
+/* A ghost button's glyph stands on it, not its empty disc. */
+.ui-row:has(
+        > .trailing:last-child > :global(.ui-icon-button.ghost:last-child)
+    ) {
+    padding-right: calc(
+        var(--ui-row-end) - (var(--ui-icon-button) - 20px) / 2
+    );
+}
+.hit {
+    position: absolute;
+    inset: 0;
 }
 @media (hover: hover) and (pointer: fine) {
-    .tappable:hover:not(:disabled) {
+    .tappable:hover:not(.disabled) {
         background: var(--ui-hover);
     }
 }
-.tappable:is(:active, :global(.ui-pressed *)):not(:disabled) {
+.tappable:is(
+        button:active,
+        :has(> .hit:active),
+        :global(.ui-pressed *)
+    ):not(.disabled) {
     background: var(--ui-press);
     transition-duration: 0s;
     transition-delay: var(--ui-press-delay);
 }
-.disabled {
+/* The content, so the separator keeps its colour. */
+.disabled > * {
     opacity: var(--ui-disabled);
+}
+.disabled,
+.disabled > .hit {
     cursor: default;
 }
 .leading {
@@ -120,112 +162,123 @@ let {
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    width: var(--ui-icon-slot);
+    padding: 0 7px 0 1px;
 }
-/* Glyphs of any size share a centre, and the labels beside them an edge. */
-.leading:has(> :global(svg)) {
-    width: 26px;
-    height: 24px;
-    margin-right: 6px;
+.leading:has(> :global(:is(.ui-avatar, .ui-shimmer))) {
+    width: auto;
+    padding: 0;
 }
-/* An avatar makes the row 52, not 42 and a bit. s01 */
-.ui-row:has(> .leading > :global(.ui-avatar)) {
-    min-height: calc(var(--ui-row-tall) - 14px);
-    padding-block: 7px;
-}
-.ui-row:has(> .leading > :global(.ui-avatar)) .text {
-    margin-block: 0;
-}
-.ui-row:has(> .leading > :global(.ui-avatar)) .label {
-    line-height: 18px;
-}
-/* BotFather's text sits a pixel above the middle. */
 .text {
     flex: 1;
     min-width: 0;
-    margin-block: -1px 1px;
     display: flex;
     flex-direction: column;
     overflow-wrap: anywhere;
 }
+.heading {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-inline-gap);
+}
+/* A name with words beside it starts 2px in. live */
+.heading:has(> .aside):not(:has(> .aside > :global(.ui-icon))) {
+    padding-left: 2px;
+}
 .label {
+    min-width: 0;
     font-size: var(--ui-body);
     line-height: 20px;
-}
-.strong {
-    font-weight: var(--ui-weight-button);
-}
-.badge {
-    margin-left: 4px;
-}
-.aside {
-    margin-left: 4px;
-    color: var(--ui-muted);
-    font-weight: 400;
-}
-.aside > :global(.ui-icon) {
-    margin-left: 2px;
-    vertical-align: -2.5px;
 }
 .description {
     color: var(--ui-muted);
     font-size: var(--ui-caption);
     line-height: 18px;
 }
+/* Over the row's tap area, whoever owns it: a link in a description opens. */
+.text :global(:is(a, button)) {
+    position: relative;
+    z-index: var(--ui-z-raised);
+}
+/* A name and its second line sit closer. live */
+.strong {
+    font-weight: var(--ui-weight-button);
+    line-height: 18px;
+}
+.heading:has(> .strong) + .description {
+    line-height: 15px;
+}
+.aside {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    color: var(--ui-muted);
+    line-height: 20px;
+}
+/* A count, with a caret after it. live */
+.aside:has(> :global(.ui-icon)) {
+    flex-shrink: 0;
+    font-size: var(--ui-note);
+    line-height: calc(10 / 7);
+}
 .trailing {
     display: flex;
     align-items: center;
     flex-shrink: 0;
-    gap: 8px;
+    gap: var(--ui-inline-gap);
 }
-/* A toggle sits nearer the edge than text does. s07 */
-.trailing:has(> :global(.ui-toggle:last-child)):last-child {
-    margin-right: -5px;
+.hit ~ .trailing {
+    position: relative;
 }
-.end {
-    display: flex;
-    align-items: center;
-    flex-shrink: 0;
-    max-width: 50%;
-    color: var(--ui-muted);
+/* A setting's whole row takes the tap for its toggle. */
+.ui-row:not(.tappable) > .trailing:has(> :global(.ui-toggle:only-child)) {
+    --ui-toggle-position: static;
+    --ui-toggle-hit: 0;
 }
 .value {
-    min-width: 0;
-    margin-block: -1px 1px;
+    flex-shrink: 0;
+    max-width: 50%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    color: var(--ui-muted);
+    font-size: var(--ui-body);
+    line-height: 20px;
     font-variant-numeric: tabular-nums;
 }
-/* A value alone ends nearer the edge. s11 */
-.end:not(:has(> .chevron)) {
-    margin-right: -2px;
-}
-/* The glyph's box is wider than its ink. */
+/* In the row's end padding, so text stops at one edge beside it. The box is
+   the arrow's ink; the glyph is wider and overflows it evenly. */
 .chevron {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: var(--ui-row-end);
     display: flex;
-    flex-shrink: 0;
-    margin: 0 -6.5px 0 -1.5px;
+    align-items: center;
+    justify-content: center;
+    width: 9px;
     color: color-mix(in srgb, var(--ui-muted) 72%, var(--ui-card));
+    pointer-events: none;
 }
-.end.plain {
+.value.plain {
     color: var(--ui-text);
 }
-.end.danger {
+.value.danger {
     color: var(--ui-danger);
 }
-.end.accent,
-.end.accent .chevron {
+.accent:is(.value, .chevron) {
     color: var(--ui-accent);
 }
-.end.accent .value {
+.value.accent {
     font-weight: var(--ui-weight-button);
 }
-.accent > .leading,
-.accent .label {
+.ui-row.accent > .leading,
+.ui-row.accent .label {
     color: var(--ui-accent);
 }
-.danger > .leading,
-.danger .label {
+.ui-row.danger > .leading,
+.ui-row.danger .label {
     color: var(--ui-danger);
 }
 </style>

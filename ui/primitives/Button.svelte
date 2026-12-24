@@ -48,12 +48,12 @@ let {
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    overflow: hidden;
     min-height: var(--ui-button);
-    padding: 0 20px;
+    padding: 12px 20px;
     border-radius: var(--ui-r-button);
     font-size: var(--ui-body);
     font-weight: var(--ui-weight-button);
+    line-height: 20px;
 }
 .inline,
 .pill {
@@ -61,13 +61,16 @@ let {
 }
 .pill {
     min-height: var(--ui-pill);
-    padding: 0 10px;
+    padding: 5px 10px;
     border-radius: var(--ui-r-pill);
     font-size: var(--ui-caption);
+    line-height: calc(10 / 7);
 }
-/* An icon sits further in than text does. s04 */
-.pill > .content:has(> :global(.ui-icon)) {
-    padding-left: 2px;
+/* The tap area. */
+.pill::before {
+    content: "";
+    position: absolute;
+    inset: calc((var(--ui-pill) - var(--ui-tap)) / 2) 0;
 }
 .accent {
     background: var(--ui-button-bg);
@@ -84,7 +87,7 @@ let {
 .content {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 5px;
 }
 /* Faded, not removed: it keeps the button's width and its name. */
 .busy .content {
@@ -101,6 +104,7 @@ let {
     content: "";
     position: absolute;
     inset: 0;
+    border-radius: inherit;
     background: var(--ui-press);
     opacity: 0;
     transition: opacity var(--ui-quick) var(--ui-ease);

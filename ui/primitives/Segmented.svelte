@@ -4,10 +4,12 @@ import { selection } from "../telegram/haptics";
 let {
     value = $bindable(),
     options,
+    label,
     stretch = false,
 }: {
     value: string;
     options: { value: string; label: string }[];
+    label: string;
     /** As wide as what holds it. */
     stretch?: boolean;
 } = $props();
@@ -24,6 +26,7 @@ function pick(next: string) {
 <div
     class={["ui-segmented", { stretch }]}
     role="group"
+    aria-label={label}
     style:--count={options.length}
     style:--at={active}
 >
@@ -35,7 +38,7 @@ function pick(next: string) {
             aria-pressed={value === option.value}
             onclick={() => pick(option.value)}
         >
-            {option.label}
+            <span>{option.label}</span>
         </button>
     {/each}
 </div>
@@ -47,7 +50,7 @@ function pick(next: string) {
     position: relative;
     display: inline-grid;
     grid-auto-flow: column;
-    grid-auto-columns: 1fr;
+    grid-auto-columns: minmax(0, 1fr);
     flex-shrink: 0;
     padding: 2px;
     border-radius: var(--ui-r-field);
@@ -79,8 +82,19 @@ button {
     white-space: nowrap;
     transition: color var(--ui-swift) var(--ui-ease);
 }
+/* The tap area: over the track's edge, to 44px. */
+button::before {
+    content: "";
+    position: absolute;
+    inset: calc((1lh + 10px - var(--ui-tap)) / 2) 0;
+}
 .stretch button {
-    padding-inline: 0;
+    padding-inline: 4px;
+}
+button > span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 @media (hover: hover) and (pointer: fine) {
     button:hover:not(.on) {

@@ -36,11 +36,12 @@ let {
 
 <style>
 .ui-icon-button {
+    position: relative;
     flex: none;
     display: grid;
     place-items: center;
-    width: var(--ui-leading);
-    height: var(--ui-leading);
+    width: var(--ui-icon-button);
+    height: var(--ui-icon-button);
     border-radius: 50%;
     transition: background-color var(--ui-swift) var(--ui-ease);
 }
@@ -50,10 +51,11 @@ let {
 .danger {
     color: var(--ui-danger);
 }
-/* A ghost's glyph lines up with the row's text edge; its empty disc hangs
-   past it. A normal button's disc is what shows, so the disc lines up. */
-.ghost {
-    margin-right: -8px;
+/* The tap area. */
+.ui-icon-button::before {
+    content: "";
+    position: absolute;
+    inset: calc((var(--ui-icon-button) - var(--ui-tap)) / 2);
 }
 .normal {
     background: color-mix(in srgb, currentcolor 15%, transparent);

@@ -9,6 +9,7 @@ let value = $state("reddit");
     <div class="stack">
         <SearchField />
         <SearchField bind:value />
+        <SearchField label="Recipient" value="example" status="error" />
     </div>
 </section>
 

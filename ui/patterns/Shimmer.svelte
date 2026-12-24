@@ -1,14 +1,18 @@
 <script lang="ts">
+// The default is a Row label's 20px line: a 14px bar with 3px around it.
 let {
     width = "100%",
-    height = "var(--ui-body)",
+    height,
     radius = "6px",
 }: { width?: string; height?: string; radius?: string } = $props();
 </script>
 
 <span
     class="ui-shimmer"
-    style="width: {width}; height: {height}; border-radius: {radius}"
+    style:width
+    style:height={height ?? "var(--ui-body)"}
+    style:margin-block={height ? undefined : "3px"}
+    style:border-radius={radius}
     aria-hidden="true"
 ></span>
 

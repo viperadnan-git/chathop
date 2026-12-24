@@ -121,6 +121,7 @@ let {
 
 <style>
 .ui-icon {
+    display: block;
     flex-shrink: 0;
 }
 .spin {

@@ -11,6 +11,6 @@ let value = $state("day");
 
 <section>
     <h2>Segmented</h2>
-    <div class="line"><Segmented {options} bind:value /></div>
-    <Segmented {options} bind:value stretch />
+    <div class="line"><Segmented {options} label="Period" bind:value /></div>
+    <Segmented {options} label="Period" bind:value stretch />
 </section>

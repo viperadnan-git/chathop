@@ -38,7 +38,7 @@ let language = $state("");
                 <Footnote>Belongs with the section above.</Footnote>
             {/snippet}
         </Section>
-        <Section>
+        <Section compact>
             <Input label="Name" value="Reddit Bot" />
             <Input label="About" placeholder="About" />
         </Section>

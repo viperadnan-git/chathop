@@ -8,7 +8,7 @@ let { children }: { children: Snippet } = $props();
 
 <style>
 .ui-page-footer {
-    margin-top: -3px; /* s03 */
+    margin: var(--ui-note-gap) 0;
     padding: 0 var(--ui-row-pad);
     color: var(--ui-muted);
     font-size: var(--ui-note);

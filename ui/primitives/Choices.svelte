@@ -33,17 +33,22 @@ let {
 .ui-choices {
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: 1fr;
+    grid-auto-columns: minmax(0, 1fr);
+}
+.ui-choices:not(:last-child) {
+    margin-bottom: 1px;
+    box-shadow: 0 1px 0 var(--ui-separator);
 }
 button {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: var(--ui-inline-gap);
     min-height: var(--ui-row);
-    padding: 0 var(--ui-row-pad);
+    padding: var(--ui-row-block) var(--ui-row-pad);
     color: var(--ui-accent);
     font-size: var(--ui-body);
+    line-height: 20px;
     transition: background-color var(--ui-swift) var(--ui-ease);
 }
 button:not(:first-child) {

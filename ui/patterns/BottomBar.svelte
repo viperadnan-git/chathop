@@ -36,10 +36,11 @@ $effect(() => () => {
 
 <style>
 .ui-bottom-bar {
-    /* The size and weight of Telegram's own. s07 */
+    /* Telegram's own. */
     --ui-button: var(--ui-main-button);
     --ui-r-button: var(--ui-r-main-button);
     --ui-weight-button: 500;
+    --ui-body: var(--ui-main-button-text);
     position: sticky;
     bottom: 0;
     z-index: var(--ui-z-bar);
@@ -47,7 +48,8 @@ $effect(() => () => {
     /* Out over the Screen's gutters, to its edges. */
     margin: auto calc(-1 * (var(--ui-safe-right) + var(--ui-gutter))) 0
         calc(-1 * (var(--ui-safe-left) + var(--ui-gutter)));
-    padding: 9px calc(var(--ui-safe-right) + var(--ui-main-button-gap))
+    padding: var(--ui-main-button-gap)
+        calc(var(--ui-safe-right) + var(--ui-main-button-gap))
         calc(var(--ui-safe-bottom) + var(--ui-main-button-gap))
         calc(var(--ui-safe-left) + var(--ui-main-button-gap));
     background: var(--ui-card);

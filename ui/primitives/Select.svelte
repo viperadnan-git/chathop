@@ -22,7 +22,7 @@ const current = $derived(options.find((option) => option.value === value));
 <!-- The select lies invisible over the pill: a native one is as wide as its
      longest option, not the chosen one. -->
 <div class="ui-select">
-    {#if icon}<span class="icon"><Icon name={icon} size={15} /></span>{/if}
+    {#if icon}<span class="icon"><Icon name={icon} size={16} /></span>{/if}
     <span class="value" aria-hidden="true">{current?.label ?? ""}</span>
     <span class="caret"><Icon name="arrow" size={16} /></span>
     <select
@@ -46,34 +46,33 @@ const current = $derived(options.find((option) => option.value === value));
     align-items: center;
     flex-shrink: 0;
     max-width: 100%;
-    height: var(--ui-pill);
-    padding: 0 7px 0 8px;
+    gap: 4px;
+    min-height: var(--ui-pill);
+    padding: 5px 10px 6px 8px;
     border-radius: var(--ui-r-button);
     background: var(--ui-card);
     font-size: var(--ui-caption);
     font-weight: var(--ui-weight-button);
-}
-.icon,
-.caret {
-    display: grid;
+    line-height: calc(10 / 7);
 }
 .icon {
     color: var(--ui-muted);
 }
 .value {
     min-width: 0;
-    padding-left: 4px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-.value:first-child {
-    padding-left: 2px;
-}
 .caret {
-    margin-left: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    /* The arrow's ink; the glyph is wider and overflows it evenly. */
+    width: 10px;
+    height: 10px;
     color: color-mix(in srgb, var(--ui-muted) 72%, var(--ui-card));
-    transform: translateY(1px);
 }
 /* The tap target: as tall as a row. */
 select {

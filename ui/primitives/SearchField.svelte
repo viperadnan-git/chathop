@@ -5,10 +5,24 @@ import Icon from "./Icon.svelte";
 let {
     value = $bindable(""),
     placeholder = "Search",
+    label,
+    name,
+    status = "",
+    describedby,
+    autofocus = false,
     oninput,
 }: {
     value?: string;
     placeholder?: string;
+    /** The placeholder, unless it says something else. */
+    label?: string;
+    name?: string;
+    /** Puts a mark in the magnifier's place. */
+    status?: "" | "error";
+    /** The id of the text that explains an error. */
+    describedby?: string;
+    /** For a page that is there to fill this field in. */
+    autofocus?: boolean;
     oninput?: (value: string) => void;
 } = $props();
 
@@ -21,13 +35,24 @@ function set(next: string) {
 </script>
 
 <label class="ui-search-field">
-    <Icon name="search" size={17} />
+    <span class={["icon", status]}>
+        {#if status === "error"}
+            <Icon name="alert" size={20} />
+        {:else}
+            <Icon name="search" size={17} />
+        {/if}
+    </span>
+    <!-- svelte-ignore a11y_autofocus -->
     <input
         bind:this={input}
         type="search"
         {value}
         {placeholder}
-        aria-label={placeholder}
+        {name}
+        {autofocus}
+        aria-label={label ?? placeholder}
+        aria-invalid={status === "error"}
+        aria-describedby={describedby}
         oninput={(event) => set(event.currentTarget.value)}
         enterkeyhint="search"
         spellcheck="false"
@@ -44,7 +69,7 @@ function set(next: string) {
                 input.focus();
             }}
         >
-            <Icon name="close" size={20} />
+            <Icon name="close" size={18} />
         </button>
     {/if}
 </label>
@@ -53,20 +78,29 @@ function set(next: string) {
 .ui-search-field {
     display: flex;
     align-items: center;
-    gap: 13px;
     height: var(--ui-field);
-    padding: 0 var(--ui-row-pad) 0 18px;
     border-radius: var(--ui-r-field);
     background: var(--ui-card);
     color: var(--ui-muted);
     cursor: text;
 }
+/* An icon's box with a field's inset on both sides; the icon stands a little
+   right of the middle. live */
+.icon {
+    flex: none;
+    display: flex;
+    justify-content: center;
+    width: calc(var(--ui-icon-box) + 2 * var(--ui-field-inset));
+    padding-left: 5px;
+}
+.error {
+    color: var(--ui-danger);
+}
 input {
     flex: 1;
     min-width: 0;
     height: 100%;
-    /* BotFather's text sits a pixel above the middle. */
-    padding: 0 0 2px;
+    padding: 12px var(--ui-row-pad) 12px 0;
     border: 0;
     border-radius: 0;
     appearance: none;
@@ -74,6 +108,11 @@ input {
     color: var(--ui-text);
     font: inherit;
     font-size: var(--ui-body);
+    line-height: 18px;
+}
+/* The button brings the room to the edge. */
+input:has(+ button) {
+    padding-right: 0;
 }
 input::-webkit-search-cancel-button {
     appearance: none;
@@ -92,8 +131,6 @@ button {
     place-items: center;
     width: var(--ui-field);
     height: var(--ui-field);
-    margin-right: calc(-1 * var(--ui-row-pad));
-    padding: 0;
     color: var(--ui-muted);
     transition: opacity var(--ui-quick) var(--ui-ease);
 }

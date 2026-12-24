@@ -4,29 +4,31 @@
 let {
     value = $bindable(),
     placeholder = "",
-}: { value?: string; placeholder?: string } = $props();
+    label,
+}: { value?: string; placeholder?: string; label: string } = $props();
 </script>
 
 <div class="ui-textarea" data-value={value ?? ""}>
-    <textarea bind:value {placeholder} rows="1"></textarea>
+    <textarea bind:value {placeholder} aria-label={label} rows="1"></textarea>
 </div>
 
 <style>
 /* Sizes itself: an invisible copy of the text shares the textarea's cell. */
 .ui-textarea {
     display: grid;
-    /* One line is as tall as an Input, its text a pixel above the middle. */
-    padding: 10px var(--ui-row-pad) 12px;
+    min-height: var(--ui-field);
     font-size: var(--ui-body);
-    line-height: calc(var(--ui-field) - 22px);
+    line-height: 20px;
 }
 .ui-textarea:not(:last-child) {
-    border-bottom: 1px solid var(--ui-separator);
+    margin-bottom: 1px;
+    box-shadow: 0 1px 0 var(--ui-separator);
 }
 .ui-textarea::after,
 textarea {
     grid-area: 1 / 1;
     min-width: 0;
+    padding: 11px var(--ui-row-pad);
     font: inherit;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -38,7 +40,6 @@ textarea {
 textarea {
     border: 0;
     border-radius: 0;
-    padding: 0;
     appearance: none;
     background: none;
     color: var(--ui-text);

@@ -1,12 +1,11 @@
 @import "./tokens.css";
 
 :root {
-    font-family:
-        -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto,
-        system-ui, sans-serif;
+    font-family: var(--ui-font);
     font-size: var(--ui-body);
-    line-height: 1.35;
-    color-scheme: light dark;
+    line-height: calc(10 / 7); /* live: 20px at 14 */
+    /* Telegram's theme, not the phone's: its script sets the variable. */
+    color-scheme: var(--tg-color-scheme, light dark);
     -webkit-font-smoothing: antialiased;
 }
 
@@ -24,7 +23,12 @@ body {
     overscroll-behavior-y: none;
 }
 
+:where(button, a, label, input, select, textarea) {
+    touch-action: manipulation;
+}
+
 button {
+    padding: 0;
     font: inherit;
     color: inherit;
     border: 0;

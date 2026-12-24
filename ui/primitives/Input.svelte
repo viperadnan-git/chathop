@@ -6,6 +6,9 @@ let {
     value = $bindable(""),
     placeholder = "",
     label,
+    name,
+    prefix = "",
+    describedby,
     type = "text",
     mono = false,
     status = "",
@@ -16,6 +19,11 @@ let {
     value?: string;
     placeholder?: string;
     label: string;
+    name?: string;
+    /** Fixed text the value goes on from, like the / of a command. */
+    prefix?: string;
+    /** The id of the text that explains an error. */
+    describedby?: string;
     type?: "text" | "url";
     mono?: boolean;
     status?: "" | "error";
@@ -35,19 +43,19 @@ function set(next: string) {
 }
 </script>
 
-<div class={["ui-input", { mono }]}>
-    {#if status === "error"}
-        <span class="alert"><Icon name="alert" size={22} /></span>
-    {/if}
+<div class={["ui-input", status, { mono }]}>
+    {#if prefix}<span class="prefix" aria-hidden="true">{prefix}</span>{/if}
     <!-- svelte-ignore a11y_autofocus -->
     <input
         bind:this={input}
         {type}
+        {name}
         {value}
         {placeholder}
         {autofocus}
         aria-label={label}
         aria-invalid={status === "error"}
+        aria-describedby={describedby}
         oninput={(event) => set(event.currentTarget.value)}
         spellcheck="false"
         autocapitalize="off"
@@ -63,34 +71,30 @@ function set(next: string) {
                 input.focus();
             }}
         >
-            <Icon name="close" size={20} />
+            <Icon name="close" size={18} />
         </button>
     {/if}
 </div>
 
 <style>
-/* content-box: the separator adds to the row's height, as in BotFather. */
 .ui-input {
     display: flex;
     align-items: center;
-    box-sizing: content-box;
     height: var(--ui-field);
-    padding: 0 var(--ui-row-pad);
 }
 .ui-input:not(:last-child) {
-    border-bottom: 1px solid var(--ui-separator);
+    margin-bottom: 1px;
+    box-shadow: 0 1px 0 var(--ui-separator);
 }
-.alert {
-    display: grid;
-    margin: 0 11px 0 1px;
-    color: var(--ui-danger);
+.prefix {
+    padding-left: var(--ui-row-pad);
+    line-height: 18px;
 }
 input {
     flex: 1;
     min-width: 0;
     height: 100%;
-    /* BotFather's text sits a pixel above the middle. */
-    padding: 0 0 2px;
+    padding: 11px var(--ui-row-pad);
     border: 0;
     border-radius: 0;
     appearance: none;
@@ -98,6 +102,17 @@ input {
     color: var(--ui-text);
     font: inherit;
     font-size: var(--ui-body);
+    line-height: 20px;
+}
+.prefix + input {
+    padding-left: 0;
+}
+.error input {
+    color: var(--ui-danger);
+}
+/* The button brings the room to the edge. */
+input:has(+ button) {
+    padding-right: 0;
 }
 .mono input {
     font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
@@ -117,8 +132,6 @@ button {
     place-items: center;
     width: var(--ui-field);
     height: var(--ui-field);
-    margin-right: calc(-1 * var(--ui-row-pad));
-    padding: 0;
     color: var(--ui-muted);
     transition: opacity var(--ui-quick) var(--ui-ease);
 }

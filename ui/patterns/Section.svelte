@@ -5,6 +5,7 @@ let {
     title,
     trailing,
     tight = false,
+    compact = false,
     children,
     note,
 }: {
@@ -13,6 +14,9 @@ let {
     trailing?: Snippet;
     /** Closer to the section above: settings that belong together. */
     tight?: boolean;
+    /** Squarer corners: a token, a form of several fields, a list of what
+     * was made here. */
+    compact?: boolean;
     children: Snippet;
     /** Footnotes, under the card. */
     note?: Snippet;
@@ -26,32 +30,33 @@ let {
             {#if trailing}<div class="trailing">{@render trailing()}</div>{/if}
         </div>
     {/if}
-    <div class="ui-card">{@render children()}</div>
+    <div class={["ui-card", { compact }]}>{@render children()}</div>
     {@render note?.()}
 </section>
 
 <style>
+/* A column of its own: a card's and a note's margins never collapse. */
 .ui-section {
-    --closer: 0px;
     display: flex;
     flex-direction: column;
-    margin-top: calc(-1 * var(--closer));
 }
+/* A note's own room is all there is between two tight sections. live */
 .tight:not(:first-child) {
-    --closer: calc(var(--ui-section-gap) - var(--ui-gap)); /* s09 s11 */
+    margin-top: calc(var(--ui-note-gap) - var(--ui-section-gap));
+}
+:global(.ui-section:has(> .ui-footnote)) + .tight {
+    margin-top: calc(-1 * var(--ui-section-gap));
 }
 .heading {
     display: flex;
     align-items: center;
-    gap: 8px;
-    min-height: 28px;
-    margin-bottom: 8px;
-    padding: 0 12px;
+    gap: 10px;
+    padding: 9px var(--ui-heading-pad);
 }
 h2 {
     flex: 1;
     min-width: 0;
-    margin: -1px 0 1px;
+    margin: 0;
     font-size: var(--ui-heading);
     font-weight: var(--ui-weight-heading);
     line-height: 28px;
@@ -60,41 +65,21 @@ h2 {
 .trailing {
     display: flex;
     align-items: center;
-    flex-shrink: 0;
-    gap: 8px;
-    margin: -1px 0 1px auto; /* with the heading's text */
-}
-/* Its padding hangs past the edge the text lines up with. */
-.trailing > :global(.ui-text-button:last-child) {
-    margin-right: -12px;
-}
-/* Under text a card is closer, and a heading further. s06 s08 */
-:global(.ui-section:has(> .ui-footnote)) + .ui-section {
-    margin-top: calc(-1px - var(--closer));
-}
-:global(.ui-hero) + .headed {
-    margin-top: 10px;
-}
-:global(.ui-section:has(> .ui-footnote)) + .headed {
-    margin-top: calc(9px - var(--closer));
+    gap: 20px;
+    min-width: 0;
+    max-width: 60%;
+    margin-left: auto;
 }
 .ui-card {
     overflow: hidden;
     border-radius: var(--ui-r-card);
     background: var(--ui-card);
 }
-/* The last row keeps the room of its separator. s03 s11 */
+.compact {
+    border-radius: var(--ui-r-card-compact);
+}
+/* The last row keeps the room of its separator. live */
 .ui-card:has(> :global(.ui-row:last-child)) {
     margin-bottom: 1px;
-}
-.ui-card + :global(.ui-footnote) {
-    margin-top: 7px;
-}
-/* A field in the card, not a row of it. s02 */
-.ui-card > :global(.ui-secret-field) {
-    margin: var(--ui-row-pad) var(--ui-row-pad) 0;
-}
-.ui-card > :global(.ui-secret-field:last-child) {
-    margin-bottom: var(--ui-row-pad);
 }
 </style>

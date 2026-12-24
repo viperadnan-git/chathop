@@ -104,7 +104,7 @@
             "name": "Check",
             "type": "registry:ui",
             "files": [{ "path": "primitives/Check.svelte" }],
-            "registryDependencies": ["tokens", "telegram"]
+            "registryDependencies": ["tokens", "telegram", "Icon"]
         },
         {
             "name": "Segmented",

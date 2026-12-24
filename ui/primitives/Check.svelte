@@ -1,5 +1,6 @@
 <script lang="ts">
 import { selection } from "../telegram/haptics";
+import Icon from "./Icon.svelte";
 
 let { checked = $bindable(), label }: { checked?: boolean; label: string } =
     $props();
@@ -7,17 +8,20 @@ let { checked = $bindable(), label }: { checked?: boolean; label: string } =
 
 <label class="ui-check">
     <input type="checkbox" bind:checked onchange={() => selection()} />
-    <span class="box"></span>
+    <span class="box"><Icon name="tick" size={14} /></span>
     <span>{label}</span>
 </label>
 
 <style>
+/* On the page, not in a card: its box starts on a note's edge. */
 .ui-check {
     position: relative;
     display: inline-flex;
-    align-items: center;
-    gap: 9px;
+    align-items: flex-start;
+    gap: var(--ui-inline-gap);
+    padding: 12px var(--ui-row-pad);
     font-size: var(--ui-note);
+    line-height: 20px;
     color: var(--ui-muted);
     cursor: pointer;
 }
@@ -28,28 +32,24 @@ input {
     margin: 0;
     opacity: 0;
 }
+/* One line tall, so it stays on the first. */
 .box {
     flex: none;
     display: grid;
     place-items: center;
-    width: 21px;
-    height: 21px;
+    width: 20px;
+    height: 20px;
     border: 1.5px solid color-mix(in srgb, var(--ui-muted) 55%, transparent);
     border-radius: var(--ui-r-button);
     background: var(--ui-card);
+    color: var(--ui-on-accent);
     transition:
         background-color var(--ui-quick) var(--ui-ease),
         border-color var(--ui-quick) var(--ui-ease);
 }
-.box::after {
-    content: "";
-    width: 10px;
-    height: 5.5px;
-    margin-top: -2px;
-    border-left: 2px solid var(--ui-on-accent);
-    border-bottom: 2px solid var(--ui-on-accent);
+.box > :global(.ui-icon) {
     opacity: 0;
-    transform: rotate(-45deg) scale(0.5);
+    transform: scale(0.5);
     transition:
         opacity var(--ui-quick) var(--ui-ease),
         transform var(--ui-quick) var(--ui-ease);
@@ -58,9 +58,9 @@ input:checked + .box {
     border-color: var(--ui-button-bg);
     background: var(--ui-button-bg);
 }
-input:checked + .box::after {
+input:checked + .box > :global(.ui-icon) {
     opacity: 1;
-    transform: rotate(-45deg) scale(1);
+    transform: none;
 }
 input:focus-visible + .box {
     outline: 2px solid var(--ui-accent);

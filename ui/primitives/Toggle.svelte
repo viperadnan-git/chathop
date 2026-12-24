@@ -33,7 +33,7 @@ let {
 <style>
 .ui-toggle {
     --inset: calc((var(--ui-toggle-h) - var(--ui-toggle-knob)) / 2);
-    position: relative;
+    position: var(--ui-toggle-position, relative);
     display: inline-flex;
     flex-shrink: 0;
     width: var(--ui-toggle-w);
@@ -43,11 +43,14 @@ let {
     background: var(--ui-toggle-off);
     transition: background-color var(--ui-swift) var(--ui-ease);
 }
-/* The tap target: as tall as a row. */
+/* The tap area: as tall as a row, or all of the row it sits in. */
 .ui-toggle::after {
     content: "";
     position: absolute;
-    inset: calc((var(--ui-toggle-h) - var(--ui-row)) / 2) -8px;
+    inset: var(
+        --ui-toggle-hit,
+        calc((var(--ui-toggle-h) - var(--ui-row)) / 2) -8px
+    );
 }
 .on {
     background: var(--ui-button-bg);

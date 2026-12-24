@@ -26,7 +26,7 @@ setCovered(() => covered);
     /* A Sheet sets this to its own height. */
     min-height: var(--ui-screen-min, var(--tg-viewport-stable-height, 100dvh));
     margin: 0 auto;
-    padding: calc(var(--ui-safe-top) + var(--ui-section-gap))
+    padding: max(var(--ui-screen-start), var(--ui-safe-top))
         calc(var(--ui-safe-right) + var(--ui-gutter))
         calc(var(--ui-safe-bottom) + var(--ui-screen-end))
         calc(var(--ui-safe-left) + var(--ui-gutter));

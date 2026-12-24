@@ -36,16 +36,16 @@ let {
 </div>
 
 <style>
+/* 21px over and under it: the page's gap is the rest. live */
 .ui-hero {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 11px 28px 0;
+    padding: 21px 12px;
     text-align: center;
 }
-/* What follows its text sits closer. s01 s08 */
 .ui-hero:not(:last-child) {
-    margin-bottom: -1px;
+    padding-bottom: calc(21px - var(--ui-section-gap));
 }
 .media {
     display: flex;
@@ -57,30 +57,31 @@ let {
 }
 h1 {
     margin: 0;
-    max-width: 100%;
+    max-width: 80vw;
     font-size: var(--ui-title);
     font-weight: var(--ui-weight-title);
-    line-height: 28px;
-    letter-spacing: -0.01em;
+    line-height: 30px;
     overflow-wrap: anywhere;
 }
-/* Out of the flow: the title alone is centred. s13 */
+/* Out of the flow: the title alone is centred. live */
 .tag {
     position: absolute;
-    margin-left: 5px;
+    display: inline-flex;
+    margin-left: 4px;
 }
 p {
-    margin: 6px 0 0;
-    max-width: 100%;
+    margin: 4px 0 0;
+    max-width: 312px;
     color: var(--ui-muted);
     font-size: var(--ui-note);
     line-height: 17px;
+    text-wrap: pretty;
     overflow-wrap: anywhere;
 }
 .action {
     margin-top: 28px;
 }
-/* The picture's own margin is enough. s04 */
+/* The picture's own margin is enough. */
 .media + .action {
     margin-top: 0;
 }

@@ -12,6 +12,7 @@ let editing = $state(false);
     <div class="ui-card">
         <Input label="Name" bind:value={name} />
         <Input label="Website" type="url" placeholder="Enter URL" />
+        <Input label="Command" prefix="/" value="start" />
         <Input label="Pattern" value="^/start" mono />
     </div>
     <div class="ui-card">

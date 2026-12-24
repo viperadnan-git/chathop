@@ -9,11 +9,12 @@ let { children }: { children: Snippet } = $props();
 <style>
 .ui-button-pair {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--ui-gap);
-    padding: 8px var(--ui-row-pad) var(--ui-row-pad);
+    padding: var(--ui-row-pad);
 }
-.ui-button-pair:first-child {
-    padding-top: var(--ui-row-pad);
+/* The field brings the room between them. */
+:global(.ui-secret-field) + .ui-button-pair {
+    padding-top: 0;
 }
 </style>

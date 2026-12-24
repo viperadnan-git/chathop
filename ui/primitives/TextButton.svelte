@@ -26,13 +26,18 @@ let {
 
 <style>
 .ui-text-button {
+    position: relative;
     flex-shrink: 0;
-    min-height: var(--ui-pill);
-    /* BotFather's text sits a pixel above the middle. */
-    padding: 0 12px 2px;
     font-size: var(--ui-body);
-    font-weight: var(--ui-weight-button);
+    font-weight: var(--ui-weight-heading);
+    line-height: 28px;
     transition: opacity var(--ui-quick) var(--ui-ease);
+}
+/* The tap area. */
+.ui-text-button::before {
+    content: "";
+    position: absolute;
+    inset: calc((28px - var(--ui-tap)) / 2) -10px;
 }
 .accent {
     color: var(--ui-accent);

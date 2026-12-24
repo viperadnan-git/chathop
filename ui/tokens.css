@@ -1,10 +1,16 @@
 /*
- * Sizes and dark fallbacks, measured off Telegram's BotFather Mini App.
- * "sNN" is the screenshot: 2x, a 401px web view inside a 10px shadow margin.
+ * Sizes and dark fallbacks, measured off Telegram's BotFather Mini App:
+ * "live" is its DOM in a 420px web view. "sNN" is a screenshot: 2x, a 401px
+ * web view inside a 10px shadow margin.
  * Colours are its pixels converted from the display profile to sRGB.
  */
 
 :root {
+    /* The page loads Google Sans: see README. */
+    --ui-font:
+        "Google Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text",
+        "Segoe UI", Roboto, system-ui, sans-serif;
+
     --ui-title: 22px; /* hero, s02 */
     --ui-heading: 18px; /* section header, s09 */
     --ui-body: 14px; /* row label, field text, button, s08 */
@@ -12,10 +18,11 @@
     --ui-caption: 12px; /* a row's second line, s01 s10 */
     --ui-badge: 11px; /* s03 */
 
-    /* One bold everywhere: its stems match SF at 600. s01 s09 s16 */
-    --ui-weight-title: 600;
-    --ui-weight-heading: 600;
-    --ui-weight-button: 600;
+    /* live */
+    --ui-weight-title: 700;
+    --ui-weight-heading: 700; /* and the action beside it */
+    --ui-weight-button: 600; /* and a name, a Select */
+    --ui-weight-badge: 700;
 
     /*
      * Layering. Content that lifts above a row's hit area sits at `raised`;
@@ -27,10 +34,11 @@
     --ui-z-dialog: 40;
 
     /* Shape. */
-    --ui-r-card: 8px; /* s02 s13 */
+    --ui-r-card: 8px; /* live */
+    --ui-r-card-compact: 6px; /* a token, a form, a list of links, live */
     --ui-r-field: 8px; /* s12 s17 */
     --ui-r-button: 6px; /* s02 s16 */
-    --ui-r-main-button: 10px; /* s04 */
+    --ui-r-main-button: 28px; /* live */
     --ui-r-media: 14px; /* a picture's frame, s05 */
     --ui-r-badge: 4px; /* s03 */
     --ui-r-pill: 999px;
@@ -54,20 +62,38 @@
     --ui-slow: 0.3s;
 
     /* Rhythm. */
-    --ui-gutter: 16px; /* s13 */
-    --ui-row-pad: 14px; /* a row's text from the card's edge, s04 */
-    --ui-row: 42px; /* s02; the 1px separator makes the pitch 43 */
-    --ui-row-tall: 52px; /* two lines beside an avatar, s01; pitch 53 */
+    --ui-gutter: 16px; /* live */
+    --ui-row-pad: 14px; /* the text of a row, field or note, live */
+    --ui-heading-pad: 12px; /* a heading's, live */
+    --ui-row-block: 9px; /* over and under a row's content, live */
+    --ui-row: 42px; /* live; the 1px separator makes the pitch 43 */
+    --ui-row-tall: 52px; /* two lines beside an avatar, live; pitch 53 */
+    /* Right edges, live: a chevron or a value alone, a toggle, and text that
+       stops short of the chevron's place. */
+    --ui-row-end: 12px;
+    --ui-row-toggle-end: 9px;
+    --ui-row-text-end: 24px;
+    /* A leading icon's box, and the slot it stands in: 1px before it, 7px
+       after. With the inline gap, text starts 54px from the card's edge; 56px
+       after an avatar. live */
+    --ui-icon-box: 24px;
+    --ui-icon-slot: calc(1px + var(--ui-icon-box) + 7px);
+    --ui-field-inset: 12px; /* round an icon that stands in a field, live */
+    --ui-inline-gap: 8px; /* between a row's parts, live */
     --ui-button: 44px; /* s02 s16 */
     --ui-pill: 28px; /* s04 */
     --ui-field: 42px; /* s12 s17 */
-    --ui-main-button: 50px; /* bottom button, s04 */
-    --ui-main-button-gap: 10px; /* its side and bottom margins, s04 */
+    /* The bottom button drawn outside Telegram, as its web client draws it.
+       Native clients draw their own. */
+    --ui-main-button: 48px;
+    --ui-main-button-gap: 8px;
+    --ui-main-button-text: 16px;
     --ui-toggle-w: 36px; /* s09 */
     --ui-toggle-h: 20px; /* s09 */
     --ui-toggle-knob: 16px; /* s09 */
-    --ui-leading: 34px; /* avatar or icon at the start of a row, s01 */
-    --ui-avatar: 34px; /* a chat's own avatar, s01 */
+    --ui-avatar: 34px; /* a chat's own avatar, live */
+    --ui-icon-button: 34px;
+    --ui-tap: 44px; /* the least a control's tap area extends to */
     /* The line joining a source to its destinations, and the skeleton that
        stands in for it: its stroke, inset, arm and the last turn's radius. */
     --ui-rail-w: 1.5px;
@@ -78,8 +104,10 @@
     --ui-avatar-lg: 64px; /* a chat shown on its own, not in a list */
     --ui-gap: 10px; /* between buttons, s02 */
     --ui-id: 13px; /* a chat id, and anything set beside one */
-    --ui-section-gap: 22px; /* card to the next heading's 28px line, s03 */
-    --ui-screen-end: 40px; /* under the last thing on a page */
+    --ui-section-gap: 12px; /* between sections, live */
+    --ui-note-gap: 8px; /* over and under a note, live */
+    --ui-screen-start: 12px; /* over the first thing on a page, live */
+    --ui-screen-end: 24px; /* under the last, live */
 
     /*
      * Safe areas. Here, not in base.css: one undefined variable silently

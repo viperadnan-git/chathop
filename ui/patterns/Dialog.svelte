@@ -100,7 +100,7 @@ p {
 }
 .actions {
     display: grid;
-    grid-auto-columns: 1fr;
+    grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;
     gap: var(--ui-gap);
     margin-top: 18px;

@@ -42,7 +42,7 @@ let ephemeral = $state(false);
                     <Avatar name="Reddit Bot" size="var(--ui-media)" />
                 {/snippet}
             </Hero>
-            <Section>
+            <Section compact>
                 <SecretField value={"x".repeat(46)} />
                 <ButtonPair>
                     <Button label="Copy" {onclick} />
@@ -68,7 +68,7 @@ let ephemeral = $state(false);
     <!-- s07 -->
     <div class="phone">
         <Screen>
-            <Section title="Edit Command">
+            <Section title="Edit Command" compact>
                 <Input label="Command" value="/start" />
                 <Input label="Description" value="Start the bot" />
             </Section>
