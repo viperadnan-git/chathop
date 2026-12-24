@@ -1,18 +1,23 @@
 <script lang="ts">
+import "../base.css";
+import Tokens from "./blocks/Tokens.svelte";
+
 const themes = {
+    // BotFather, sampled.
     dark: {
-        bg_color: "#1c2024",
-        secondary_bg_color: "#1c2024",
-        section_bg_color: "#232a31",
-        section_separator_color: "#1c2024",
+        bg_color: "#1a2026",
+        secondary_bg_color: "#1a2026",
+        section_bg_color: "#202932",
+        section_separator_color: "#1a2026",
         text_color: "#ffffff",
-        hint_color: "#8b949e",
-        link_color: "#6ab2f2",
-        accent_text_color: "#6ab2f2",
-        button_color: "#4489d5",
+        hint_color: "#8794a1",
+        link_color: "#4cb2ff",
+        accent_text_color: "#4cb2ff",
+        button_color: "#248bda",
         button_text_color: "#ffffff",
-        destructive_text_color: "#d36f60",
+        destructive_text_color: "#f88277",
     },
+    // Telegram for iOS, Day.
     light: {
         bg_color: "#ffffff",
         secondary_bg_color: "#efeff4",
@@ -20,9 +25,9 @@ const themes = {
         section_separator_color: "#c8c7cc",
         text_color: "#000000",
         hint_color: "#8e8e93",
-        link_color: "#2481cc",
-        accent_text_color: "#2481cc",
-        button_color: "#2481cc",
+        link_color: "#007aff",
+        accent_text_color: "#007aff",
+        button_color: "#007aff",
         button_text_color: "#ffffff",
         destructive_text_color: "#ff3b30",
     },
@@ -48,17 +53,11 @@ $effect(() => {
             </label>
         {/each}
     </fieldset>
+    <Tokens />
 </main>
 
 <style>
-:global(body) {
-    margin: 0;
-    background: var(--tg-theme-secondary-bg-color);
-    color: var(--tg-theme-text-color);
-    font-family: system-ui, sans-serif;
-}
-
 main {
-    padding: 16px;
+    padding: var(--ui-gutter);
 }
 </style>

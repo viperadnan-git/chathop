@@ -1,4 +1,11 @@
 {
     "name": "tgkit",
-    "items": []
+    "items": [
+        {
+            "name": "tokens",
+            "type": "registry:ui",
+            "files": [{ "path": "tokens.css" }, { "path": "base.css" }],
+            "registryDependencies": []
+        }
+    ]
 }

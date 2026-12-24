@@ -1,0 +1,147 @@
+/*
+ * Sizes and dark fallbacks, measured off Telegram's BotFather Mini App.
+ * "sNN" is the screenshot: 2x, a 401px web view inside a 10px shadow margin.
+ * Colours are its pixels converted from the display profile to sRGB.
+ */
+
+:root {
+    --ui-title: 22px; /* hero, s02 */
+    --ui-heading: 18px; /* section header, s09 */
+    --ui-body: 14px; /* row label, field text, button, s08 */
+    --ui-note: 13px; /* note under a card, lede, s08 */
+    --ui-caption: 12px; /* a row's second line, s01 s10 */
+
+    /* One bold everywhere: its stems match SF at 600. s01 s09 s16 */
+    --ui-weight-title: 600;
+    --ui-weight-heading: 600;
+    --ui-weight-button: 600;
+
+    /*
+     * Layering. Content that lifts above a row's hit area sits at `raised`;
+     * a sticky bar must beat it, which is why they cannot share a value.
+     */
+    --ui-z-raised: 1;
+    --ui-z-bar: 10;
+    --ui-z-sheet: 30;
+    --ui-z-dialog: 40;
+
+    /* Shape. */
+    --ui-r-card: 8px; /* s02 s13 */
+    --ui-r-field: 8px; /* s12 s17 */
+    --ui-r-button: 6px; /* s02 s16 */
+    --ui-r-main-button: 10px; /* s04 */
+    --ui-r-pill: 999px;
+
+    /*
+     * Motion, read off Telegram's own web client, where
+     * `cubic-bezier(.4, 0, .2, 1)` at `.2s` is what nearly everything uses.
+     * Timed by role, not by component.
+     *
+     * Motion animates transform and opacity only, stops under
+     * prefers-reduced-motion, and nothing loops under an inert screen.
+     */
+    --ui-ease: cubic-bezier(0.4, 0, 0.2, 1);
+    --ui-ease-out: cubic-bezier(0.33, 1, 0.68, 1);
+    --ui-ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+    --ui-quick: 0.12s;
+    --ui-swift: 0.2s;
+    /* A touch that turns into a scroll lets go before this: no flash. Set it
+       as the :active transition-delay of anything with a press state. */
+    --ui-press-delay: 70ms;
+    --ui-slow: 0.3s;
+
+    /* Rhythm. */
+    --ui-gutter: 16px; /* s13 */
+    --ui-row: 42px; /* s02; the 1px separator makes the pitch 43 */
+    --ui-row-tall: 52px; /* two lines beside an avatar, s01; pitch 53 */
+    --ui-button: 44px; /* s02 s16 */
+    --ui-pill: 28px; /* s04 */
+    --ui-field: 42px; /* s12 s17 */
+    --ui-main-button: 50px; /* bottom button, s04 */
+    --ui-main-button-gap: 10px; /* its side and bottom margins, s04 */
+    --ui-toggle-w: 36px; /* s09 */
+    --ui-toggle-h: 20px; /* s09 */
+    --ui-toggle-knob: 16px; /* s09 */
+    --ui-leading: 34px; /* avatar or icon at the start of a row, s01 */
+    --ui-avatar: 34px; /* a chat's own avatar, s01 */
+    /* The line joining a source to its destinations, and the skeleton that
+       stands in for it: its stroke, inset, arm and the last turn's radius. */
+    --ui-rail-w: 1.5px;
+    --ui-rail-pad: 11px;
+    --ui-rail-arm: 13px;
+    --ui-rail-r: 8px;
+    --ui-media: 64px; /* hero photo, s02 */
+    --ui-hero-icon: 64px; /* the icon's 24-unit box; its glyph is 45, s06 */
+    --ui-avatar-lg: 64px; /* a chat shown on its own, not in a list */
+    --ui-gap: 10px; /* between buttons, s02 */
+    --ui-id: 13px; /* a chat id, and anything set beside one */
+    --ui-section-gap: 22px; /* card to the next heading's 28px line, s03 */
+
+    /*
+     * Safe areas. Here, not in base.css: one undefined variable silently
+     * invalidates a whole `padding` shorthand.
+     *
+     * Two inset sets stack — the device and Telegram's own chrome — with
+     * env() as the plain-browser fallback.
+     */
+    --ui-safe-top: calc(
+        var(--tg-safe-area-inset-top, env(safe-area-inset-top, 0px)) +
+        var(--tg-content-safe-area-inset-top, 0px)
+    );
+    --ui-safe-bottom: calc(
+        var(--tg-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) +
+        var(--tg-content-safe-area-inset-bottom, 0px)
+    );
+    --ui-safe-left: calc(
+        var(--tg-safe-area-inset-left, env(safe-area-inset-left, 0px)) +
+        var(--tg-content-safe-area-inset-left, 0px)
+    );
+    --ui-safe-right: calc(
+        var(--tg-safe-area-inset-right, env(safe-area-inset-right, 0px)) +
+        var(--tg-content-safe-area-inset-right, 0px)
+    );
+
+    /* Surfaces, from the theme. --ui-inset is a field inside a card, s02. */
+    --ui-page: var(--tg-theme-secondary-bg-color, #1a2026);
+    --ui-card: var(--tg-theme-section-bg-color, #202932);
+    --ui-inset: color-mix(in srgb, var(--ui-muted) 12%, var(--ui-card));
+
+    --ui-text: var(--tg-theme-text-color, #fff);
+    --ui-muted: var(--tg-theme-hint-color, #8794a1);
+    --ui-accent: var(
+        --tg-theme-accent-text-color,
+        var(--tg-theme-link-color, #4cb2ff)
+    );
+    --ui-on-accent: var(--tg-theme-button-text-color, #fff);
+    --ui-button-bg: var(--tg-theme-button-color, #248bda);
+    --ui-danger: var(--tg-theme-destructive-text-color, #f88277);
+    /* The fill is deeper than the text: #e3695d on s02, off one theme colour. */
+    --ui-danger-bg: color-mix(in srgb, var(--ui-danger) 80%, #8f0500);
+    --ui-on-danger: #fff;
+    --ui-toggle-off: var(--ui-danger-bg); /* s09 */
+    /* The page showing through the card, s02. */
+    --ui-separator: var(--tg-theme-section-separator-color, var(--ui-page));
+
+    /* Telegram's peer colours, by id % 7: red, orange, violet, green, cyan,
+       blue, pink. Orange and green are on s01. */
+    --ui-peer-1: linear-gradient(#ff885e, #ff516a);
+    --ui-peer-2: linear-gradient(#ffcd6a, #ffa85c);
+    --ui-peer-3: linear-gradient(#82b1ff, #665fff);
+    --ui-peer-4: linear-gradient(#a0de7e, #54cb68);
+    --ui-peer-5: linear-gradient(#53edd6, #28c9b7);
+    --ui-peer-6: linear-gradient(#72d5fd, #2a9ef1);
+    --ui-peer-7: linear-gradient(#e0a2f3, #d669ed);
+
+    /* The rail joining a source to its destinations is drawn, not a gap, so
+       it has to lift off the card rather than sink into it. */
+    --ui-rail: color-mix(in srgb, var(--ui-text) 13%, transparent);
+    /* Press and hover are their own thing, so changing the separator cannot
+       quietly change what a tap looks like. Hover only ever applies inside
+       @media (hover: hover) and (pointer: fine): on touch it sticks. */
+    --ui-press: color-mix(in srgb, var(--ui-text) 9%, transparent);
+    --ui-hover: color-mix(in srgb, var(--ui-text) 5%, transparent);
+    --ui-disabled: 0.4;
+    /* The same for something with no background to tint: text, a glyph. */
+    --ui-press-fade: 0.6;
+    --ui-hover-fade: 0.8;
+}
