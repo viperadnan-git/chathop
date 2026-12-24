@@ -1,5 +1,7 @@
 <script lang="ts">
 import type { Attachment } from "svelte/attachments";
+import Item from "$ui/patterns/Item.svelte";
+import Chevron from "$ui/primitives/Chevron.svelte";
 import Icon, { type IconName } from "$ui/primitives/Icon.svelte";
 import { impact } from "../haptics";
 import { type Route, statusLabel } from "../types";
@@ -210,76 +212,78 @@ $effect(() => {
     {/if}
 {/snippet}
 
-<div class="tree" bind:this={tree}>
-    <div class="source" class:down={sourceDown}>
-        <span class="rail trunk from" aria-hidden="true"></span>
-        {#snippet sourceDetail()}
-            {@render detail(sourceChatId, sourceDown ? "I can't read this chat" : "", true)}
-        {/snippet}
-        <Chat chatId={sourceChatId} name={sourceName} description={sourceDetail} />
-    </div>
-
-    {#each routes as route, i (route.id)}
-        {@const state = flow(route)}
-        {@const glyphs = marks?.(route) ?? []}
-        {@const last = i === routes.length - 1}
-        <div class="dest {state.flow}" class:down={sourceDown}>
-            {#if onopen}
-                <button
-                    type="button"
-                    class="hit"
-                    onclick={() => {
-                        impact();
-                        onopen(route);
-                    }}
-                    aria-label="Edit {route.destName || route.destChatId}{state.note
-                        ? `, ${state.note}`
-                        : ''}"
-                ></button>
-            {/if}
-            <span class="rail trunk" class:turn={last} aria-hidden="true"></span>
-            <span class="rail branch" aria-hidden="true"></span>
-
-            {#snippet destDetail()}
-                {@render detail(route.destChatId, state.note ?? "", state.flow === "broken")}
+<Item>
+    <div class="tree" bind:this={tree}>
+        <div class="source" class:down={sourceDown}>
+            <span class="rail trunk from" aria-hidden="true"></span>
+            {#snippet sourceDetail()}
+                {@render detail(sourceChatId, sourceDown ? "I can't read this chat" : "", true)}
             {/snippet}
-            <Chat
-                chatId={route.destChatId}
-                name={route.destName}
-                muted={state.flow === "idle" || state.flow === "paused"}
-                faded={state.flow !== "on"}
-                description={destDetail}
-            />
-            {#if glyphs.length}
-                <span class="marks" aria-hidden="true">
-                    {#each glyphs as glyph (glyph)}
-                        <Icon name={glyph} size={14} />
-                    {/each}
-                </span>
-            {/if}
-            {#if onopen}<span class="chevron"><Icon name="next" size={18} /></span>{/if}
+            <Chat chatId={sourceChatId} name={sourceName} description={sourceDetail} />
         </div>
-    {/each}
 
-    {#if live.length}
-        <!-- One group, its opacity on the group: the paths share the trunk,
-             and translucent strokes laid over each other would darken. -->
-        <svg class="live" aria-hidden="true">
-            <g class="lit">
-                {#each live as l}<path d={l.d} />{/each}
-            </g>
-        </svg>
-        {#each live as l, k}
-            <span
-                class="pulse"
-                style:left="{origin.x}px"
-                style:top="{origin.y}px"
-                aria-hidden="true"
-                {@attach pulse(l.points, cycle, k / live.length)}
-            ></span>
+        {#each routes as route, i (route.id)}
+            {@const state = flow(route)}
+            {@const glyphs = marks?.(route) ?? []}
+            {@const last = i === routes.length - 1}
+            <div class="dest {state.flow}" class:down={sourceDown} class:opens={onopen}>
+                {#if onopen}
+                    <button
+                        type="button"
+                        class="hit"
+                        onclick={() => {
+                            impact();
+                            onopen(route);
+                        }}
+                        aria-label="Edit {route.destName || route.destChatId}{state.note
+                            ? `, ${state.note}`
+                            : ''}"
+                    ></button>
+                {/if}
+                <span class="rail trunk" class:turn={last} aria-hidden="true"></span>
+                <span class="rail branch" aria-hidden="true"></span>
+
+                {#snippet destDetail()}
+                    {@render detail(route.destChatId, state.note ?? "", state.flow === "broken")}
+                {/snippet}
+                <Chat
+                    chatId={route.destChatId}
+                    name={route.destName}
+                    muted={state.flow === "idle" || state.flow === "paused"}
+                    faded={state.flow !== "on"}
+                    description={destDetail}
+                />
+                {#if glyphs.length}
+                    <span class="marks" aria-hidden="true">
+                        {#each glyphs as glyph (glyph)}
+                            <Icon name={glyph} size={14} />
+                        {/each}
+                    </span>
+                {/if}
+                {#if onopen}<Chevron />{/if}
+            </div>
         {/each}
-    {/if}
-</div>
+
+        {#if live.length}
+            <!-- One group, its opacity on the group: the paths share the trunk,
+                 and translucent strokes laid over each other would darken. -->
+            <svg class="live" aria-hidden="true">
+                <g class="lit">
+                    {#each live as l}<path d={l.d} />{/each}
+                </g>
+            </svg>
+            {#each live as l, k}
+                <span
+                    class="pulse"
+                    style:left="{origin.x}px"
+                    style:top="{origin.y}px"
+                    aria-hidden="true"
+                    {@attach pulse(l.points, cycle, k / live.length)}
+                ></span>
+            {/each}
+        {/if}
+    </div>
+</Item>
 
 <style>
 /* The kit's avatar row: its height, insets and gap. */
@@ -341,12 +345,8 @@ $effect(() => {
     flex: none;
     color: var(--ui-muted);
 }
-/* As the kit's Row draws it. */
-.chevron {
-    display: flex;
-    flex-shrink: 0;
-    margin: 0 -6.5px 0 -1.5px;
-    color: color-mix(in srgb, var(--ui-muted) 72%, var(--ui-card));
+.opens {
+    padding-right: var(--ui-row-text-end);
 }
 
 .hit {
@@ -425,9 +425,6 @@ $effect(() => {
 .tree {
     position: relative;
 }
-.tree:not(:last-child) {
-    border-bottom: 1px solid var(--ui-separator);
-}
 .live {
     position: absolute;
     inset: 0;
@@ -451,7 +448,7 @@ $effect(() => {
     position: absolute;
     width: 5px;
     height: 5px;
-    margin: -2.5px 0 0 -2.5px;
+    translate: -50% -50%;
     border-radius: 50%;
     background: var(--ui-accent);
     box-shadow: 0 0 6px 1px var(--ui-accent);

@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { Snippet } from "svelte";
 import BottomBar from "$ui/patterns/BottomBar.svelte";
 import Footnote from "$ui/patterns/Footnote.svelte";
 import Hero from "$ui/patterns/Hero.svelte";
@@ -16,15 +17,36 @@ let {
     pane,
     config = $bindable(),
     from,
+    covered = false,
     onclose,
+    children,
 }: {
     pane: Pane;
     config: RouteConfig;
     from: string;
+    /** Another pane is on top. */
+    covered?: boolean;
     onclose: () => void;
+    /** The rows of a page the editor fills itself. */
+    children?: Snippet;
 } = $props();
 
 const META: Record<Pane, { title: string; icon: IconName; lede: string }> = {
+    delivery: {
+        title: "Delivery",
+        icon: "forward",
+        lede: "How I send messages to this destination.",
+    },
+    filters: {
+        title: "Filters",
+        icon: "filter",
+        lede: "Which messages I send to this destination.",
+    },
+    caption: {
+        title: "Caption",
+        icon: "edit",
+        lede: "What I change in a caption before I send it.",
+    },
     allow: {
         title: "Allow only",
         icon: "allow",
@@ -48,20 +70,22 @@ const META: Record<Pane, { title: string; icon: IconName; lede: string }> = {
     test: {
         title: "Try your rules",
         icon: "tryout",
-        lede: "Run a message past the rules on this screen, including the edits you have not saved yet.",
+        lede: "Run a message past the rules of this destination, including the edits you have not saved yet.",
     },
 };
 
 const meta = $derived(META[pane]);
 </script>
 
-<Sheet>
+<Sheet {covered}>
     <Hero title={meta.title}>
         {#snippet media()}<Icon name={meta.icon} size={48} />{/snippet}
         {#snippet lede()}{meta.lede}{/snippet}
     </Hero>
 
-    {#if pane === "test"}
+    {#if children}
+        {@render children()}
+    {:else if pane === "test"}
         <RuleTester {config} {from} />
     {:else if pane === "text"}
         <Section title="Around the caption" compact>

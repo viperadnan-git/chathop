@@ -1,4 +1,5 @@
 <script lang="ts">
+import Item from "$ui/patterns/Item.svelte";
 import Shimmer from "$ui/patterns/Shimmer.svelte";
 
 // The shape a RouteLink will be: same paddings and sizes, so nothing moves
@@ -14,17 +15,14 @@ let { destinations = 1 }: { destinations?: number } = $props();
     </span>
 {/snippet}
 
-<div class="tree">
+<Item>
     <div class="line">{@render line("52%")}</div>
     {#each { length: destinations } as _}
         <div class="line indent">{@render line("46%")}</div>
     {/each}
-</div>
+</Item>
 
 <style>
-.tree:not(:last-child) {
-    border-bottom: 1px solid var(--ui-separator);
-}
 .line {
     display: flex;
     align-items: center;

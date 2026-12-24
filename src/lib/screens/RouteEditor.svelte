@@ -253,6 +253,20 @@ async function save() {
     }
 }
 
+const from = $derived(String(route.sourceName || route.sourceChatId));
+
+// The page each pane belongs to. It stays under a rule pane opened from it.
+const PAGE_OF: Partial<Record<Pane, "delivery" | "filters" | "caption">> = {
+    delivery: "delivery",
+    filters: "filters",
+    allow: "filters",
+    block: "filters",
+    caption: "caption",
+    text: "caption",
+    replace: "caption",
+};
+const page = $derived(pane && PAGE_OF[pane]);
+
 const count = (n: number) => (n === 0 ? "None" : `${n}`);
 
 const addedText = $derived(
@@ -289,8 +303,130 @@ const addedText = $derived(
 
 {#snippet waitingIcon()}<Icon name="spinner" size={18} />{/snippet}
 
+{#snippet conflictAlert()}
+    {#if conflict}
+        <Alert>
+            Forward sends the original as it is, so it cannot change the text
+            or drop buttons. Switch to Copy, or turn those off.
+        </Alert>
+    {/if}
+{/snippet}
+
+{#snippet delivery()}
+    <Section>
+        <Row label="How to send">
+            {#snippet detail()}{@render modeHint()}{/snippet}
+            {#snippet trailing()}
+                <Segmented
+                    bind:value={config.mode}
+                    label="How to send"
+                    options={[
+                        { value: "copy", label: "Copy" },
+                        { value: "forward", label: "Forward" }
+                    ]}
+                />
+            {/snippet}
+        </Row>
+        <Row label="Restrict saving" description="Nobody can save the media or copy the text">
+            {#snippet trailing()}<Toggle bind:checked={config.protectContent} label="Restrict saving" />{/snippet}
+        </Row>
+        <Row label="Send silently" description="Arrives without a notification sound">
+            {#snippet trailing()}<Toggle bind:checked={config.silent} label="Send silently" />{/snippet}
+        </Row>
+        <Row label="Remove buttons" description="Drop the buttons under the original message">
+            {#snippet trailing()}<Toggle bind:checked={config.removeButtons} label="Remove buttons" />{/snippet}
+        </Row>
+        <Row label="Split albums" description="Send each photo or video in an album as its own message">
+            {#snippet trailing()}<Toggle bind:checked={config.splitAlbums} label="Split albums" />{/snippet}
+        </Row>
+    </Section>
+
+    {@render conflictAlert()}
+{/snippet}
+
+{#snippet filters()}
+    <Section>
+        <Row
+            label="Allow only"
+            value={count(config.filters.whitelist.length)}
+            valueTone={badAllow ? "danger" : ""}
+            chevron
+            onclick={() => onpane("allow")}
+        >
+            {#snippet leading()}<Icon name="allow" size={19} />{/snippet}
+        </Row>
+        <Row
+            label="Never forward"
+            value={count(config.filters.blacklist.length)}
+            valueTone={badBlock ? "danger" : ""}
+            chevron
+            onclick={() => onpane("block")}
+        >
+            {#snippet leading()}<Icon name="block" size={19} />{/snippet}
+        </Row>
+        {#snippet note()}
+            <Footnote>
+                With no allow rules everything gets through. Blocking always wins.
+            </Footnote>
+        {/snippet}
+    </Section>
+{/snippet}
+
+{#snippet caption()}
+    <Section>
+        <Row label="Remove caption" description="Send the media with no text at all">
+            {#snippet trailing()}<Toggle bind:checked={config.caption.strip} label="Remove caption" />{/snippet}
+        </Row>
+        {#if !config.caption.strip}
+            <Row label="Remove links">
+                {#snippet trailing()}<Toggle bind:checked={config.caption.removeLinks} label="Remove links" />{/snippet}
+            </Row>
+            <Row label="Remove @mentions">
+                {#snippet trailing()}<Toggle bind:checked={config.caption.removeMentions} label="Remove @mentions" />{/snippet}
+            </Row>
+        {/if}
+    </Section>
+
+    {#if !config.caption.strip}
+        <Section>
+            <Row
+                label="Added text"
+                value={addedText}
+                chevron
+                onclick={() => onpane("text")}
+            >
+                {#snippet leading()}<Icon name="keyword" size={19} />{/snippet}
+            </Row>
+            {#snippet note()}
+                <Footnote>
+                    Your own text above and below the caption, each on its own line.
+                </Footnote>
+            {/snippet}
+        </Section>
+
+        <Section>
+            <Row
+                label="Find and replace"
+                value={count(config.caption.replace.length)}
+                valueTone={badReplacements ? "danger" : ""}
+                chevron
+                onclick={() => onpane("replace")}
+            >
+                {#snippet leading()}<Icon name="replace" size={19} />{/snippet}
+            </Row>
+            {#snippet note()}
+                <Footnote>
+                    Bold, links and other formatting are kept and re-aligned around your
+                    edits.
+                </Footnote>
+            {/snippet}
+        </Section>
+    {/if}
+
+    {@render conflictAlert()}
+{/snippet}
+
 <Sheet covered={!!pane}>
-    {@const from = route.sourceName || route.sourceChatId}
     {@const to = route.destName || route.destChatId}
     <Hero title="Destination">
         {#snippet media()}
@@ -450,116 +586,43 @@ const addedText = $derived(
         </Section>
     {/if}
 
-    <Section title="Delivery">
-        <Row label="How to send">
-            {#snippet detail()}{@render modeHint()}{/snippet}
-            {#snippet trailing()}
-                <Segmented
-                    bind:value={config.mode}
-                    label="How to send"
-                    options={[
-                        { value: "copy", label: "Copy" },
-                        { value: "forward", label: "Forward" }
-                    ]}
-                />
-            {/snippet}
-        </Row>
-        <Row label="Restrict saving" description="Nobody can save the media or copy the text">
-            {#snippet trailing()}<Toggle bind:checked={config.protectContent} label="Restrict saving" />{/snippet}
-        </Row>
-        <Row label="Send silently" description="Arrives without a notification sound">
-            {#snippet trailing()}<Toggle bind:checked={config.silent} label="Send silently" />{/snippet}
-        </Row>
-        <Row label="Remove buttons" description="Drop the buttons under the original message">
-            {#snippet trailing()}<Toggle bind:checked={config.removeButtons} label="Remove buttons" />{/snippet}
-        </Row>
-        <Row label="Split albums" description="Send each photo or video in an album as its own message">
-            {#snippet trailing()}<Toggle bind:checked={config.splitAlbums} label="Split albums" />{/snippet}
-        </Row>
-    </Section>
-
-    {#if conflict}
-        <Alert>
-            Forward sends the original as it is, so it cannot change the text
-            or drop buttons. Switch to Copy, or turn those off.
-        </Alert>
-    {/if}
-
-    <Section title="Filters">
+    <Section>
         <Row
-            label="Allow only"
-            value={count(config.filters.whitelist.length)}
-            valueTone={badAllow ? "danger" : ""}
+            label="Delivery"
+            value={config.mode === "copy" ? "Copy" : "Forward"}
             chevron
-            onclick={() => onpane("allow")}
+            onclick={() => onpane("delivery")}
         >
-            {#snippet leading()}<Icon name="allow" size={19} />{/snippet}
+            {#snippet leading()}<Icon name="forward" size={19} />{/snippet}
         </Row>
         <Row
-            label="Never forward"
-            value={count(config.filters.blacklist.length)}
-            valueTone={badBlock ? "danger" : ""}
+            label="Filters"
+            value={count(
+                config.filters.whitelist.length +
+                    config.filters.blacklist.length,
+            )}
+            valueTone={badRules ? "danger" : ""}
             chevron
-            onclick={() => onpane("block")}
+            onclick={() => onpane("filters")}
         >
-            {#snippet leading()}<Icon name="block" size={19} />{/snippet}
+            {#snippet leading()}<Icon name="filter" size={19} />{/snippet}
         </Row>
-        {#snippet note()}
-            <Footnote>
-                With no allow rules everything gets through. Blocking always wins.
-            </Footnote>
-        {/snippet}
+        <Row
+            label="Caption"
+            value={config.caption.strip
+                ? "Removed"
+                : transforms
+                  ? "Edited"
+                  : "Unchanged"}
+            valueTone={badReplacements ? "danger" : ""}
+            chevron
+            onclick={() => onpane("caption")}
+        >
+            {#snippet leading()}<Icon name="edit" size={19} />{/snippet}
+        </Row>
     </Section>
 
-    <Section title="Caption">
-        <Row label="Remove caption" description="Send the media with no text at all">
-            {#snippet trailing()}<Toggle bind:checked={config.caption.strip} label="Remove caption" />{/snippet}
-        </Row>
-        {#if !config.caption.strip}
-            <Row label="Remove links">
-                {#snippet trailing()}<Toggle bind:checked={config.caption.removeLinks} label="Remove links" />{/snippet}
-            </Row>
-            <Row label="Remove @mentions">
-                {#snippet trailing()}<Toggle bind:checked={config.caption.removeMentions} label="Remove @mentions" />{/snippet}
-            </Row>
-        {/if}
-    </Section>
-
-    {#if !config.caption.strip}
-        <Section>
-            <Row
-                label="Added text"
-                value={addedText}
-                chevron
-                onclick={() => onpane("text")}
-            >
-                {#snippet leading()}<Icon name="keyword" size={19} />{/snippet}
-            </Row>
-            {#snippet note()}
-                <Footnote>
-                    Your own text above and below the caption, each on its own line.
-                </Footnote>
-            {/snippet}
-        </Section>
-
-        <Section>
-            <Row
-                label="Find and replace"
-                value={count(config.caption.replace.length)}
-                valueTone={badReplacements ? "danger" : ""}
-                chevron
-                onclick={() => onpane("replace")}
-            >
-                {#snippet leading()}<Icon name="replace" size={19} />{/snippet}
-            </Row>
-            {#snippet note()}
-                <Footnote>
-                    Bold, links and other formatting are kept and re-aligned around your
-                    edits.
-                </Footnote>
-            {/snippet}
-        </Section>
-    {/if}
+    {@render conflictAlert()}
 
     {#if incomplete}
         <Alert>
@@ -575,7 +638,7 @@ const addedText = $derived(
         </Alert>
     {/if}
 
-    <Section>
+    <Section title="Actions">
         <Row
             label="Try your rules"
             description="Preview one before saving"
@@ -584,9 +647,6 @@ const addedText = $derived(
         >
             {#snippet leading()}<Icon name="tryout" size={19} />{/snippet}
         </Row>
-    </Section>
-
-    <Section title="Actions">
         <Row
             label="Reset to defaults"
             disabled={isDefault || saving}
@@ -623,15 +683,20 @@ const addedText = $derived(
     {/if}
 </Sheet>
 
+{#if page}
+    <RulePane
+        pane={page}
+        covered={pane !== page}
+        bind:config
+        {from}
+        onclose={() => onpane(null)}
+        children={{ delivery, filters, caption }[page]}
+    />
+{/if}
 {#if pane === "reasons"}
     <Reasons sum={lost} {period} />
-{:else if pane}
-    <RulePane
-        {pane}
-        bind:config
-        from={String(route.sourceName || route.sourceChatId)}
-        onclose={() => onpane(null)}
-    />
+{:else if pane && pane !== page}
+    <RulePane {pane} bind:config {from} onclose={() => onpane(null)} />
 {/if}
 
 <style>

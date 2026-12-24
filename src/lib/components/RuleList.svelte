@@ -1,6 +1,7 @@
 <script lang="ts">
 import { isBlankRule, ruleIssue } from "$config";
 import Footnote from "$ui/patterns/Footnote.svelte";
+import Item from "$ui/patterns/Item.svelte";
 import Row from "$ui/patterns/Row.svelte";
 import Section from "$ui/patterns/Section.svelte";
 import Check from "$ui/primitives/Check.svelte";
@@ -183,22 +184,24 @@ function toggleKind(rule: Extract<Rule, { type: "media" }>, kind: MediaKind) {
             />
             {@render textOptions(rule)}
         {:else if rule.type === "media"}
-            <div
-                role="group"
-                aria-label="Media types"
-                aria-describedby={field.describedby}
-            >
-                {#each MEDIA_KINDS as kind (kind)}
-                    <Check
-                        row
-                        label={KIND_LABELS[kind as MediaKind]}
-                        bind:checked={
-                            () => rule.kinds.includes(kind),
-                            () => toggleKind(rule, kind)
-                        }
-                    />
-                {/each}
-            </div>
+            <Item>
+                <div
+                    role="group"
+                    aria-label="Media types"
+                    aria-describedby={field.describedby}
+                >
+                    {#each MEDIA_KINDS as kind (kind)}
+                        <Check
+                            row
+                            label={KIND_LABELS[kind as MediaKind]}
+                            bind:checked={
+                                () => rule.kinds.includes(kind),
+                                () => toggleKind(rule, kind)
+                            }
+                        />
+                    {/each}
+                </div>
+            </Item>
         {:else}
             <Input
                 value={senderText(rule)}
@@ -220,8 +223,8 @@ function toggleKind(rule: Extract<Rule, { type: "media" }>, kind: MediaKind) {
             {:else if rule.type === "regex"}
                 <Footnote id={field.describedby}>
                     A JavaScript regular expression. I refuse lookarounds,
-                    references like \1, and repeated groups that can match
-                    nothing, like (a*)*.
+                    inline flags like (?i:a), references like \1, and
+                    repeated groups that can match nothing, like (a*)*.
                 </Footnote>
             {:else if rule.type === "media"}
                 <Footnote id={field.describedby}>
