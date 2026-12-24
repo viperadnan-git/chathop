@@ -1,14 +1,13 @@
 <script lang="ts">
+import BottomBar from "$ui/patterns/BottomBar.svelte";
+import Footnote from "$ui/patterns/Footnote.svelte";
+import Hero from "$ui/patterns/Hero.svelte";
+import Section from "$ui/patterns/Section.svelte";
+import Sheet from "$ui/patterns/Sheet.svelte";
+import Icon, { type IconName } from "$ui/primitives/Icon.svelte";
+import Textarea from "$ui/primitives/Textarea.svelte";
 import type { RulePane as Pane } from "../router";
 import type { RouteConfig } from "../types";
-import Button from "../ui/Button.svelte";
-import Card from "../ui/Card.svelte";
-import Heading from "../ui/Heading.svelte";
-import Hero from "../ui/Hero.svelte";
-import Icon from "../ui/Icon.svelte";
-import Note from "../ui/Note.svelte";
-import Sheet from "../ui/Sheet.svelte";
-import Textarea from "../ui/Textarea.svelte";
 import ReplaceList from "./ReplaceList.svelte";
 import RuleList from "./RuleList.svelte";
 import RuleTester from "./RuleTester.svelte";
@@ -25,7 +24,7 @@ let {
     onclose: () => void;
 } = $props();
 
-const META: Record<Pane, { title: string; icon: string; lede: string }> = {
+const META: Record<Pane, { title: string; icon: IconName; lede: string }> = {
     allow: {
         title: "Allow only",
         icon: "allow",
@@ -56,30 +55,33 @@ const META: Record<Pane, { title: string; icon: string; lede: string }> = {
 const meta = $derived(META[pane]);
 </script>
 
-<Sheet title={meta.title} onback={onclose}>
+<Sheet>
     <Hero title={meta.title}>
-        {#snippet glyph()}<Icon name={meta.icon} size={46} stroke={1.6} />{/snippet}
+        {#snippet media()}<Icon name={meta.icon} size={48} />{/snippet}
         {#snippet lede()}{meta.lede}{/snippet}
     </Hero>
 
     {#if pane === "test"}
         <RuleTester {config} {from} />
     {:else if pane === "text"}
-        <Heading title="Around the caption" />
-        <Card>
+        <Section title="Around the caption" compact>
             <Textarea
                 bind:value={config.caption.prepend}
+                label="Line above the caption"
                 placeholder="Line above the caption"
             />
             <Textarea
                 bind:value={config.caption.append}
+                label="Line below the caption"
                 placeholder="Line below the caption"
             />
-        </Card>
-        <Note>
-            Spacing is kept exactly as you type it. Leave a box empty to add
-            nothing there.
-        </Note>
+            {#snippet note()}
+                <Footnote>
+                    Spacing is kept exactly as you type it. Leave a box empty to
+                    add nothing there.
+                </Footnote>
+            {/snippet}
+        </Section>
     {:else if pane === "replace"}
         <ReplaceList bind:rules={config.caption.replace} />
     {:else if pane === "allow"}
@@ -88,5 +90,5 @@ const meta = $derived(META[pane]);
         <RuleList bind:rules={config.filters.blacklist} />
     {/if}
 
-    <Button label="Done" onclick={onclose} />
+    <BottomBar label="Done" onclick={onclose} />
 </Sheet>

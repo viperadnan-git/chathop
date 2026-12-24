@@ -1,36 +1,34 @@
 <script lang="ts">
-import Card from "../ui/Card.svelte";
-
+// Rows for a Section.
 let { items }: { items: [string, string][] } = $props();
 </script>
 
-<Card>
-    {#each items as [literal, what] (literal)}
-        {@const [head, ...rest] = literal.split(" ")}
-        <div class="item">
-            <code>
-                <span class="head">{head}</span>{#if rest.length}<span
-                        class="args">&nbsp;{rest.join(" ")}</span
-                    >{/if}
-            </code>
-            <span class="what">{what}</span>
-        </div>
-    {/each}
-</Card>
+{#each items as [literal, what] (literal)}
+    {@const [head, ...rest] = literal.split(" ")}
+    <div class="item">
+        <code>
+            <span class="head">{head}</span>{#if rest.length}<span
+                    class="args">&nbsp;{rest.join(" ")}</span
+                >{/if}
+        </code>
+        <span class="what">{what}</span>
+    </div>
+{/each}
 
 <style>
 .item {
     display: flex;
     flex-direction: column;
     gap: 3px;
-    padding: 11px var(--ui-gutter);
+    padding: var(--ui-row-block) var(--ui-row-pad);
 }
 .item:not(:last-child) {
-    box-shadow: inset 0 -1px 0 var(--ui-separator);
+    margin-bottom: 1px;
+    box-shadow: 0 1px 0 var(--ui-separator);
 }
 code {
     font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
-    font-size: calc(var(--ui-note) + 1px);
+    font-size: var(--ui-note);
     line-height: 1.35;
     overflow-wrap: anywhere;
 }
@@ -42,8 +40,8 @@ code {
     color: var(--ui-muted);
 }
 .what {
-    font-size: var(--ui-note);
-    line-height: 1.35;
+    font-size: var(--ui-caption);
+    line-height: 18px;
     color: var(--ui-muted);
 }
 </style>

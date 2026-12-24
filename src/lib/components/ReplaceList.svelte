@@ -1,17 +1,18 @@
 <script lang="ts">
-import { isBlankReplacement } from "$config";
+import { isBlankReplacement, replacementIssue } from "$config";
+import Footnote from "$ui/patterns/Footnote.svelte";
+import Row from "$ui/patterns/Row.svelte";
+import Section from "$ui/patterns/Section.svelte";
+import Icon from "$ui/primitives/Icon.svelte";
+import IconButton from "$ui/primitives/IconButton.svelte";
+import Input from "$ui/primitives/Input.svelte";
+import Toggle from "$ui/primitives/Toggle.svelte";
 import type { RouteConfig } from "../types";
-import Card from "../ui/Card.svelte";
-import Check from "../ui/Check.svelte";
-import Field from "../ui/Field.svelte";
-import Heading from "../ui/Heading.svelte";
-import Icon from "../ui/Icon.svelte";
-import IconButton from "../ui/IconButton.svelte";
-import Note from "../ui/Note.svelte";
-import Row from "../ui/Row.svelte";
 
 let { rules = $bindable() }: { rules: RouteConfig["caption"]["replace"] } =
     $props();
+
+const id = $props.id();
 
 const add = () =>
     (rules = [
@@ -23,7 +24,13 @@ const remove = (i: number) => (rules = rules.filter((_, n) => n !== i));
 </script>
 
 {#each rules as rule, i (i)}
-    <Heading title={`#${i + 1} ${rule.isRegex ? "Pattern" : "Text"}`}>
+    {@const blank = isBlankReplacement(rule)}
+    {@const issue = blank ? null : replacementIssue(rule)}
+    <!-- Which of the two fields the issue is about. -->
+    {@const inFind = issue && replacementIssue({ ...rule, replacement: "" })}
+    {@const describedby = `${id}-${i}`}
+
+    <Section title={`#${i + 1} ${rule.isRegex ? "Pattern" : "Text"}`} compact>
         {#snippet trailing()}
             <IconButton
                 name="trash"
@@ -32,39 +39,54 @@ const remove = (i: number) => (rules = rules.filter((_, n) => n !== i));
                 onclick={() => remove(i)}
             />
         {/snippet}
-    </Heading>
 
-    <Card>
-        <Field bind:value={rule.pattern} mono={rule.isRegex} placeholder="Find" />
-        <Field bind:value={rule.replacement} placeholder="Replace with" />
+        <Input
+            bind:value={rule.pattern}
+            label="Find"
+            mono={rule.isRegex}
+            placeholder="Find"
+            status={inFind ? "error" : ""}
+            {describedby}
+        />
+        <Input
+            bind:value={rule.replacement}
+            label="Replace with"
+            placeholder="Replace with"
+            status={issue && !inFind ? "error" : ""}
+            {describedby}
+        />
         <Row label="A regular expression">
             {#snippet trailing()}
-                <Check bind:checked={rule.isRegex} label="Regex" />
+                <Toggle bind:checked={rule.isRegex} label="A regular expression" />
             {/snippet}
         </Row>
         <!-- Stored as caseSensitive, shown as its inverse. -->
         <Row label="Ignore capitals">
             {#snippet trailing()}
-                <Check
+                <Toggle
                     bind:checked={
                         () => !rule.caseSensitive,
                         (v) => (rule.caseSensitive = !v)
                     }
-                    label="Case-insensitive"
+                    label="Ignore capitals"
                 />
             {/snippet}
         </Row>
-    </Card>
 
-    {#if isBlankReplacement(rule)}
-        <Note>Not filled in yet, so it is dropped when you save.</Note>
-    {/if}
+        {#snippet note()}
+            {#if issue}
+                <Footnote id={describedby} tone="danger">{issue}</Footnote>
+            {:else if blank}
+                <Footnote id={describedby}>
+                    Not filled in yet, so it is dropped when you save.
+                </Footnote>
+            {/if}
+        {/snippet}
+    </Section>
 {/each}
 
-<Heading title={rules.length ? "Add another replacement" : "Add a replacement"} />
-<Card>
+<Section title={rules.length ? "Add another replacement" : "Add a replacement"}>
     <Row label="Add a replacement" tone="accent" onclick={add}>
-        {#snippet leading()}<Icon name="plus" />{/snippet}
+        {#snippet leading()}<Icon name="plus" size={22} />{/snippet}
     </Row>
-</Card>
-
+</Section>

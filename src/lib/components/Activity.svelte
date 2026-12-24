@@ -19,8 +19,8 @@ export const PERIOD_NAME: Record<Period, string> = {
 
 <script lang="ts">
 import { type Bar, bars, PERIODS, type StatsDoc, total } from "$stats";
-import Segmented from "../ui/Segmented.svelte";
-import Shimmer from "../ui/Shimmer.svelte";
+import Shimmer from "$ui/patterns/Shimmer.svelte";
+import Segmented from "$ui/primitives/Segmented.svelte";
 
 let {
     doc,
@@ -81,7 +81,7 @@ const said = (bar: Bar, i: number) =>
 {/snippet}
 
 <div class="activity" aria-busy={loading}>
-    <Segmented bind:value={period} options={PERIOD_OPTIONS} stretch />
+    <Segmented bind:value={period} options={PERIOD_OPTIONS} label="Period" stretch />
 
     <div class="chart" class:loading>
         {@render blank()}
@@ -157,10 +157,11 @@ const said = (bar: Bar, i: number) =>
     display: flex;
     flex-direction: column;
     gap: var(--ui-gap);
-    padding: var(--ui-gap) var(--ui-gutter);
+    padding: var(--ui-row-pad);
 }
 .activity:not(:last-child) {
-    box-shadow: inset 0 -1px 0 var(--ui-separator);
+    margin-bottom: 1px;
+    box-shadow: 0 1px 0 var(--ui-separator);
 }
 .loading {
     position: relative;

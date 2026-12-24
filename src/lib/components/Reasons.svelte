@@ -1,39 +1,38 @@
 <script lang="ts">
 import { type Period, reasons as reasonsOf, type Sum } from "$stats";
 import { FAILURES } from "$status";
-import Card from "../ui/Card.svelte";
-import Heading from "../ui/Heading.svelte";
-import Note from "../ui/Note.svelte";
-import Row from "../ui/Row.svelte";
-import Sheet from "../ui/Sheet.svelte";
+import Footnote from "$ui/patterns/Footnote.svelte";
+import Hero from "$ui/patterns/Hero.svelte";
+import Row from "$ui/patterns/Row.svelte";
+import Section from "$ui/patterns/Section.svelte";
+import Sheet from "$ui/patterns/Sheet.svelte";
+import Icon from "$ui/primitives/Icon.svelte";
 import { PERIOD_NAME } from "./Activity.svelte";
 
-let {
-    sum,
-    period,
-    onclose,
-}: { sum: Sum | null; period: Period; onclose: () => void } = $props();
+let { sum, period }: { sum: Sum | null; period: Period } = $props();
 
 const reasons = $derived(reasonsOf(sum));
 </script>
 
-<Sheet title="Not delivered" onback={onclose}>
-    <Heading title="In the last {PERIOD_NAME[period]}" />
-    {#if reasons.length}
-        <Card>
-            {#each reasons as [code, n] (code)}
-                {@const [label, fix] = FAILURES[code] ?? FAILURES.other}
-                <Row {label} description={fix} value={n.toLocaleString()} />
-            {/each}
-        </Card>
-    {:else}
-        <Note>Nothing was lost.</Note>
-    {/if}
-    {#if sum?.skipped}
-        <Note>
-            {sum.skipped.toLocaleString()} more
-            {sum.skipped === 1 ? "was" : "were"} skipped by this forward's own
-            rules. That is not a failure.
-        </Note>
-    {/if}
+<Sheet>
+    <Hero title="Not delivered">
+        {#snippet media()}<Icon name="alert" size={48} />{/snippet}
+    </Hero>
+    <Section title="In the last {PERIOD_NAME[period]}">
+        {#each reasons as [code, n] (code)}
+            {@const [label, fix] = FAILURES[code] ?? FAILURES.other}
+            <Row {label} description={fix} value={n.toLocaleString()} />
+        {:else}
+            <Row label="Nothing was lost." />
+        {/each}
+        {#snippet note()}
+            {#if sum?.skipped}
+                <Footnote>
+                    {sum.skipped.toLocaleString()} more
+                    {sum.skipped === 1 ? "was" : "were"} skipped by this
+                    forward's own rules. That is not a failure.
+                </Footnote>
+            {/if}
+        {/snippet}
+    </Section>
 </Sheet>

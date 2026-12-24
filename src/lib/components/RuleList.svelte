@@ -1,29 +1,30 @@
 <script lang="ts">
 import { isBlankRule, ruleIssue } from "$config";
-import { selection } from "../haptics";
+import Footnote from "$ui/patterns/Footnote.svelte";
+import Row from "$ui/patterns/Row.svelte";
+import Section from "$ui/patterns/Section.svelte";
+import Check from "$ui/primitives/Check.svelte";
+import Icon, { type IconName } from "$ui/primitives/Icon.svelte";
+import IconButton from "$ui/primitives/IconButton.svelte";
+import Input from "$ui/primitives/Input.svelte";
+import Segmented from "$ui/primitives/Segmented.svelte";
+import Toggle from "$ui/primitives/Toggle.svelte";
 import {
     type MatchTarget,
     MEDIA_KINDS,
     type MediaKind,
     type Rule,
 } from "../types";
-import Card from "../ui/Card.svelte";
-import Field from "../ui/Field.svelte";
-import Heading from "../ui/Heading.svelte";
-import Icon from "../ui/Icon.svelte";
-import IconButton from "../ui/IconButton.svelte";
-import Note from "../ui/Note.svelte";
-import Row from "../ui/Row.svelte";
-import Segmented from "../ui/Segmented.svelte";
-import Toggle from "../ui/Toggle.svelte";
 
 let { rules = $bindable([]) }: { rules: Rule[] } = $props();
+
+const id = $props.id();
 
 const TYPES: {
     type: Rule["type"];
     label: string;
     what: string;
-    icon: string;
+    icon: IconName;
 }[] = [
     {
         type: "keyword",
@@ -98,7 +99,6 @@ function toggleKind(rule: Extract<Rule, { type: "media" }>, kind: MediaKind) {
     rule.kinds = rule.kinds.includes(kind)
         ? rule.kinds.filter((k) => k !== kind)
         : [...rule.kinds, kind];
-    selection();
 }
 </script>
 
@@ -107,6 +107,7 @@ function toggleKind(rule: Extract<Rule, { type: "media" }>, kind: MediaKind) {
         {#snippet trailing()}
             <Segmented
                 bind:value={rule.target}
+                label="Match against"
                 options={[
                     { value: "text", label: "Text" },
                     { value: "filename", label: "File name" }
@@ -124,8 +125,12 @@ function toggleKind(rule: Extract<Rule, { type: "media" }>, kind: MediaKind) {
 {#each rules as rule, i (i)}
     {@const blank = isBlankRule(rule)}
     {@const issue = blank ? null : ruleIssue(rule)}
+    {@const field = {
+        status: issue ? "error" : "",
+        describedby: `${id}-${i}`,
+    } as const}
 
-    <Heading title={`#${i + 1} ${LABELS[rule.type]}`}>
+    <Section title={`#${i + 1} ${LABELS[rule.type]}`} compact>
         {#snippet trailing()}
             <IconButton
                 name="trash"
@@ -134,104 +139,79 @@ function toggleKind(rule: Extract<Rule, { type: "media" }>, kind: MediaKind) {
                 onclick={() => remove(i)}
             />
         {/snippet}
-    </Heading>
 
-    <Card>
         {#if rule.type === "keyword"}
-            <Field
+            <Input
                 bind:value={rule.value}
+                label="Keyword"
                 placeholder={rule.target === "filename"
                     ? "Part of a file name"
                     : "Word or phrase"}
+                {...field}
             />
             {@render textOptions(rule)}
         {:else if rule.type === "regex"}
-            <Field
+            <Input
                 bind:value={rule.pattern}
+                label="Pattern"
                 mono
                 placeholder={rule.target === "filename"
                     ? "\\.(mkv|avi)$"
                     : "t\\.me/\\w+"}
+                {...field}
             />
             {@render textOptions(rule)}
         {:else if rule.type === "media"}
-            <div class="kinds">
-                {#each MEDIA_KINDS as kind}
-                    <button
-                        type="button"
-                        class="kind"
-                        class:off={!rule.kinds.includes(kind)}
-                        aria-pressed={rule.kinds.includes(kind)}
-                        onclick={() => toggleKind(rule, kind)}>{kind}</button
-                    >
-                {/each}
-            </div>
+            {#each MEDIA_KINDS as kind (kind)}
+                <Check
+                    row
+                    label={kind}
+                    bind:checked={
+                        () => rule.kinds.includes(kind),
+                        () => toggleKind(rule, kind)
+                    }
+                />
+            {/each}
         {:else}
-            <Field
+            <Input
                 value={senderText(rule)}
+                label="Sender"
                 mono
                 placeholder="Ids or @usernames, comma separated"
                 oninput={(v) => setSender(rule, v)}
+                {...field}
             />
         {/if}
-    </Card>
 
-    {#if issue}
-        <Note tone="danger">{issue}</Note>
-    {:else if blank}
-        <Note>Not filled in yet, so it is dropped when you save.</Note>
-    {:else if rule.type === "regex"}
-        <Note>
-            A repeated group inside a repeated group is refused, because it can
-            hang. Everything else a JavaScript regular expression accepts works.
-        </Note>
-    {:else if rule.type === "media"}
-        <Note>Tap a kind to include or exclude it.</Note>
-    {:else if rule.type === "sender"}
-        <Note>
-            Matches the author, the channel a post was sent as, and — for a
-            forwarded message — who it originally came from.
-        </Note>
-    {/if}
+        {#snippet note()}
+            {#if issue}
+                <Footnote id={field.describedby} tone="danger">{issue}</Footnote>
+            {:else if blank}
+                <Footnote id={field.describedby}>
+                    Not filled in yet, so it is dropped when you save.
+                </Footnote>
+            {:else if rule.type === "regex"}
+                <Footnote id={field.describedby}>
+                    A repeated group inside a repeated group is refused, because
+                    it can hang. Everything else a JavaScript regular expression
+                    accepts works.
+                </Footnote>
+            {:else if rule.type === "media"}
+                <Footnote>Tap a kind to include or exclude it.</Footnote>
+            {:else if rule.type === "sender"}
+                <Footnote id={field.describedby}>
+                    Matches the author, the channel a post was sent as, and — for
+                    a forwarded message — who it originally came from.
+                </Footnote>
+            {/if}
+        {/snippet}
+    </Section>
 {/each}
 
-<Heading title={rules.length ? "Add another rule" : "Add a rule"} />
-<Card>
-    {#each TYPES as t}
+<Section title={rules.length ? "Add another rule" : "Add a rule"}>
+    {#each TYPES as t (t.type)}
         <Row label={t.label} description={t.what} tone="accent" chevron onclick={() => add(t.type)}>
-            {#snippet leading()}<Icon name={t.icon} />{/snippet}
+            {#snippet leading()}<Icon name={t.icon} size={19} />{/snippet}
         </Row>
     {/each}
-</Card>
-
-<style>
-.kinds {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    padding: 12px var(--ui-gutter);
-}
-.kind {
-    padding: 5px 10px;
-    border: 0;
-    border-radius: var(--ui-r-pill);
-    background: color-mix(in srgb, var(--ui-accent) 20%, transparent);
-    color: var(--ui-accent);
-    font: inherit;
-    font-size: var(--ui-note);
-    cursor: pointer;
-    transition:
-        background-color var(--ui-quick) var(--ui-ease),
-        color var(--ui-quick) var(--ui-ease),
-        opacity var(--ui-quick) var(--ui-ease);
-}
-.kind:active {
-    opacity: var(--ui-press-fade);
-    transition-duration: 0s;
-    transition-delay: var(--ui-press-delay);
-}
-.kind.off {
-    background: var(--ui-inset);
-    color: var(--ui-muted);
-}
-</style>
+</Section>
