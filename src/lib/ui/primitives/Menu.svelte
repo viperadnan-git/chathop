@@ -14,7 +14,7 @@ import Icon from "./Icon.svelte";
 
 let {
     id,
-    open = $bindable(false),
+    open = $bindable(),
     items,
     label,
     align = "start",
@@ -32,12 +32,12 @@ let {
     maxHeight?: string;
 } = $props();
 
-const GAP = 6; // live
+const GAP = 6;
 const ITEM = 36;
 const covered = getCovered();
 
 $effect(() => {
-    if (covered()) open = false;
+    if (open && (covered() || !items.length)) open = false;
 });
 
 const trigger = () =>
@@ -173,7 +173,7 @@ function openByArrow(event: KeyboardEvent) {
 
 <style>
 /* Takes the tap that closes the menu. It dims the page under a finger only;
-   the trigger stays above it. live */
+   the trigger stays above it. */
 .scrim {
     position: fixed;
     inset: 0;
@@ -235,7 +235,7 @@ button:active {
 .accent {
     color: var(--ui-accent);
 }
-/* An action, apart from the values under it. live */
+/* An action, apart from the values under it. */
 .accent:not(:last-child) {
     border-bottom: 1px solid var(--ui-separator);
 }

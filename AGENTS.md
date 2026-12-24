@@ -113,8 +113,9 @@ import `sdk`.
 - **Don't restyle a component from outside** with `:global(.ui-…)`; give it a
   prop or variant.
 - `scripts/check-ui.js`, part of `bun run check`, fails on a colour literal or
-  a `--tg-theme-*` outside `tokens.css`, a `:global(.ui-…)` outside the kit, an
-  import that leaves the kit, and a kit component missing from its README.
+  a `--tg-theme-*` outside `tokens.css`, a selector for a `ui-` class or a
+  `--ui-*` set outside the kit, a kit import not through `$ui` or one that
+  leaves the kit, and a kit component missing from its README.
 - Google Sans loads from tags in `index.html`; without them the kit falls back
   to the system font.
 - **Copy:** sentence case; the bot speaks as "I". An error says what is wrong

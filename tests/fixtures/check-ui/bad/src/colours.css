@@ -1,0 +1,16 @@
+p {
+    color: red;
+    background: linear-gradient(var(--ui-card), White);
+    border: 1px solid rebeccapurple;
+    --own: color-mix(in srgb, var(--ui-card), black);
+    outline-color: #fff8;
+    fill: #ffffff80;
+    stroke: hsla(0 0% 0% / 50%);
+    --a: oklch(50% 0 0);
+    --b: oklab(50% 0 0);
+    --c: lab(50% 0 0);
+    --d: lch(50% 0 0);
+    --e: hwb(0 0% 0%);
+    --f: color(display-p3 1 0 0);
+    box-shadow: 0 0 1px navy;
+}

@@ -27,7 +27,7 @@ let {
     line-height: 14px;
 }
 /* From the top of the title's 30px line, 18px tall: centred 6px over the
-   title. live */
+   title. */
 .super {
     color: var(--ui-muted);
     font-size: 0.7em;

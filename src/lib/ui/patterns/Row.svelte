@@ -199,7 +199,7 @@ function tap() {
     align-items: center;
     gap: var(--ui-inline-gap);
 }
-/* A name with words beside it starts 2px in. live */
+/* A name with words beside it starts 2px in. */
 .heading:has(> .aside):not(:has(> .aside > :global(.ui-icon))) {
     padding-left: 2px;
 }
@@ -218,7 +218,7 @@ function tap() {
     position: relative;
     z-index: var(--ui-z-raised);
 }
-/* A name and its second line sit closer. live */
+/* A name and its second line sit closer. */
 .strong {
     font-weight: var(--ui-weight-button);
     line-height: 18px;
@@ -234,7 +234,7 @@ function tap() {
     color: var(--ui-muted);
     line-height: 20px;
 }
-/* A count, with a caret after it. live */
+/* A count, with a caret after it. */
 .aside:has(> :global(.ui-icon)) {
     flex-shrink: 0;
     font-size: var(--ui-note);

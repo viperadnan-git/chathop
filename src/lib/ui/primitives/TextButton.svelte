@@ -27,10 +27,10 @@ let {
 <style>
 .ui-text-button {
     position: relative;
-    flex-shrink: 0;
     font-size: var(--ui-body);
     font-weight: var(--ui-weight-heading);
     line-height: 28px;
+    overflow-wrap: anywhere;
     transition: opacity var(--ui-quick) var(--ui-ease);
 }
 /* The tap area. */

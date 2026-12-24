@@ -1,6 +1,7 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import Badge from "../primitives/Badge.svelte";
+import { titleId } from "./layer";
 
 let {
     title,
@@ -19,12 +20,14 @@ let {
     lede?: Snippet;
     action?: Snippet;
 } = $props();
+
+const id = titleId();
 </script>
 
 <div class="ui-hero">
     {#if media}<div class="media">{@render media()}</div>{/if}
     {#if title}
-        <h1>
+        <h1 {id}>
             {title}{#if tag}<span class="tag"
                     ><Badge label={tag} variant="super" /></span
                 >{/if}
@@ -36,7 +39,7 @@ let {
 </div>
 
 <style>
-/* 21px over and under it: the page's gap is the rest. live */
+/* 21px over and under it: the page's gap is the rest. */
 .ui-hero {
     display: flex;
     flex-direction: column;
@@ -63,7 +66,7 @@ h1 {
     line-height: 30px;
     overflow-wrap: anywhere;
 }
-/* Out of the flow: the title alone is centred. live */
+/* Out of the flow: the title alone is centred. */
 .tag {
     position: absolute;
     display: inline-flex;

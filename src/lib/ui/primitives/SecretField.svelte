@@ -78,7 +78,7 @@ const mask = $derived(specks(value.length));
     display: flex;
     align-items: center;
     width: calc(100% - 2 * var(--ui-row-pad));
-    height: var(--ui-field);
+    min-height: var(--ui-field);
     margin: var(--ui-row-pad) var(--ui-row-pad) 8px;
     padding: 9px var(--ui-field-inset);
     border-radius: var(--ui-r-button);
@@ -107,10 +107,8 @@ const mask = $derived(specks(value.length));
 }
 .shown {
     min-width: 0;
-    overflow: hidden;
     text-align: left;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
     animation: show 0.15s ease;
 }
 @keyframes show {

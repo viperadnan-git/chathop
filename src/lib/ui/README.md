@@ -7,6 +7,24 @@
 4. Add the three Google Sans tags under [Font and colours](#font-and-colours)
    to the page, or it falls back to the system font.
 5. Change colours or the font in `tokens.css`.
+6. Wire the page to Telegram, as below. The kit draws no header: back is
+   Telegram's own button, and only your router knows where it leads.
+
+```html
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+```
+
+In your root component:
+
+```ts
+import { backButton, init, onBackButton } from "$ui/telegram"; // your path to it
+
+init(); // once, at startup
+onBackButton(() => history.back()); // or pop your own stack
+$effect(() => backButton(depth > 0)); // shown past the first page
+```
+
+`BottomBar` drives Telegram's bottom button by itself and needs no wiring.
 
 ## Components
 
@@ -27,7 +45,7 @@
 | SecretField | A secret that is there but not shown, inside a card; with `oncopy`, a tap shows it and the next copies it | `value: string; icon?: IconName = "key"; oncopy?: () => void` |
 | Menu | A list that opens from its trigger: a button that toggles `open`, with `aria-haspopup="menu"`, `aria-expanded` and this `id` as its `aria-controls` | `id: string; open?: boolean; items: { label: string; checked?: boolean; tone?: "" \| "accent"; onclick: () => void }[]; label: string; align?: "start" \| "end" = "start"; maxHeight?: string` |
 | Select | One of a few values: beside a heading, or as a `row` in a card. Opens a Menu | `value?: string; options: { value: string; label: string }[]; label: string; icon?: IconName; row?: boolean = false; action?: { label: string; onclick: () => void }; onchange?: (value: string) => void` |
-| Dropzone | Picking one image, with a preview whose tap opens a Menu, as a row in a card: brings its own padding and separator | `file?: File \| null; label: string; caption?: string; action?: Snippet<[() => void]>; accept?: string = "image/*"; busy?: boolean = false; onchange?: (file: File \| null) => void` |
+| Dropzone | Picking one image, with a preview whose tap opens a Menu, as a row in a card: brings its own padding and separator. Ignores a file that is not an image or that `accept` does not name | `file?: File \| null; label: string; caption?: string; action?: Snippet<[() => void]>; accept?: string = "image/*"; busy?: boolean = false; onchange?: (file: File \| null) => void` |
 | Check | Agreeing to something, on the page under a card; or, as a `row`, one of a list to tick | `checked?: boolean; label: string; row?: boolean = false; onchange?: (checked: boolean) => void` |
 | Segmented | Switching between two to four views | `value: string; options: { value: string; label: string }[]; label: string; stretch?: boolean` |
 | Choices | Two or three ways to go on, side by side in a card; with a `value`, a picture for each and one of them chosen | `options: readonly { value: string; label: string; icon: IconName }[]; value?: string; label?: string; onpick: (value: string) => void; disabled?: boolean` |
@@ -45,11 +63,17 @@
 | Alert | What a page has to say before anything else | `tone?: "danger" \| "info" = "danger"; children: Snippet` |
 | Dialog | A question or a message; mount one, then call `ask` or `alert` from `confirm.svelte.ts` | none |
 | Toast | How something went; mount one, at the root (two would both be read out), then call `toast(text, tone)` from `notice.svelte.ts` | none |
-| Sheet | A page over the page; back is Telegram's button | `covered?: boolean = false; children: Snippet` |
+| Sheet | A page over the page; back is Telegram's button. A modal dialog, named by its Hero's title or by `label`: it takes the focus when it opens (an `autofocus` in it wins) and gives it back when it closes. Make what is under it `inert`, as `covered` does | `covered?: boolean = false; label?: string; children: Snippet` |
 | Shimmer | Standing in for text that is loading | `width?: string = "100%"; height?: string; radius?: string = "6px"` |
 | StableText | Text that changes without moving what is around it | `options: Record<string, string>; active: string` |
 
 While a Dialog asks, BottomBar steps aside and open Menus close.
+
+A `ui-pressed` class on a wrapper shows the Button, IconButton, TextButton,
+Link and Row in it as pressed, for a page that documents them.
+
+A layer of your own spreads `openLayer(id)` from `patterns/layer.ts` on its
+element for the focus and semantics of a Sheet.
 
 `primitives/` holds controls and `patterns/` layout. A control that is also a
 line in a card (Select, Check) is built on Row, so it cannot drift from one;

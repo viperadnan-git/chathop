@@ -4,7 +4,7 @@
 @import "$ui/base.css";
 
 /* A screen drawn over another: a sheet, or a page opened from one. */
-.ui-layer {
+.page-layer {
     animation: sheet-in var(--ui-slow) var(--ui-ease-sheet);
     position: fixed;
     inset: 0;
@@ -22,7 +22,7 @@
     }
 }
 @media (prefers-reduced-motion: reduce) {
-    .ui-layer {
+    .page-layer {
         animation: none;
     }
 }

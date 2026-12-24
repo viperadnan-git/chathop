@@ -1,12 +1,24 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import { openLayer } from "./layer";
 import Screen from "./Screen.svelte";
 
-let { covered = false, children }: { covered?: boolean; children: Snippet } =
-    $props();
+let {
+    covered = false,
+    label,
+    children,
+}: {
+    covered?: boolean;
+    /** Names a sheet that has no Hero with a title. */
+    label?: string;
+    children: Snippet;
+} = $props();
+
+const id = $props.id();
+const layer = openLayer(id);
 </script>
 
-<div class="ui-sheet" inert={covered}>
+<div class="ui-sheet" inert={covered} aria-label={label} {...layer}>
     <Screen {covered}>{@render children()}</Screen>
 </div>
 
@@ -21,6 +33,10 @@ let { covered = false, children }: { covered?: boolean; children: Snippet } =
     overscroll-behavior: contain;
     background: var(--ui-page);
     animation: sheet-in var(--ui-swift) var(--ui-ease-page);
+}
+/* Holds the focus only until something in it is used. */
+.ui-sheet:focus {
+    outline: none;
 }
 @keyframes sheet-in {
     from {

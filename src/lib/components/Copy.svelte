@@ -52,8 +52,8 @@ async function copy(event: MouseEvent) {
 .copy::before {
     content: "";
     position: absolute;
-    inset: calc(-1lh - var(--ui-row-block)) 0
-        calc(-1 * var(--ui-row-block));
+    --block: var(--row-block, var(--ui-row-block));
+    inset: calc(-1lh - var(--block)) 0 calc(-1 * var(--block));
 }
 
 .copy.done {

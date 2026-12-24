@@ -32,7 +32,7 @@ let {
     visibility: visible;
     opacity: 1;
 }
-/* No line between its last row and the next one: BotFather draws none. live */
+/* No line between its last row and the next one: BotFather draws none. */
 .ui-expand > div {
     min-height: 0;
     overflow: hidden;

@@ -15,7 +15,7 @@ let { children }: { children: Snippet } = $props();
     align-items: center;
     justify-content: center;
 }
-/* In the middle of the page, not of its uneven padding. s16 */
+/* In the middle of the page, not of its uneven padding. */
 .ui-empty-state:last-child {
     margin-bottom: calc(-1 * var(--ui-screen-end));
 }

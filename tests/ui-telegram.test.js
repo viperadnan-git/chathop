@@ -6,7 +6,13 @@ beforeEach(() => {
     const fake = { params: {}, handlers: [], progress: false };
     // showProgress and hideProgress also flip is_active, as telegram-web-app.js does.
     fake.MainButton = {
-        setParams: (params) => Object.assign(fake.params, params),
+        setParams: (params) => {
+            const { text } = params;
+            // As the real one does.
+            if (text !== undefined && (!text.trim() || text.trim().length > 64))
+                throw Error("WebAppBottomButtonParamInvalid");
+            Object.assign(fake.params, params);
+        },
         showProgress: () => {
             fake.progress = true;
             fake.params.is_active = false;
@@ -90,4 +96,17 @@ test("a release with nobody holding the button keeps it hidden", () => {
     expect(() => bottomButton(null, app, a)).not.toThrow();
     expect(app.params.is_visible).toBe(false);
     expect(app.handlers).toEqual([]);
+});
+test("a label Telegram refuses does not throw", () => {
+    const onclick = () => {};
+    bottomButton({ label: "Save", onclick() {} }, app);
+    bottomButton({ label: " ", disabled: true, onclick }, app);
+    expect(app.params).toEqual({
+        text: "Save",
+        is_active: false,
+        is_visible: true,
+    });
+    expect(app.handlers).toEqual([onclick]);
+    bottomButton({ label: ` ${"x".repeat(80)}`, onclick }, app);
+    expect(app.params.text).toBe("x".repeat(64));
 });

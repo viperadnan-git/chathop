@@ -43,7 +43,11 @@ let {
 
 <style>
 .ui-button {
-    --dark: color-mix(in srgb, var(--fill) var(--ui-fill-hover), black);
+    --dark: color-mix(
+        in srgb,
+        var(--fill) var(--ui-fill-hover),
+        var(--ui-fill-shade)
+    );
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -56,6 +60,7 @@ let {
     font-size: var(--ui-body);
     font-weight: var(--ui-weight-button);
     line-height: 20px;
+    overflow-wrap: anywhere;
 }
 .inline,
 .pill {
@@ -101,7 +106,7 @@ let {
     display: grid;
     place-items: center;
 }
-/* The fill darkens, at once; a quiet one changes under a finger only. live */
+/* The fill darkens, at once; a quiet one changes under a finger only. */
 @media (hover: hover) and (pointer: fine) {
     .ui-button:hover:not(:disabled, .quiet) {
         background-color: var(--dark);

@@ -4,7 +4,8 @@ import { impact } from "../telegram/haptics";
 import Icon from "./Icon.svelte";
 
 let {
-    value = $bindable(""),
+    // No fallback: Svelte refuses to bind undefined to a prop that has one.
+    value = $bindable(),
     placeholder = "Search",
     label,
     name,
@@ -102,7 +103,7 @@ function set(next: string) {
     cursor: text;
 }
 /* An icon's box with a field's inset on both sides; the icon stands a little
-   right of the middle. live */
+   right of the middle. */
 .icon {
     flex: none;
     display: flex;
@@ -145,7 +146,7 @@ input:focus {
     flex: none;
     display: grid;
 }
-/* In one place: each fades as the other takes it. live */
+/* In one place: each fades as the other takes it. */
 button,
 .spinner {
     grid-area: 1 / 1;

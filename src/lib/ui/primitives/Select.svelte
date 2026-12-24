@@ -54,7 +54,7 @@ const items = $derived([
     {items}
     {label}
     align="end"
-    maxHeight={row ? undefined : "234px" /* live */}
+    maxHeight={row ? undefined : "234px" /* six items and a half */}
 />
 {#if row}
     <Row

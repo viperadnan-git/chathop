@@ -40,7 +40,7 @@ let {
     display: flex;
     flex-direction: column;
 }
-/* A note's own room is all there is between two tight sections. live */
+/* A note's own room is all there is between two tight sections. */
 .tight:not(:first-child) {
     margin-top: calc(var(--ui-note-gap) - var(--ui-section-gap));
 }
@@ -78,7 +78,7 @@ h2 {
 .compact {
     border-radius: var(--ui-r-card-compact);
 }
-/* The last row keeps the room of its separator. live */
+/* The last row keeps the room of its separator. */
 .ui-card:has(> :global(:is(.ui-row, .ui-item):last-child)) {
     margin-bottom: 1px;
 }

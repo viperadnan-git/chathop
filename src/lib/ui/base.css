@@ -3,7 +3,7 @@
 :root {
     font-family: var(--ui-font);
     font-size: var(--ui-body);
-    line-height: calc(10 / 7); /* live: 20px at 14 */
+    line-height: calc(10 / 7); /* 20px at 14 */
     /* Telegram's theme, not the phone's: its script sets the variable. */
     color-scheme: var(--tg-color-scheme, light dark);
     -webkit-font-smoothing: antialiased;
@@ -41,7 +41,7 @@ a {
     text-decoration: none;
 }
 
-/* Fades as the field takes focus. live */
+/* Fades as the field takes focus. */
 ::placeholder {
     color: var(--ui-muted);
     opacity: 1;

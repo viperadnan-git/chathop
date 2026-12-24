@@ -2,7 +2,7 @@
 import { selection } from "../telegram/haptics";
 
 let {
-    checked = $bindable(false),
+    checked = $bindable(),
     label,
     disabled = false,
     onchange,
@@ -18,7 +18,7 @@ let {
     type="button"
     class={["ui-toggle", { on: checked }]}
     role="switch"
-    aria-checked={checked}
+    aria-checked={!!checked}
     aria-label={label}
     {disabled}
     onclick={() => {
@@ -41,7 +41,7 @@ let {
     padding: var(--inset);
     border-radius: var(--ui-r-pill);
     background: var(--ui-toggle-off);
-    transition: background-color 0.1s ease-in; /* live */
+    transition: background-color 0.1s ease-in;
 }
 /* The tap area: as tall as a row, or all of the row it sits in. */
 .ui-toggle::after {
@@ -61,7 +61,7 @@ let {
     height: var(--ui-toggle-knob);
     border-radius: 50%;
     background: var(--ui-card);
-    transition: transform 0.3s cubic-bezier(0.23, 1, 0.32, 1); /* live */
+    transition: transform 0.3s cubic-bezier(0.23, 1, 0.32, 1);
 }
 .on .knob {
     transform: translateX(

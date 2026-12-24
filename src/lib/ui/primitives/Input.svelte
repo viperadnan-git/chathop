@@ -3,7 +3,8 @@ import { impact } from "../telegram/haptics";
 import Icon from "./Icon.svelte";
 
 let {
-    value = $bindable(""),
+    // No fallback: Svelte refuses to bind undefined to a prop that has one.
+    value = $bindable(),
     placeholder = "",
     label,
     name,

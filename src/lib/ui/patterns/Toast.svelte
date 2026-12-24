@@ -33,7 +33,7 @@ const motion = $derived({
     position: fixed;
     display: grid;
     align-items: end;
-    bottom: calc(var(--ui-safe-bottom) + 30px); /* live */
+    bottom: calc(var(--ui-safe-bottom) + 30px);
     left: 0;
     right: 0;
     z-index: var(--ui-z-dialog);

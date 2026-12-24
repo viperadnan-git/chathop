@@ -141,8 +141,10 @@ export function bottomButton(
     // Clients do not dim an inactive button themselves.
     const theme = app.themeParams ?? {};
     const color = state.disabled ? theme.hint_color : theme.button_color;
+    // setParams throws on an empty label, and on one over 64.
+    const text = state.label.trim().slice(0, 64);
     button.setParams({
-        text: state.label,
+        ...(text && { text }),
         is_active: !state.disabled && !state.busy,
         is_visible: true,
         ...(color && { color }),

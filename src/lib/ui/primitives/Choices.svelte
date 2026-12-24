@@ -77,7 +77,6 @@ button:disabled {
     opacity: var(--ui-disabled);
     cursor: default;
 }
-/* live */
 .picker {
     grid-auto-columns: auto;
     justify-content: space-around;

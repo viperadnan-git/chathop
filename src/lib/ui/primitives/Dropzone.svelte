@@ -27,6 +27,7 @@ let {
 } = $props();
 
 let input: HTMLInputElement;
+let button: HTMLButtonElement | undefined = $state();
 let preview = $state("");
 let menu = $state(false);
 const id = $props.id();
@@ -41,12 +42,31 @@ $effect(() => {
     };
 });
 
-function take(next?: File) {
-    // A dropped file is not held to `accept`.
-    if (!next?.type.startsWith("image/")) return;
+// The picker only offers what `accept` names, and a drop goes past it.
+function takes({ name, type }: File) {
+    if (!type.startsWith("image/")) return false;
+    if (!accept) return true;
+    return accept
+        .toLowerCase()
+        .split(",")
+        .map((part) => part.trim())
+        .some((part) => {
+            if (part.startsWith(".")) return name.toLowerCase().endsWith(part);
+            if (part.endsWith("/*"))
+                return part === "*/*" || type.startsWith(part.slice(0, -1));
+            return part === type;
+        });
+}
+
+async function take(next?: File) {
+    if (!next || !takes(next)) return;
+    const held = document.activeElement === input;
     file = next;
     selection();
     onchange?.(next);
+    await tick();
+    // The picker gives way to the menu's button.
+    if (held) button?.focus();
 }
 
 async function clear() {
@@ -59,7 +79,10 @@ async function clear() {
 </script>
 
 <div class="ui-dropzone">
-    <div class={["frame", { filled: preview, captioned: caption, busy }]}>
+    <div
+        class={["frame", { filled: preview, captioned: caption, busy }]}
+        aria-busy={busy}
+    >
         <Menu
             {id}
             bind:open={menu}
@@ -93,6 +116,7 @@ async function clear() {
             />
             {#if preview}
                 <button
+                    bind:this={button}
                     type="button"
                     aria-label="{label}: replace or remove"
                     aria-haspopup="menu"
@@ -119,7 +143,7 @@ async function clear() {
 
 <style>
 .ui-dropzone {
-    padding: 18px; /* live */
+    padding: 18px;
 }
 .ui-dropzone:has(> .action) {
     padding-bottom: 12px;
