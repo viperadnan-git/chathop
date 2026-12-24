@@ -5,6 +5,22 @@
         "clientKind": "git",
         "useIgnoreFile": true
     },
+    // Lets lint rules and plugins see a .svelte file's markup and <style>.
+    "html": { "experimentalFullSupportEnabled": true },
+    "plugins": [
+        {
+            "path": "./scripts/lint/ui-colour.grit",
+            "includes": ["**", "!**/src/lib/ui/tokens.css"]
+        },
+        {
+            "path": "./scripts/lint/ui-outside.grit",
+            "includes": ["**", "!**/src/lib/ui/**"]
+        },
+        {
+            "path": "./scripts/lint/ui-token.grit",
+            "includes": ["**", "!**/src/lib/ui/**"]
+        }
+    ],
     "formatter": {
         "enabled": true,
         "indentStyle": "space",
@@ -24,18 +40,73 @@
             }
         }
     },
-    // Biome sees only a .svelte file's <script>, not the markup that uses
-    // its bindings, so these four fire on every prop and import. Biome's own
-    // docs prescribe this override while Svelte support is experimental.
+    // Svelte support is experimental: these fire on props, snippets and
+    // spread attributes Biome cannot follow. svelte-check covers a11y.
     "overrides": [
+        {
+            // App code reaches the kit through $ui.
+            "includes": ["src/**", "!src/lib/ui/**"],
+            "linter": {
+                "rules": {
+                    "style": {
+                        "noRestrictedImports": {
+                            "level": "error",
+                            "options": {
+                                "patterns": [
+                                    {
+                                        "group": [
+                                            "**/ui/primitives/**",
+                                            "**/ui/patterns/**",
+                                            "**/ui/telegram",
+                                            "**/ui/telegram/**",
+                                            "**/ui/*.css",
+                                            "/src/lib/ui/**"
+                                        ],
+                                        "message": "Import the kit through $ui."
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        {
+            // The kit imports nothing outside itself.
+            "includes": ["src/lib/ui/**"],
+            "linter": {
+                "rules": {
+                    "style": {
+                        "noRestrictedImports": {
+                            "level": "error",
+                            "options": {
+                                "patterns": [
+                                    {
+                                        "group": [
+                                            "../../**",
+                                            "$lib/**",
+                                            "$ui/**",
+                                            "/src/**"
+                                        ],
+                                        "message": "The kit imports only from inside src/lib/ui."
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        },
         {
             "includes": ["**/*.svelte"],
             "linter": {
                 "rules": {
                     "style": { "useConst": "off", "useImportType": "off" },
+                    "a11y": "off",
                     "correctness": {
                         "noUnusedVariables": "off",
-                        "noUnusedImports": "off"
+                        "noUnusedImports": "off",
+                        "noUnusedFunctionParameters": "off"
                     }
                 }
             }

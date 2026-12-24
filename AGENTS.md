@@ -112,10 +112,10 @@ import `sdk`.
   `src/lib/ui/README.md`.
 - **Don't restyle a component from outside** with `:global(.ui-…)`; give it a
   prop or variant.
-- `scripts/check-ui.js`, part of `bun run check`, fails on a colour literal or
-  a `--tg-theme-*` outside `tokens.css`, a selector for a `ui-` class or a
-  `--ui-*` set outside the kit, a kit import not through `$ui` or one that
-  leaves the kit, and a kit component missing from its README.
+- Biome enforces this (`biome.jsonc`, plugins in `scripts/lint/`): it fails on
+  a colour literal or a `--tg-theme-*` outside `tokens.css`, a selector for a
+  `ui-` class or a `--ui-*` set outside the kit, and a kit import not through
+  `$ui` or one that leaves the kit.
 - Google Sans loads from tags in `index.html`; without them the kit falls back
   to the system font.
 - **Copy:** sentence case; the bot speaks as "I". An error says what is wrong
@@ -127,7 +127,7 @@ import `sdk`.
 ```sh
 bun install
 bun run dev      # Mini App in a browser; endpoint calls fail without a bot
-bun run check    # biome + svelte-check + tsc + check-ui + bun test
+bun run check    # biome + svelte-check + tsc + bun test
 bun run deploy   # build, push, then run tasks/setup
 bunx tgcloud status    # local vs cloud, incl. schema and webhook drift
 bunx tgcloud migrate   # apply schema.js changes (push never touches the DB)

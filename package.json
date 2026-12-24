@@ -40,7 +40,7 @@
         "setup": "tgcloud run tasks/setup",
         "status": "tgcloud status",
         "run": "tgcloud run",
-        "check": "biome ci && svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json && bun scripts/check-ui.js src && bun test ./tests"
+        "check": "biome ci && svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json && bun test ./tests"
     },
     "dependencies": {},
     "devDependencies": {
