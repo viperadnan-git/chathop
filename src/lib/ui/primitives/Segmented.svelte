@@ -1,5 +1,5 @@
 <script lang="ts">
-import { selection } from "../telegram/haptics";
+import { impact } from "../telegram/haptics";
 
 let {
     value = $bindable(),
@@ -19,7 +19,7 @@ const active = $derived(options.findIndex((o) => o.value === value));
 function pick(next: string) {
     if (next === value) return;
     value = next;
-    selection();
+    impact("soft");
 }
 </script>
 

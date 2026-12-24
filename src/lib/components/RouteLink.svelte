@@ -4,7 +4,6 @@ import Item from "$ui/patterns/Item.svelte";
 import Chevron from "$ui/primitives/Chevron.svelte";
 import Icon, { type IconName } from "$ui/primitives/Icon.svelte";
 import IconButton from "$ui/primitives/IconButton.svelte";
-import { impact } from "../haptics";
 import { type Route, statusLabel } from "../types";
 import Chat from "./Chat.svelte";
 import ChatId from "./ChatId.svelte";
@@ -246,10 +245,7 @@ $effect(() => {
                     <button
                         type="button"
                         class="hit"
-                        onclick={() => {
-                            impact();
-                            onopen(route);
-                        }}
+                        onclick={() => onopen(route)}
                         aria-label="Edit {route.destName || route.destChatId}{state.note
                             ? `, ${state.note}`
                             : ''}"
@@ -384,6 +380,11 @@ $effect(() => {
 .dest > :not(.hit, .rail) {
     position: relative;
     z-index: var(--ui-z-raised);
+}
+/* Only where there is a hit area to reach: a row that does not open keeps
+   its own buttons. */
+.opens > :global(.chat),
+.opens > :not(.hit, .rail) {
     pointer-events: none;
 }
 .hit:active {

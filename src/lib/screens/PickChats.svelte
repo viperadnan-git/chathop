@@ -34,7 +34,7 @@ import ChatAvatar from "../components/ChatAvatar.svelte";
 import ChatChooser from "../components/ChatChooser.svelte";
 import CopyId from "../components/CopyId.svelte";
 import RepoRow from "../components/RepoRow.svelte";
-import { run } from "../haptics";
+import { notify, run } from "../haptics";
 import { until } from "../poll";
 import { requestChat, TOO_OLD } from "../telegram";
 
@@ -147,9 +147,14 @@ async function choose(role: Role, kind: Kind) {
         const picked = await requestChat(buttons[kind]);
         if (picked === "unsupported") error = TOO_OLD;
         // `unknown` means Telegram never said: the server is the only witness.
-        else if (picked !== "cancelled") await settle(role);
+        else if (picked !== "cancelled") {
+            await settle(role);
+            // The outcome of the pick, as a typed chat has from run().
+            notify(error ? "error" : "success");
+        }
     } catch (e) {
         error = api.message(e);
+        notify("error");
     } finally {
         waiting = null;
         asking = (role === "source" ? source : dest) ? next() : role;

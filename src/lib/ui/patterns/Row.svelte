@@ -52,7 +52,8 @@ const id = $props.id();
 const whole = $derived(!!onclick && !trailing);
 
 function tap() {
-    impact();
+    // Opening rows under it is felt; going somewhere is not.
+    if (aria["aria-expanded"] !== undefined) impact("soft");
     onclick?.();
 }
 </script>

@@ -3,6 +3,7 @@ import { flushSync, tick } from "svelte";
 import Choices from "$ui/primitives/Choices.svelte";
 import IconButton from "$ui/primitives/IconButton.svelte";
 import SearchField from "$ui/primitives/SearchField.svelte";
+import { impact } from "../haptics";
 import { CHAT_KINDS } from "../telegram";
 
 // One end of a forward, in a card: Telegram's own list (one button per kind,
@@ -31,6 +32,8 @@ let field: SearchField | undefined = $state();
 
 function choose(option: string) {
     if (option !== "typed") return onpick(option as "channel" | "group");
+    // The field opening in the buttons' place is felt, as a section is.
+    impact("soft");
     // Within the tap, or iOS keeps the keyboard shut.
     flushSync(() => (typing = true));
     field?.focus();

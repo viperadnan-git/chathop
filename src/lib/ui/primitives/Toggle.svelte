@@ -1,5 +1,5 @@
 <script lang="ts">
-import { selection } from "../telegram/haptics";
+import { impact } from "../telegram/haptics";
 
 let {
     checked = $bindable(),
@@ -23,7 +23,7 @@ let {
     {disabled}
     onclick={() => {
         checked = !checked;
-        selection();
+        impact();
         onchange?.(checked);
     }}
 >

@@ -1,5 +1,4 @@
 <script lang="ts">
-import { impact } from "../telegram/haptics";
 import Icon, { type IconName } from "./Icon.svelte";
 
 let {
@@ -29,10 +28,7 @@ let {
     class={["ui-button", tone, variant, { busy }]}
     disabled={disabled || busy}
     aria-busy={busy}
-    onclick={() => {
-        impact();
-        onclick();
-    }}
+    {onclick}
 >
     <span class="content">
         {#if icon}<Icon name={icon} size={18} />{/if}

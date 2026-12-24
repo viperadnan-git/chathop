@@ -1,19 +1,23 @@
 import { safely, webApp } from "./index";
 
 /**
- * Telegram's three haptic vocabularies are not interchangeable. The app uses
- * these verbs and nothing else, so call sites cannot drift:
+ * Telegram's three haptic vocabularies are not interchangeable. These follow
+ * BotFather's own app, so call sites cannot drift:
  *
- *   notify    the outcome of something the user asked for
- *   selection a value being changed: toggles, segments, chips
- *   impact    a discrete physical event, like text landing on the clipboard
+ *   notify    the outcome of something the user asked for: a save, a copy
+ *   selection a tick or a pick from a list
+ *   impact    a control that moves under the finger: light for a switch or
+ *             a small button, soft for a segment or a section opening
+ *
+ * A tap that only goes somewhere, or starts something whose outcome will
+ * speak for itself, has none.
  */
 
 type Outcome = "success" | "warning" | "error";
 
 const feedback = () => webApp?.HapticFeedback;
 
-const notify = (outcome: Outcome = "success") =>
+export const notify = (outcome: Outcome = "success") =>
     safely(() => feedback()?.notificationOccurred(outcome));
 
 export const selection = () => safely(() => feedback()?.selectionChanged());

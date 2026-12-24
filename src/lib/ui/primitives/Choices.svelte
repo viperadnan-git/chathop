@@ -1,5 +1,5 @@
 <script lang="ts">
-import { impact, selection } from "../telegram/haptics";
+import { selection } from "../telegram/haptics";
 import Icon, { type IconName } from "./Icon.svelte";
 
 let {
@@ -29,7 +29,6 @@ const picker = $derived(value !== undefined);
             aria-pressed={picker ? option.value === value : undefined}
             onclick={() => {
                 if (picker) selection();
-                else impact();
                 onpick(option.value);
             }}
         >

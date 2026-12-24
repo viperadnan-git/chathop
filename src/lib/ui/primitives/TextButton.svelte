@@ -1,5 +1,4 @@
 <script lang="ts">
-import { impact } from "../telegram/haptics";
 
 let {
     label,
@@ -18,10 +17,7 @@ let {
     type="button"
     class="ui-text-button {tone}"
     {disabled}
-    onclick={() => {
-        impact();
-        onclick();
-    }}>{label}</button
+    {onclick}>{label}</button
 >
 
 <style>

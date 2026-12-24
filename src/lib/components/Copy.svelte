@@ -1,6 +1,6 @@
 <script lang="ts">
 import Icon from "$ui/primitives/Icon.svelte";
-import { impact } from "../haptics";
+import { notify } from "../haptics";
 import { copyText } from "../telegram";
 
 // A small glyph after a line of text that copies `text`.
@@ -14,7 +14,7 @@ async function copy(event: MouseEvent) {
     event.stopPropagation();
     if (!(await copyText(text))) return;
     copied = true;
-    impact();
+    notify();
     clearTimeout(timer);
     timer = setTimeout(() => (copied = false), 1600);
 }
