@@ -2,17 +2,18 @@
 // it, so a reload or a deep link restores the whole stack. Add a screen here,
 // and to the round trip in tests/router.test.js.
 
-export type Pane =
-    | "delivery"
-    | "filters"
-    | "caption"
-    | "allow"
-    | "block"
-    | "replace"
-    | "text"
-    | "test"
-    | "activity";
-export type RulePane = Pane;
+const PANES = [
+    "delivery",
+    "filters",
+    "caption",
+    "allow",
+    "block",
+    "replace",
+    "text",
+    "test",
+    "activity",
+] as const;
+export type Pane = (typeof PANES)[number];
 
 /** The page a pane belongs to, which stays under a rule pane. */
 export const PAGE_OF: Partial<
@@ -36,18 +37,6 @@ export type Loc =
 
 const TOP = ["settings", "help", "pick", "bot", "stats"] as const;
 
-const PANES: readonly string[] = [
-    "delivery",
-    "filters",
-    "caption",
-    "allow",
-    "block",
-    "replace",
-    "text",
-    "test",
-    "activity",
-];
-
 export function parse(path: string = location.pathname): Loc {
     const parts = path
         .replace(/^\//, "")
@@ -59,7 +48,9 @@ export function parse(path: string = location.pathname): Loc {
         return {
             name: "route",
             id: parts[1],
-            pane: PANES.includes(parts[2]) ? (parts[2] as Pane) : null,
+            pane: (PANES as readonly string[]).includes(parts[2])
+                ? (parts[2] as Pane)
+                : null,
         };
     }
     if (

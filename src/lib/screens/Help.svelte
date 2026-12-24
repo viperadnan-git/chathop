@@ -3,8 +3,8 @@ import Expand from "$ui/patterns/Expand.svelte";
 import Footnote from "$ui/patterns/Footnote.svelte";
 import Hero from "$ui/patterns/Hero.svelte";
 import Row from "$ui/patterns/Row.svelte";
-import Screen from "$ui/patterns/Screen.svelte";
 import Section from "$ui/patterns/Section.svelte";
+import Sheet from "$ui/patterns/Sheet.svelte";
 import Icon from "$ui/primitives/Icon.svelte";
 import AppFooter from "../components/AppFooter.svelte";
 import SyntaxList from "../components/SyntaxList.svelte";
@@ -63,7 +63,7 @@ const faq = [
 const open = $state(faq.map(() => false));
 </script>
 
-<Screen>
+<Sheet>
     <Hero title="Help">
         {#snippet media()}<Icon name="help" size={48} />{/snippet}
         {#snippet lede()}{project.tagline}{/snippet}
@@ -110,4 +110,4 @@ const open = $state(faq.map(() => false));
     </Section>
 
     <AppFooter />
-</Screen>
+</Sheet>

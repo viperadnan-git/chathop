@@ -1,6 +1,6 @@
 <script lang="ts">
 import Icon from "$ui/primitives/Icon.svelte";
-import { notify } from "../haptics";
+import { notify } from "$ui/telegram/haptics";
 import { copyText } from "../telegram";
 
 // A small glyph after a line of text that copies `text`.

@@ -2,10 +2,10 @@
 import { alert, ask } from "$ui/patterns/confirm.svelte";
 import Dialog from "$ui/patterns/Dialog.svelte";
 import Toast from "$ui/patterns/Toast.svelte";
+import { run } from "$ui/telegram/haptics";
 import * as api from "./lib/api";
 import { ApiError } from "./lib/api";
 import Layer from "./lib/components/Layer.svelte";
-import { run } from "./lib/haptics";
 import { photos } from "./lib/photos.svelte";
 import { until } from "./lib/poll";
 import { evict } from "./lib/query.svelte";
@@ -271,9 +271,11 @@ async function load() {
         generation++;
         routes = boot.routes;
         photos.keep(routes.flatMap((r) => [r.sourceChatId, r.destChatId]));
-        const stats = new Set(routes.map((r) => `stats:${r.id}`));
-        evict((id) =>
-            id === "stats:bot" ? boot.settings.isAdmin : stats.has(id),
+        const live = new Set(routes.map((r) => r.id));
+        evict(
+            ([kind, id]) =>
+                kind !== "stats" ||
+                (id === "bot" ? boot.settings.isAdmin : live.has(id)),
         );
         settings = boot.settings;
         loaded = true;
@@ -434,9 +436,7 @@ else loading = false;
 {:else}
     {#each layers as layer, i (`${i}:${layer.key}`)}
         {const under = $derived(i < layers.length - 1)}
-        <!-- A page opened over another screen needs a sheet's layer; a sheet
-             brings its own. -->
-        <Layer covered={under} page={i > 0 && !isOverlay(layer.loc)}>
+        <Layer covered={under}>
             {@render screen(layer.loc, under)}
         </Layer>
     {/each}

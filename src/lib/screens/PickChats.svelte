@@ -29,12 +29,12 @@ import Section from "$ui/patterns/Section.svelte";
 import Sheet from "$ui/patterns/Sheet.svelte";
 import Icon from "$ui/primitives/Icon.svelte";
 import IconButton from "$ui/primitives/IconButton.svelte";
+import { notify, run } from "$ui/telegram/haptics";
 import * as api from "../api";
 import ChatAvatar from "../components/ChatAvatar.svelte";
 import ChatChooser from "../components/ChatChooser.svelte";
 import CopyId from "../components/CopyId.svelte";
 import RepoRow from "../components/RepoRow.svelte";
-import { notify, run } from "../haptics";
 import { until } from "../poll";
 import { requestChat, TOO_OLD } from "../telegram";
 
@@ -333,9 +333,7 @@ async function startOver() {
 
     {#if kept ? (open === "source" ? pickedSource : pickedDest) : source || dest}
         <Section>
-            <Row label="Clear" onclick={startOver}>
-                {#snippet leading()}<Icon name="undo" size={19} />{/snippet}
-            </Row>
+            <Row icon="undo" label="Clear" onclick={startOver} />
         </Section>
     {/if}
 

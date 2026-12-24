@@ -3,7 +3,7 @@ import { flushSync, tick } from "svelte";
 import Choices from "$ui/primitives/Choices.svelte";
 import IconButton from "$ui/primitives/IconButton.svelte";
 import SearchField from "$ui/primitives/SearchField.svelte";
-import { impact } from "../haptics";
+import { impact } from "$ui/telegram/haptics";
 import { CHAT_KINDS } from "../telegram";
 
 // One end of a forward, in a card: Telegram's own list (one button per kind,

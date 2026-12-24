@@ -55,23 +55,16 @@ const remove = (i: number) => (rules = rules.filter((_, n) => n !== i));
             status={issue && !inFind ? "error" : ""}
             {describedby}
         />
-        <Row label="A regular expression">
-            {#snippet trailing()}
-                <Toggle bind:checked={rule.isRegex} label="A regular expression" />
-            {/snippet}
-        </Row>
+        <Toggle row bind:checked={rule.isRegex} label="A regular expression" />
         <!-- Stored as caseSensitive, shown as its inverse. -->
-        <Row label="Ignore capitals">
-            {#snippet trailing()}
-                <Toggle
-                    bind:checked={
-                        () => !rule.caseSensitive,
-                        (v) => (rule.caseSensitive = !v)
-                    }
-                    label="Ignore capitals"
-                />
-            {/snippet}
-        </Row>
+        <Toggle
+            row
+            bind:checked={
+                () => !rule.caseSensitive,
+                (v) => (rule.caseSensitive = !v)
+            }
+            label="Ignore capitals"
+        />
 
         {#snippet note()}
             {#if issue}

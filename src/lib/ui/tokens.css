@@ -66,7 +66,6 @@
     --ui-heading-pad: 12px; /* a heading's */
     --ui-row-block: 9px; /* over and under a row's content */
     --ui-row: 42px; /* the 1px separator makes the pitch 43 */
-    --ui-row-tall: 52px; /* two lines beside an avatar; pitch 53 */
     /* Right edges: a chevron or a value alone, a toggle, and text that
        stops short of the chevron's place. */
     --ui-row-end: 12px;
@@ -186,9 +185,8 @@
 
     --ui-scrim: rgb(0 0 0 / 50%); /* over the page, behind a dialog */
 
-    /* A chart's lines: drawn, not a gap, so they have to lift off the card
-       rather than sink into it. */
-    --ui-rail: color-mix(in srgb, var(--ui-text) 13%, transparent);
+    /* The arrow of a Chevron or a Select. */
+    --ui-caret: color-mix(in srgb, var(--ui-muted) 72%, var(--ui-card));
     /* Press and hover are their own thing, so changing the separator cannot
        quietly change what a tap looks like. Hover only ever applies inside
        @media (hover: hover) and (pointer: fine): on touch it sticks. */

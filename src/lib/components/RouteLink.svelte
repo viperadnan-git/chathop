@@ -34,8 +34,6 @@ let {
     ids?: boolean;
 } = $props();
 
-type Flow = "on" | "paused" | "broken" | "idle";
-
 // Every route here shares the source, so any one of them knowing it is
 // unreadable is enough.
 const sourceDown = $derived(
@@ -44,16 +42,12 @@ const sourceDown = $derived(
 
 /** A disconnected source idles every branch: their own status would only
  * repeat the source's problem in other words. */
-function flow(route: Route): { flow: Flow; note?: string } {
-    if (sourceDown) return { flow: "idle" };
-    if (route.status === "active") return { flow: "on" };
-    if (route.status === "paused") return { flow: "paused", note: "Paused" };
-    return {
-        flow: "broken",
-        note: failsAt(route, "destination")
-            ? "I can't post here"
-            : statusLabel(route.status),
-    };
+function noteOf(route: Route): string {
+    if (sourceDown || route.status === "active") return "";
+    if (route.status === "paused") return "Paused";
+    return failsAt(route, "destination")
+        ? "I can't post here"
+        : statusLabel(route.status);
 }
 
 const failsAt = (route: Route, end: "source" | "destination") =>
@@ -93,6 +87,7 @@ let drawn = "";
 const SPEED = 90; // px per second
 const REST = 110; // px of quiet between two pulses
 const GAP = 4; // px between the rail and an avatar
+const R = 8; // px, the radius of a turn
 const HEAD = 3.5; // px an arrowhead reaches back
 
 function measure() {
@@ -104,9 +99,6 @@ function measure() {
         .querySelector(".source .ui-avatar")
         ?.getBoundingClientRect();
     if (!face) return;
-    const R = Number.parseFloat(
-        getComputedStyle(tree).getPropertyValue("--rail-r"),
-    );
     const x = (face.left + face.width / 2 - box.left) * k;
     const top = (face.bottom - box.top) * k + GAP;
 
@@ -265,7 +257,8 @@ $effect(() => {
         </div>
 
         {#each routes as route (route.id)}
-            {const state = $derived(flow(route))}
+            {const note = $derived(noteOf(route))}
+            {const quiet = $derived(sourceDown || route.status === "paused")}
             {const glyphs = $derived(marks?.(route) ?? [])}
             <div class={["dest", { opens: onopen }]}>
                 {#if onopen}
@@ -273,20 +266,19 @@ $effect(() => {
                         type="button"
                         class="hit"
                         onclick={() => onopen(route)}
-                        aria-label="Edit {route.destName || route.destChatId}{state.note
-                            ? `, ${state.note}`
+                        aria-label="Edit {route.destName || route.destChatId}{note
+                            ? `, ${note}`
                             : ''}"
                     ></button>
                 {/if}
                 {#snippet destDetail()}
-                    {@render detail(route.destChatId, state.note ?? "", state.flow === "broken")}
+                    {@render detail(route.destChatId, note, route.status !== "paused")}
                 {/snippet}
                 <Chat
                     chatId={route.destChatId}
                     name={route.destName}
-                    muted={state.flow === "idle" || state.flow === "paused"}
-                    faded={(state.flow === "idle" || state.flow === "paused") &&
-                        !failsAt(route, "destination")}
+                    muted={quiet}
+                    faded={quiet && !failsAt(route, "destination")}
                     fault={failsAt(route, "destination")}
                     description={destDetail}
                     trailing={onchange && changeDest}
@@ -331,7 +323,7 @@ $effect(() => {
     display: flex;
     align-items: center;
     gap: 8px;
-    min-height: var(--ui-row-tall);
+    min-height: var(--row-tall);
     padding: var(--row-block) var(--ui-row-pad);
 }
 .dest {

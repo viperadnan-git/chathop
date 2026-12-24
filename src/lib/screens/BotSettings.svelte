@@ -35,10 +35,10 @@ let {
 
     <Section title="Who can use it">
         <Row
+            icon="owner"
             label="Keep it to myself"
             description="Nobody else can use it, and their forwards pause"
         >
-            {#snippet leading()}<Icon name="owner" size={19} />{/snippet}
             {#snippet trailing()}
                 <Toggle
                     checked={settings.private}
@@ -57,28 +57,25 @@ let {
 
     <Section>
         <Row
+            icon="stats"
             label="Stats"
             description="What was forwarded, and what was not"
             chevron
             onclick={onstats}
-        >
-            {#snippet leading()}<Icon name="stats" size={19} />{/snippet}
-        </Row>
+        />
     </Section>
 
     <Section title="Handing it over">
         <Row
+            icon="transfer"
             label="Give it to someone else"
             description="Send /transfer with their user id, then confirm"
-        >
-            {#snippet leading()}<Icon name="transfer" size={19} />{/snippet}
-        </Row>
+        />
         <Row
+            icon="key"
             label="Take it back"
             description="Send /claim with this bot's token from @BotFather"
-        >
-            {#snippet leading()}<Icon name="key" size={19} />{/snippet}
-        </Row>
+        />
         {#snippet note()}
             <Footnote>
                 Both happen in the chat, not here — a token should never be

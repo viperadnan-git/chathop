@@ -27,7 +27,7 @@ let { destinations = 1 }: { destinations?: number } = $props();
     display: flex;
     align-items: center;
     gap: 8px;
-    min-height: var(--ui-row-tall);
+    min-height: var(--row-tall);
     padding: 7px var(--ui-row-pad);
 }
 /* An arm past the middle of the source's avatar. */

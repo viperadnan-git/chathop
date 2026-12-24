@@ -18,7 +18,7 @@ let { accent = false }: { accent?: boolean } = $props();
     align-items: center;
     justify-content: center;
     width: 9px;
-    color: color-mix(in srgb, var(--ui-muted) 72%, var(--ui-card));
+    color: var(--ui-caret);
     pointer-events: none;
 }
 .accent {

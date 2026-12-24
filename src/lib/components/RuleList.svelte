@@ -5,7 +5,7 @@ import Item from "$ui/patterns/Item.svelte";
 import Row from "$ui/patterns/Row.svelte";
 import Section from "$ui/patterns/Section.svelte";
 import Check from "$ui/primitives/Check.svelte";
-import Icon, { type IconName } from "$ui/primitives/Icon.svelte";
+import type { IconName } from "$ui/primitives/Icon.svelte";
 import IconButton from "$ui/primitives/IconButton.svelte";
 import Input from "$ui/primitives/Input.svelte";
 import Segmented from "$ui/primitives/Segmented.svelte";
@@ -133,11 +133,7 @@ function toggleKind(rule: Extract<Rule, { type: "media" }>, kind: MediaKind) {
             />
         {/snippet}
     </Row>
-    <Row label="Match case">
-        {#snippet trailing()}
-            <Toggle bind:checked={rule.caseSensitive} label="Match case" />
-        {/snippet}
-    </Row>
+    <Toggle row bind:checked={rule.caseSensitive} label="Match case" />
 {/snippet}
 
 {#each rules as rule, i (i)}
@@ -241,8 +237,6 @@ function toggleKind(rule: Extract<Rule, { type: "media" }>, kind: MediaKind) {
 
 <Section title={rules.length ? "Add another rule" : "Add a rule"}>
     {#each TYPES as t (t.type)}
-        <Row label={t.label} description={t.what} tone="accent" chevron onclick={() => add(t.type)}>
-            {#snippet leading()}<Icon name={t.icon} size={19} />{/snippet}
-        </Row>
+        <Row icon={t.icon} label={t.label} description={t.what} tone="accent" chevron onclick={() => add(t.type)} />
     {/each}
 </Section>

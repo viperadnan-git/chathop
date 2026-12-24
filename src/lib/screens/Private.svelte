@@ -5,7 +5,6 @@ import Hero from "$ui/patterns/Hero.svelte";
 import Row from "$ui/patterns/Row.svelte";
 import Screen from "$ui/patterns/Screen.svelte";
 import Section from "$ui/patterns/Section.svelte";
-import Icon from "$ui/primitives/Icon.svelte";
 import AppFooter from "../components/AppFooter.svelte";
 import Brand from "../components/Brand.svelte";
 import RepoRow from "../components/RepoRow.svelte";
@@ -35,29 +34,25 @@ import { project } from "../project";
 
     <Section title="What you get">
         <Row
+            icon="channel"
             label="Nothing to host"
             description="It runs inside Telegram. No server to rent, nothing to keep alive"
-        >
-            {#snippet leading()}<Icon name="channel" size={19} />{/snippet}
-        </Row>
+        />
         <Row
+            icon="allow"
             label="Different rules per chat"
             description="Allow or block by word, pattern, media type or sender"
-        >
-            {#snippet leading()}<Icon name="allow" size={19} />{/snippet}
-        </Row>
+        />
         <Row
+            icon="replace"
             label="Change the text on the way"
             description="Find and replace, strip links, add a line above or below"
-        >
-            {#snippet leading()}<Icon name="replace" size={19} />{/snippet}
-        </Row>
+        />
         <Row
+            icon="group"
             label="Open to everyone"
             description="Each person sees only the forwards they added"
-        >
-            {#snippet leading()}<Icon name="group" size={19} />{/snippet}
-        </Row>
+        />
     </Section>
 
     <AppFooter />

@@ -1,42 +1,8 @@
-<script lang="ts">
-import type { Snippet } from "svelte";
-import Footnote from "$ui/patterns/Footnote.svelte";
-import Hero from "$ui/patterns/Hero.svelte";
-import MainButton from "$ui/patterns/MainButton.svelte";
-import Section from "$ui/patterns/Section.svelte";
-import Sheet from "$ui/patterns/Sheet.svelte";
-import Icon, { type IconName } from "$ui/primitives/Icon.svelte";
-import Textarea from "$ui/primitives/Textarea.svelte";
-import type { RulePane as Pane } from "../router";
-import type { RouteConfig } from "../types";
-import ReplaceList from "./ReplaceList.svelte";
-import RuleList from "./RuleList.svelte";
-import RuleTester from "./RuleTester.svelte";
+<script module lang="ts">
+import type { IconName } from "$ui/primitives/Icon.svelte";
+import type { Pane } from "../router";
 
-let {
-    pane,
-    config = $bindable(),
-    from,
-    covered = false,
-    dirty,
-    saving,
-    onsave,
-    children,
-}: {
-    pane: Pane;
-    config: RouteConfig;
-    from: string;
-    /** Another pane is on top. */
-    covered?: boolean;
-    dirty: boolean;
-    saving: boolean;
-    /** The whole destination, from whichever page the edit was made on. */
-    onsave: () => void;
-    /** The rows of a page the editor fills itself. */
-    children?: Snippet;
-} = $props();
-
-const META: Record<Pane, { title: string; icon: IconName; lede: string }> = {
+export const META: Record<Pane, { title: string; icon: IconName; lede: string }> = {
     delivery: {
         title: "Delivery",
         icon: "forward",
@@ -83,6 +49,44 @@ const META: Record<Pane, { title: string; icon: IconName; lede: string }> = {
         lede: "Run a message past the rules of this destination, including the edits you have not saved yet.",
     },
 };
+</script>
+
+<script lang="ts">
+import type { Snippet } from "svelte";
+import Footnote from "$ui/patterns/Footnote.svelte";
+import Hero from "$ui/patterns/Hero.svelte";
+import MainButton from "$ui/patterns/MainButton.svelte";
+import Section from "$ui/patterns/Section.svelte";
+import Sheet from "$ui/patterns/Sheet.svelte";
+import Icon from "$ui/primitives/Icon.svelte";
+import Textarea from "$ui/primitives/Textarea.svelte";
+import type { RouteConfig } from "../types";
+import ReplaceList from "./ReplaceList.svelte";
+import RuleList from "./RuleList.svelte";
+import RuleTester from "./RuleTester.svelte";
+
+let {
+    pane,
+    config = $bindable(),
+    from,
+    covered = false,
+    dirty,
+    saving,
+    onsave,
+    children,
+}: {
+    pane: Pane;
+    config: RouteConfig;
+    from: string;
+    /** Another pane is on top. */
+    covered?: boolean;
+    dirty: boolean;
+    saving: boolean;
+    /** The whole destination, from whichever page the edit was made on. */
+    onsave: () => void;
+    /** The rows of a page the editor fills itself. */
+    children?: Snippet;
+} = $props();
 
 const meta = $derived(META[pane]);
 </script>

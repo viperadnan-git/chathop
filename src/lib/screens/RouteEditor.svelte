@@ -31,11 +31,10 @@ import * as api from "../api";
 import Activity from "../components/Activity.svelte";
 import ChatAvatar from "../components/ChatAvatar.svelte";
 import ChatId from "../components/ChatId.svelte";
-import Deliveries from "../components/Deliveries.svelte";
 import Reasons from "../components/Reasons.svelte";
 import RouteLink from "../components/RouteLink.svelte";
 import RoutePath from "../components/RoutePath.svelte";
-import RulePane from "../components/RulePane.svelte";
+import RulePane, { META } from "../components/RulePane.svelte";
 import { query } from "../query.svelte";
 import { PAGE_OF, type Pane } from "../router";
 import { CHAT_KINDS, requestChat, TOO_OLD } from "../telegram";
@@ -82,8 +81,6 @@ let {
 // Read once on purpose: the parent keys this component on route.id, so a
 // different route remounts rather than reusing this state. untrack says so
 // to the compiler, which otherwise warns about the one-time read.
-const wasActive = untrack(() => route.status === "active");
-
 const seed = untrack(() => withDefaults(route.config));
 let openedConfig = $state<RouteConfig>(seed);
 // The version this form was filled from, and so the one a save is made over.
@@ -93,6 +90,8 @@ let openedVersion = $state(untrack(() => route.version));
 // Its own copy: withDefaults is deep, so editing one is not editing the other.
 let config = $state<RouteConfig>(withDefaults(seed));
 let saving = $state(false);
+let switching = $state(false);
+const busy = $derived(saving || switching);
 
 // Asked for once the screen is up, and never waited for: the editor works
 // without it, so a failure only leaves the section out.
@@ -100,8 +99,6 @@ let saving = $state(false);
 const asked = query(() => ({
     key: ["stats", route.id],
     fn: () => api.routeStats(route.id),
-    staleTime: 60_000,
-    persist: true,
 }));
 const stats = $derived(asked.data ?? (asked.error ? null : undefined));
 let period = $state<Period>("7d");
@@ -112,15 +109,9 @@ const lost = $derived(
 const changed = $derived(relativeTime(route.updatedAt));
 const delivered = $derived(relativeTime(route.lastForwardedAt ?? undefined));
 
-let serverActive = $state(wasActive);
-let active = $state(wasActive);
-
-$effect(() => {
-    const now = route.status === "active";
-    if (now === serverActive) return;
-    serverActive = now;
-    active = now;
-});
+const serverActive = $derived(route.status === "active");
+// The switch writes over it until the server's own changes.
+let active = $derived(serverActive);
 
 // An empty box and an absent field are the same stored config, so typing a
 // character and deleting it is not an edit.
@@ -238,14 +229,22 @@ async function reset() {
     if (ok) config = defaultConfig();
 }
 
+async function refused(e: unknown) {
+    await alert("Could not save", api.message(e));
+    // Saved again as it is, this edit would undo the change it lost to.
+    // Let go of, the form takes up the newer route the parent has loaded.
+    if (e instanceof api.ApiError && e.code === "CONFLICT")
+        config = withDefaults(openedConfig);
+}
+
 async function save() {
-    if (saving || switching) return;
+    if (busy) return;
     // Said on the tap: the page that explains it may not be the one open.
     if (conflict || incomplete) {
         await alert(
             "Not saved yet",
             conflict
-                ? `Forward sends the original as it is, so I cannot change the text or drop buttons. ${wayOut("editor")}`
+                ? conflictText("editor")
                 : unfinished,
         );
         return;
@@ -264,17 +263,11 @@ async function save() {
         openedVersion = route.version;
         toast("Saved");
     } catch (e) {
-        await alert("Could not save", api.message(e));
-        // Saved again as it is, this edit would undo the change it lost to.
-        // Let go of, the form takes up the newer route the parent has loaded.
-        if (e instanceof api.ApiError && e.code === "CONFLICT")
-            config = withDefaults(openedConfig);
+        await refused(e);
     } finally {
         saving = false;
     }
 }
-
-let switching = $state(false);
 
 /** The switch acts at once, as a switch does. It sends the status alone,
  * so an edit in progress stays unsaved. */
@@ -289,9 +282,7 @@ async function setActive(on: boolean) {
         toast(on ? "Forwarding is on" : "Forwarding is paused");
     } catch (e) {
         active = serverActive;
-        await alert("Could not save", api.message(e));
-        if (e instanceof api.ApiError && e.code === "CONFLICT")
-            config = withDefaults(openedConfig);
+        await refused(e);
     } finally {
         switching = false;
     }
@@ -350,9 +341,9 @@ const addedText = $derived(
             : "None",
 );
 
-/** The ways out of a conflict, each with the page it is on unless that is
- * the one being read. */
-function wayOut(on: "editor" | "delivery" | "caption") {
+/** What is wrong, and the ways out, each with the page it is on unless that
+ * is the one being read. */
+function conflictText(on: "editor" | "delivery" | "caption") {
     const away = on !== "delivery";
     const off = [
         config.removeButtons &&
@@ -360,7 +351,7 @@ function wayOut(on: "editor" | "delivery" | "caption") {
         transforms &&
             `undo the changes ${on === "caption" ? "here" : "in Caption"}`,
     ].filter(Boolean);
-    return `${away ? "In Delivery, switch" : "Switch"} to Copy, or ${off.join(" and ")}.`;
+    return `Forward sends the original as it is, so I cannot change the text or drop buttons. ${away ? "In Delivery, switch" : "Switch"} to Copy, or ${off.join(" and ")}.`;
 }
 </script>
 
@@ -389,11 +380,20 @@ function wayOut(on: "editor" | "delivery" | "caption") {
 
 {#snippet conflictAlert(on: "editor" | "delivery" | "caption")}
     {#if conflict}
-        <Alert>
-            Forward sends the original as it is, so I cannot change the text
-            or drop buttons. {wayOut(on)}
-        </Alert>
+        <Alert>{conflictText(on)}</Alert>
     {/if}
+{/snippet}
+
+{#snippet paneRow(to: Pane, value = "", bad = false, description = "")}
+    <Row
+        icon={META[to].icon}
+        label={META[to].title}
+        {description}
+        {value}
+        valueTone={bad ? "danger" : ""}
+        chevron
+        onclick={() => onpane(to)}
+    />
 {/snippet}
 
 {#snippet delivery()}
@@ -411,18 +411,30 @@ function wayOut(on: "editor" | "delivery" | "caption") {
                 />
             {/snippet}
         </Row>
-        <Row label="Restrict saving" description="Nobody can save the media or copy the text">
-            {#snippet trailing()}<Toggle bind:checked={config.protectContent} label="Restrict saving" />{/snippet}
-        </Row>
-        <Row label="Send silently" description="Arrives without a notification sound">
-            {#snippet trailing()}<Toggle bind:checked={config.silent} label="Send silently" />{/snippet}
-        </Row>
-        <Row label="Remove buttons" description="Drop the buttons under the original message">
-            {#snippet trailing()}<Toggle bind:checked={config.removeButtons} label="Remove buttons" />{/snippet}
-        </Row>
-        <Row label="Split albums" description="Send each photo or video in an album as its own message">
-            {#snippet trailing()}<Toggle bind:checked={config.splitAlbums} label="Split albums" />{/snippet}
-        </Row>
+        <Toggle
+            row
+            bind:checked={config.protectContent}
+            label="Restrict saving"
+            description="Nobody can save the media or copy the text"
+        />
+        <Toggle
+            row
+            bind:checked={config.silent}
+            label="Send silently"
+            description="Arrives without a notification sound"
+        />
+        <Toggle
+            row
+            bind:checked={config.removeButtons}
+            label="Remove buttons"
+            description="Drop the buttons under the original message"
+        />
+        <Toggle
+            row
+            bind:checked={config.splitAlbums}
+            label="Split albums"
+            description="Send each photo or video in an album as its own message"
+        />
     </Section>
 
     {@render conflictAlert("delivery")}
@@ -430,24 +442,8 @@ function wayOut(on: "editor" | "delivery" | "caption") {
 
 {#snippet filters()}
     <Section>
-        <Row
-            label="Allow only"
-            value={count(kept.filters.whitelist.length)}
-            valueTone={badAllow ? "danger" : ""}
-            chevron
-            onclick={() => onpane("allow")}
-        >
-            {#snippet leading()}<Icon name="allow" size={19} />{/snippet}
-        </Row>
-        <Row
-            label="Never forward"
-            value={count(kept.filters.blacklist.length)}
-            valueTone={badBlock ? "danger" : ""}
-            chevron
-            onclick={() => onpane("block")}
-        >
-            {#snippet leading()}<Icon name="block" size={19} />{/snippet}
-        </Row>
+        {@render paneRow("allow", count(kept.filters.whitelist.length), !!badAllow)}
+        {@render paneRow("block", count(kept.filters.blacklist.length), !!badBlock)}
         {#snippet note()}
             <Footnote>
                 With no allow rules everything gets through. Blocking always wins.
@@ -458,29 +454,21 @@ function wayOut(on: "editor" | "delivery" | "caption") {
 
 {#snippet caption()}
     <Section>
-        <Row label="Remove caption" description="Send the media with no text at all">
-            {#snippet trailing()}<Toggle bind:checked={config.caption.strip} label="Remove caption" />{/snippet}
-        </Row>
+        <Toggle
+            row
+            bind:checked={config.caption.strip}
+            label="Remove caption"
+            description="Send the media with no text at all"
+        />
         {#if !config.caption.strip}
-            <Row label="Remove links">
-                {#snippet trailing()}<Toggle bind:checked={config.caption.removeLinks} label="Remove links" />{/snippet}
-            </Row>
-            <Row label="Remove @mentions">
-                {#snippet trailing()}<Toggle bind:checked={config.caption.removeMentions} label="Remove @mentions" />{/snippet}
-            </Row>
+            <Toggle row bind:checked={config.caption.removeLinks} label="Remove links" />
+            <Toggle row bind:checked={config.caption.removeMentions} label="Remove @mentions" />
         {/if}
     </Section>
 
     {#if !config.caption.strip}
         <Section>
-            <Row
-                label="Added text"
-                value={addedText}
-                chevron
-                onclick={() => onpane("text")}
-            >
-                {#snippet leading()}<Icon name="keyword" size={19} />{/snippet}
-            </Row>
+            {@render paneRow("text", addedText)}
             {#snippet note()}
                 <Footnote>
                     Your own text above and below the caption, each on its own line.
@@ -492,15 +480,7 @@ function wayOut(on: "editor" | "delivery" | "caption") {
     <!-- An unfinished one blocks the save even while nothing uses it. -->
     {#if !config.caption.strip || badReplacements}
         <Section>
-            <Row
-                label="Find and replace"
-                value={count(kept.caption.replace.length)}
-                valueTone={badReplacements ? "danger" : ""}
-                chevron
-                onclick={() => onpane("replace")}
-            >
-                {#snippet leading()}<Icon name="replace" size={19} />{/snippet}
-            </Row>
+            {@render paneRow("replace", count(kept.caption.replace.length), !!badReplacements)}
             {#snippet note()}
                 <Footnote>
                     Bold, links and other formatting are kept and re-aligned around your
@@ -512,10 +492,11 @@ function wayOut(on: "editor" | "delivery" | "caption") {
 
     {#if badReplacements}
         <Alert>
-            {badReplacements === 1
-                ? "A replacement needs"
-                : `${badReplacements} replacements need`} finishing in Find and
-            replace before I can save this.
+            {needs(
+                badReplacements,
+                "replacement",
+                "Find and replace before I can save this",
+            )}
         </Alert>
     {/if}
     {#if transforms}{@render conflictAlert("caption")}{/if}
@@ -621,13 +602,12 @@ function wayOut(on: "editor" | "delivery" | "caption") {
         {#if brokenEnd}
             <Section>
                 <Row
+                    icon="swap"
                     label="Use a different chat"
                     tone="accent"
                     chevron
                     onclick={() => onswap(brokenEnd)}
-                >
-                    {#snippet leading()}<Icon name="swap" size={19} />{/snippet}
-                </Row>
+                />
                 {#snippet note()}
                     <Footnote>
                         Keeps this forward's filters and settings, and replaces
@@ -641,9 +621,19 @@ function wayOut(on: "editor" | "delivery" | "caption") {
     <Section title="Status">
         <Row label="Forwarding active">
             {#snippet detail()}{@render statusHint()}{/snippet}
-            {#snippet trailing()}<Toggle bind:checked={active} disabled={switching || saving} label="Forwarding active" onchange={setActive} />{/snippet}
+            {#snippet trailing()}<Toggle bind:checked={active} disabled={busy} label="Forwarding active" onchange={setActive} />{/snippet}
         </Row>
-        <Deliveries forwarded={route.forwarded} last={delivered} />
+        {#if route.forwarded}
+            <Row
+                label="{route.forwarded.toLocaleString()} delivered"
+                value="last {delivered ?? 'a while ago'}"
+            />
+        {:else}
+            <Row
+                label="Nothing forwarded yet"
+                description="Only new messages are copied, not old ones"
+            />
+        {/if}
         <!-- While asking, only a forward that has delivered is sure to have any. -->
         {#if stats === undefined ? route.forwarded : stats?.stats}
             <Row
@@ -662,49 +652,24 @@ function wayOut(on: "editor" | "delivery" | "caption") {
     </Section>
 
     <Section title="Settings">
-        <Row
-            label="Delivery"
-            value={config.mode === "copy" ? "Copy" : "Forward"}
-            chevron
-            onclick={() => onpane("delivery")}
-        >
-            {#snippet leading()}<Icon name="forward" size={19} />{/snippet}
-        </Row>
-        <Row
-            label="Filters"
-            value={count(
-                kept.filters.whitelist.length +
-                    kept.filters.blacklist.length,
-            )}
-            valueTone={badRules ? "danger" : ""}
-            chevron
-            onclick={() => onpane("filters")}
-        >
-            {#snippet leading()}<Icon name="filter" size={19} />{/snippet}
-        </Row>
-        <Row
-            label="Caption"
-            value={badReplacements
+        {@render paneRow("delivery", config.mode === "copy" ? "Copy" : "Forward")}
+        {@render paneRow(
+            "filters",
+            count(kept.filters.whitelist.length + kept.filters.blacklist.length),
+            !!badRules,
+        )}
+        {@render paneRow(
+            "caption",
+            badReplacements
                 ? "Unfinished"
                 : config.caption.strip
                   ? "Removed"
                   : transforms
                     ? "Edited"
-                    : "Unchanged"}
-            valueTone={badReplacements ? "danger" : ""}
-            chevron
-            onclick={() => onpane("caption")}
-        >
-            {#snippet leading()}<Icon name="edit" size={19} />{/snippet}
-        </Row>
-        <Row
-            label="Try your rules"
-            description="Preview one before saving"
-            chevron
-            onclick={() => onpane("test")}
-        >
-            {#snippet leading()}<Icon name="tryout" size={19} />{/snippet}
-        </Row>
+                    : "Unchanged",
+            !!badReplacements,
+        )}
+        {@render paneRow("test", "", false, "Preview one before saving")}
     </Section>
 
     {@render conflictAlert("editor")}
@@ -736,15 +701,12 @@ function wayOut(on: "editor" | "delivery" | "caption") {
 
     <Section title="Actions">
         <Row
+            icon="undo"
             label="Reset to defaults"
             disabled={isDefault || saving}
             onclick={reset}
-        >
-            {#snippet leading()}<Icon name="undo" size={19} />{/snippet}
-        </Row>
-        <Row label="Delete this destination" tone="danger" onclick={ondelete}>
-            {#snippet leading()}<Icon name="trash" size={19} />{/snippet}
-        </Row>
+        />
+        <Row icon="trash" label="Delete this destination" tone="danger" onclick={ondelete} />
         {#snippet note()}
             <Footnote>
                 Deleting leaves the source forwarding to its other destinations.
@@ -753,7 +715,7 @@ function wayOut(on: "editor" | "delivery" | "caption") {
     </Section>
 
     {#if dirty}
-        <MainButton label="Save" busy={saving || switching} onclick={save} />
+        <MainButton label="Save" {busy} onclick={save} />
     {/if}
 </Sheet>
 
@@ -764,13 +726,13 @@ function wayOut(on: "editor" | "delivery" | "caption") {
         bind:config
         {from}
         {dirty}
-        saving={saving || switching}
+        saving={busy}
         onsave={save}
         children={{ delivery, filters, caption, activity }[page]}
     />
 {/if}
 {#if pane && pane !== page}
-    <RulePane {pane} bind:config {from} {dirty} saving={saving || switching} onsave={save} />
+    <RulePane {pane} bind:config {from} {dirty} saving={busy} onsave={save} />
 {/if}
 
 <style>

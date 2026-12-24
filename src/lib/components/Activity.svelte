@@ -188,7 +188,7 @@ const said = (bar: Bar, i: number) =>
     justify-content: space-between;
     gap: 6px;
     /* The rule the peak reaches. */
-    border-top: 1px solid var(--ui-rail);
+    border-top: 1px solid var(--chart-line);
 }
 .plot.dense {
     gap: 2px;
@@ -199,7 +199,7 @@ const said = (bar: Bar, i: number) =>
     position: absolute;
     inset: var(--up) 0 auto;
     height: 1px;
-    background: var(--ui-rail);
+    background: var(--chart-line);
     pointer-events: none;
 }
 .column {

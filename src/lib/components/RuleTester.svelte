@@ -98,8 +98,7 @@ const named = (rule: NonNullable<typeof verdict.rule>) =>
 {#if verdict.pass}
     <Section title="How it arrives">
         {#if dropped}
-            <Row label="Nothing is sent" tone="danger">
-                {#snippet leading()}<Icon name="block" size={19} />{/snippet}
+            <Row icon="block" label="Nothing is sent" tone="danger">
                 {#snippet detail()}
                     The rules leave this message empty, and an empty message
                     cannot be sent

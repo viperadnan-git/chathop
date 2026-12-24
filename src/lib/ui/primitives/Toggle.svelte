@@ -1,34 +1,49 @@
 <script lang="ts">
+import Row from "../patterns/Row.svelte";
 import { impact } from "../telegram/haptics";
 
 let {
     checked = $bindable(),
     label,
     disabled = false,
+    row = false,
+    description,
     onchange,
 }: {
     checked?: boolean;
     label: string;
     disabled?: boolean;
+    /** A line in a card, with its label. */
+    row?: boolean;
+    /** Under the label of a row. */
+    description?: string;
     onchange?: (checked: boolean) => void;
 } = $props();
 </script>
 
-<button
-    type="button"
-    class={["ui-toggle", { on: checked }]}
-    role="switch"
-    aria-checked={!!checked}
-    aria-label={label}
-    {disabled}
-    onclick={() => {
-        checked = !checked;
-        impact();
-        onchange?.(checked);
-    }}
->
-    <span class="knob"></span>
-</button>
+{#snippet control()}
+    <button
+        type="button"
+        class={["ui-toggle", { on: checked }]}
+        role="switch"
+        aria-checked={!!checked}
+        aria-label={label}
+        {disabled}
+        onclick={() => {
+            checked = !checked;
+            impact();
+            onchange?.(checked);
+        }}
+    >
+        <span class="knob"></span>
+    </button>
+{/snippet}
+
+{#if row}
+    <Row {label} {description} trailing={control} />
+{:else}
+    {@render control()}
+{/if}
 
 <style>
 .ui-toggle {

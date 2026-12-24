@@ -94,9 +94,7 @@ A page is a `Screen` of `Section`s, each a card of `Row`s:
 <Screen>
     <Hero title="Settings" />
     <Section title="Notifications">
-        <Row label="Mute">
-            {#snippet trailing()}<Toggle bind:checked={muted} label="Mute" />{/snippet}
-        </Row>
+        <Toggle row bind:checked={muted} label="Mute" />
     </Section>
     <MainButton label="Save" onclick={save} />
 </Screen>
@@ -129,7 +127,7 @@ component needs its tokens in `tokens.css` and a row here.
 | [Button](primitives/Button.svelte)           | What commits something                                                                                                                                                                                                                               |
 | [TextButton](primitives/TextButton.svelte)   | An action beside a heading                                                                                                                                                                                                                           |
 | [IconButton](primitives/IconButton.svelte)   | A side action with no room for a label                                                                                                                                                                                                               |
-| [Toggle](primitives/Toggle.svelte)           | A setting that is on or off                                                                                                                                                                                                                          |
+| [Toggle](primitives/Toggle.svelte)           | A setting that is on or off: as a `row`, a line in a card with its label                                                                                                                                                                             |
 | [Input](primitives/Input.svelte)             | A line of text, as a row in a card                                                                                                                                                                                                                   |
 | [Textarea](primitives/Textarea.svelte)       | Text of any length, as a row in a card that grows with it                                                                                                                                                                                            |
 | [SearchField](primitives/SearchField.svelte) | Filtering a list, or naming someone to look up, on the page itself or alone in a Section; a button clears it while it holds text. `focus()` puts the caret in it, for one shown by a tap                                                             |
@@ -166,8 +164,8 @@ component needs its tokens in `tokens.css` and a row here.
 ### How they work together
 
 - While a Dialog asks, MainButton steps aside and open Menus close.
-- A control that is also a line in a card (Select, Check) is built on Row, so
-  it cannot drift from one; Row imports neither.
+- A control that is also a line in a card (Select, Check, Toggle) is built on
+  Row, so it cannot drift from one; Row imports none of them.
 - An `autofocus` field takes the focus when it mounts, even late in an open
   layer, but not from a field being typed in or an open Menu.
 - A layer of your own spreads `openLayer(id)` from `patterns/layer.ts` on its

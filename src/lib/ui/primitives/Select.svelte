@@ -118,7 +118,7 @@ const items = $derived([
     /* The arrow's ink; the glyph is wider and overflows it evenly. */
     width: 10px;
     height: 10px;
-    color: color-mix(in srgb, var(--ui-muted) 72%, var(--ui-card));
+    color: var(--ui-caret);
 }
 /* The tap target: as tall as a row. */
 .ui-select::before {

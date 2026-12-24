@@ -106,13 +106,9 @@ const plural = (n: number, one: string, many = `${one}s`) =>
     </Section>
 
     <Section title="This bot">
-        <Row label="Help" chevron onclick={onhelp}>
-            {#snippet leading()}<Icon name="help" size={19} />{/snippet}
-        </Row>
+        <Row icon="help" label="Help" chevron onclick={onhelp} />
         {#if settings?.isAdmin}
-            <Row label="Bot settings" chevron onclick={onbot}>
-                {#snippet leading()}<Icon name="gear" size={19} />{/snippet}
-            </Row>
+            <Row icon="gear" label="Bot settings" chevron onclick={onbot} />
         {/if}
     </Section>
 

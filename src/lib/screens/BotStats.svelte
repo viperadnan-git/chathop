@@ -17,8 +17,6 @@ import { query } from "../query.svelte";
 const asked = query(() => ({
     key: ["stats", "bot"],
     fn: api.botStats,
-    staleTime: 60_000,
-    persist: true,
 }));
 const stats = $derived(asked.data ?? null);
 const refused = $derived(

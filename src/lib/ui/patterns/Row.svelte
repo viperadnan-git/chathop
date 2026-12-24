@@ -3,6 +3,7 @@ import type { Snippet } from "svelte";
 import type { HTMLButtonAttributes } from "svelte/elements";
 import Badge from "../primitives/Badge.svelte";
 import Chevron from "../primitives/Chevron.svelte";
+import Icon, { type IconName } from "../primitives/Icon.svelte";
 import { impact } from "../telegram/haptics";
 
 let {
@@ -18,6 +19,7 @@ let {
     chevron = false,
     tone = "",
     disabled = false,
+    icon,
     leading,
     trailing,
     onclick,
@@ -41,7 +43,9 @@ let {
     chevron?: boolean;
     tone?: "" | "accent" | "danger";
     disabled?: boolean;
-    /** An Icon, centred in a slot of its own, or an Avatar. */
+    /** Centred in a slot of its own. */
+    icon?: IconName;
+    /** In place of icon: an Avatar, a spinner. */
     leading?: Snippet;
     trailing?: Snippet;
     onclick?: () => void;
@@ -81,7 +85,11 @@ function tap() {
             {...aria}
         ></button>
     {/if}
-    {#if leading}<span class="leading">{@render leading()}</span>{/if}
+    {#if leading}
+        <span class="leading">{@render leading()}</span>
+    {:else if icon}
+        <span class="leading"><Icon name={icon} size={19} /></span>
+    {/if}
 
     <span class="text" id="{id}-text">
         <span class="heading">
