@@ -5,12 +5,16 @@ import { cannotPost, isPresent, postVerdict } from "./rights.js";
 import { ABSENT, classify } from "./shared/health.js";
 import * as store from "./store.js";
 
+const NOT_IN = "You are not in that chat. Join it, then try again.";
+
 const whyNot = (error) => {
     const description = error?.description ?? error?.message ?? "";
     // "user not found" from getChatMember means not a member, not no account.
     return /user not found|PARTICIPANT_ID_INVALID/i.test(description)
-        ? "you are not in that chat"
-        : description || "I could not check that chat";
+        ? NOT_IN
+        : description
+          ? `Telegram said: ${description}.`
+          : "I could not check that chat.";
 };
 
 async function membership(userId, chatId) {
@@ -40,7 +44,7 @@ export async function canReadFrom(userId, chat) {
     if (!found.ok) return found;
     return isPresent(found.member)
         ? { ok: true }
-        : { ok: false, error: "you are not in that chat" };
+        : { ok: false, error: NOT_IN };
 }
 
 /** `undefined` when Telegram will not say. */
@@ -60,7 +64,7 @@ export async function canPostTo(userId, chat) {
     const { status } = found.member;
     return status === "creator" || status === "administrator"
         ? { ok: true }
-        : { ok: false, error: "you need to be an admin of that chat" };
+        : { ok: false, error: "You need to be an admin of that chat." };
 }
 
 /** `undefined` when Telegram will not say. */

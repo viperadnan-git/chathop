@@ -1,5 +1,5 @@
 import { api } from "sdk";
-import { handleCommand } from "../lib/commands.js";
+import { handleCommand, handleIdHere } from "../lib/commands.js";
 import { fanOut } from "../lib/forwarding/forward.js";
 import { recapture } from "../lib/photos.js";
 import { handleShared } from "../lib/picker.js";
@@ -51,10 +51,11 @@ async function handle(message) {
         return;
     }
 
-    // Commands are only commands in a private chat — a group source may well
+    // Only /id is a command outside a private chat — a group source may well
     // carry text starting with a slash that is meant to be forwarded.
-    if (message.chat.type === "private" && (await handleCommand(message)))
-        return;
+    const command =
+        message.chat.type === "private" ? handleCommand : handleIdHere;
+    if (await command(message)) return;
 
     await fanOut(message);
 }

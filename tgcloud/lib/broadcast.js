@@ -1,10 +1,12 @@
 import { api, db, kv } from "sdk";
+import { confirm } from "./confirm.js";
 import { newId } from "./id.js";
 import { pooled } from "./pool.js";
 import { enqueue } from "./queue.js";
 import { classify } from "./shared/health.js";
+import { withHint } from "./shared/text.js";
 
-export const BROADCAST = "bc:";
+export const STOP = "bc:stop:";
 export const NEWS = "news:";
 
 // People per step, at most one step a second: under Telegram's ~30 messages a
@@ -22,12 +24,29 @@ const AUDIENCE = `status = 'active' AND user_id != :admin
 
 const people = (n) => (n === 1 ? "1 person" : `${n} people`);
 
-const totals = (sent, failed) =>
-    `I sent it to <b>${people(sent)}</b>.${failed ? ` I could not reach ${failed}.` : ""}`;
+const missed = (failed) =>
+    failed
+        ? `I could not reach <b>${failed}</b>. They may have blocked me.`
+        : "";
 
-const button = (text, action, id) => ({
-    inline_keyboard: [[{ text, callback_data: `${BROADCAST}${action}:${id}` }]],
-});
+// What the admin is told at the end, by why it ended.
+const OVER = {
+    done: "Done.",
+    cancelled: "Stopped.",
+    failed: "I can no longer copy that message, so I stopped.",
+    broken: "Something went wrong, so I stopped.",
+};
+
+function ended(why, sent, failed) {
+    const reached = `<b>${people(sent)}</b>`;
+    if (why === "failed" || why === "broken")
+        return withHint(
+            OVER[why],
+            `It went to ${reached} before that. ${missed(failed)}`.trim(),
+        );
+    const text = `${OVER[why]} I sent it to ${reached}.`;
+    return failed ? withHint(text, missed(failed)) : text;
+}
 
 export async function audience(admin) {
     const [{ n }] = await db.all(
@@ -56,20 +75,15 @@ export async function draft(admin, message) {
             ":message": message.message_id,
         },
     );
-    return {
-        text: `Send this to <b>${people(await audience(admin))}</b>?`,
-        reply_markup: {
-            inline_keyboard: [
-                [
-                    { text: "Send", callback_data: `${BROADCAST}send:${id}` },
-                    {
-                        text: "Cancel",
-                        callback_data: `${BROADCAST}cancel:${id}`,
-                    },
-                ],
-            ],
-        },
-    };
+    return confirm(
+        withHint(
+            `Send this to <b>${people(await audience(admin))}</b>?`,
+            "You can stop it part way, but not take back what was sent.",
+        ),
+        "Send",
+        "broadcast",
+        id,
+    );
 }
 
 // A killed batch saves no progress, so each copy sent is marked and the rerun
@@ -105,44 +119,45 @@ async function move(id, from, to) {
     return rows[0];
 }
 
-/** `panel`: the message the button is on. Returns `{ toast, html?,
- * reply_markup? }`: the answer, and what the message becomes. */
-export async function pressed(data, panel) {
-    const [action, id] = data.split(":");
-    const stale = { toast: "That one is already over." };
-    if (!id) return stale;
+const STALE = { toast: "That one is already over." };
 
-    if (action === "send") {
-        const row = await start(id);
-        if (!row)
-            return (await isSending())
-                ? {
-                      toast: "Another one is still going out. Send this after it.",
-                  }
-                : stale;
-        try {
-            await enqueue("broadcast", [{ id, panel }], { priority: 1 });
-        } catch (error) {
-            console.warn(`could not start a broadcast: ${error?.message}`);
-            await move(id, "sending", "draft");
-            return { toast: "I could not start it. Tap Send again." };
-        }
-        return {
-            toast: "Sending.",
-            html: `Sending to <b>${people(await audience(row.admin))}</b>…`,
-            reply_markup: button("Stop", "stop", id),
-        };
-    }
-    if (action === "cancel")
+/** The answer to `draft`. `panel`: the message the button is on. */
+export async function sendAnswered(yes, id, panel) {
+    if (!yes)
         return (await move(id, "draft", "cancelled"))
-            ? { toast: "Cancelled.", html: "Cancelled. I sent nothing." }
-            : stale;
-    if (action === "stop")
-        return (await move(id, "sending", "cancelled"))
-            ? { toast: "Stopping.", html: "Stopping…" }
-            : stale;
-    return stale;
+            ? { toast: "Cancelled.", text: "Cancelled. I sent nothing." }
+            : STALE;
+
+    const row = await start(id);
+    if (!row)
+        return (await isSending())
+            ? { toast: "Another one is still going out. Send this after it." }
+            : STALE;
+    try {
+        await enqueue("broadcast", [{ id, panel }], { priority: 1 });
+    } catch (error) {
+        console.warn(`could not start a broadcast: ${error?.message}`);
+        await move(id, "sending", "draft");
+        return { toast: "I could not start it. Tap Send again." };
+    }
+    return {
+        toast: "Sending.",
+        text: withHint(
+            `Sending to <b>${people(await audience(row.admin))}</b>…`,
+            "I will tell you when it is done.",
+        ),
+        reply_markup: {
+            inline_keyboard: [
+                [{ text: "Stop", callback_data: `${STOP}${id}` }],
+            ],
+        },
+    };
 }
+
+export const stopPressed = async (id) =>
+    (await move(id, "sending", "cancelled"))
+        ? { toast: "Stopping.", text: "Stopping…" }
+        : STALE;
 
 /** A new message, so it notifies. Told once, even if the step is run again. */
 async function tell(id, admin, panel, html) {
@@ -154,12 +169,6 @@ async function tell(id, admin, panel, html) {
     await api.sendMessage({ chat_id: admin, text: html, parse_mode: "HTML" });
     await kv.set(toldKey(id), 1, { ttl: 86_400 }).catch(() => {});
 }
-
-const OVER = {
-    done: "Done.",
-    cancelled: "Stopped.",
-    failed: "I can no longer copy that message, so I stopped.",
-};
 
 /** One step of the `broadcast` job: up to BATCH people, retries first, then
  * the next after `cursor`. */
@@ -181,12 +190,7 @@ export async function sendBatch({
         // Stopped by a press, or ended by a run that was killed or refused
         // before it could say so.
         if (OVER[b?.status])
-            await tell(
-                id,
-                b.admin,
-                panel,
-                `${OVER[b.status]} ${totals(b.sent, b.failed)}`,
-            );
+            await tell(id, b.admin, panel, ended(b.status, b.sent, b.failed));
         return;
     }
 
@@ -254,12 +258,7 @@ export async function sendBatch({
     );
     if (unsendable) {
         if (await move(id, "sending", "failed"))
-            await tell(
-                id,
-                b.admin,
-                panel,
-                `${OVER.failed} ${totals(sent, failed)}`,
-            );
+            await tell(id, b.admin, panel, ended("failed", sent, failed));
         return;
     }
     if (again.length > 0 || fresh.length === room)
@@ -279,25 +278,22 @@ export async function sendBatch({
         id,
         b.admin,
         panel,
-        `${done ? OVER.done : OVER.cancelled} ${totals(sent, failed)}`,
+        ended(done ? "done" : "cancelled", sent, failed),
     );
 }
 
 export async function gaveUp({ id, panel }) {
     const b = await move(id, "sending", "failed");
-    if (b)
-        await tell(
-            id,
-            b.admin,
-            panel,
-            `Something went wrong, so I stopped. ${totals(b.sent, b.failed)}`,
-        );
+    if (b) await tell(id, b.admin, panel, ended("broken", b.sent, b.failed));
 }
 
 export const newsPanel = (on) => ({
     text: on
-        ? "<b>News is on.</b>\nI send you an occasional message. Not often, and you can turn it off any time."
-        : "<b>News is off.</b>\nI will not send you news. Your forwards carry on as before.",
+        ? withHint(
+              "News is <b>on</b>.",
+              "I send you an occasional message. You can turn it off any time.",
+          )
+        : withHint("News is <b>off</b>.", "Your forwards carry on as before."),
     reply_markup: {
         inline_keyboard: [
             [

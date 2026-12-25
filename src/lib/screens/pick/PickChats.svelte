@@ -28,12 +28,13 @@ import Section from "$ui/patterns/Section.svelte";
 import Sheet from "$ui/patterns/Sheet.svelte";
 import Icon from "$ui/primitives/Icon.svelte";
 import IconButton from "$ui/primitives/IconButton.svelte";
+import Link from "$ui/primitives/Link.svelte";
 import { notify, run } from "$ui/telegram/haptics";
 import * as api from "../../api";
 import ChatAvatar from "../../components/ChatAvatar.svelte";
 import CopyId from "../../components/CopyId.svelte";
-import RepoRow from "../../components/RepoRow.svelte";
 import { until } from "../../poll";
+import { project } from "../../project";
 import { requestChat, TOO_OLD } from "../../telegram";
 import ChatChooser from "./ChatChooser.svelte";
 
@@ -131,6 +132,7 @@ async function read() {
 async function choose(role: Role, kind: Kind) {
     if (waiting) return;
     error = "";
+    full = false;
     waiting = role;
     try {
         // Opening the list forgets this end on both sides, so the wait below
@@ -140,7 +142,7 @@ async function choose(role: Role, kind: Kind) {
         else pickedDest = null;
 
         const picked = await requestChat(buttons[kind]);
-        if (picked === "unsupported") error = TOO_OLD;
+        if (picked === "unsupported") error = `${TOO_OLD} use Link / ID instead.`;
         // `unknown`: Telegram never said, so ask the server.
         else if (picked !== "cancelled") {
             await settle(role);
@@ -181,6 +183,7 @@ async function find(role: Role, input: string) {
     if (finding) return;
     finding = role;
     error = "";
+    full = false;
     try {
         const resolved = await run(() => api.resolveChat(input));
         const chat = { chatId: resolved.chatId, name: resolved.title };
@@ -233,6 +236,7 @@ async function startOver() {
     await run(() => api.clearPicker()).catch(() => {});
     pickedSource = pickedDest = null;
     error = "";
+    full = false;
     asking = open;
 }
 </script>
@@ -279,18 +283,22 @@ async function startOver() {
                 the chat you choose instead of <b>{current.name || "the current one"}</b>.
                 Filters and settings stay as they are.
             {:else if kept}
-                New messages in this chat also get copied into the one you
-                choose. Its other destinations stay as they are.
+                I also copy new messages from this chat into the one you choose. Its
+                other destinations stay as they are.
             {:else}
-                New messages in the first chat get copied into the second.
-                Choose both, then tap <b>Start forwarding</b>.
+                I copy new messages from the first chat into the second.
             {/if}
         {/snippet}
     </Hero>
 
     {#if error}
-        <Alert>{error}</Alert>
-        {#if full}<Section><RepoRow /></Section>{/if}
+        <Alert>
+            {error}
+            {#if full}
+                Delete one, or run your own
+                <Link href={project.repo}>{project.name}</Link> for more.
+            {/if}
+        </Alert>
     {/if}
 
     <Section title="Forward from">
@@ -298,9 +306,9 @@ async function startOver() {
         {#snippet note()}
             {#if kept !== "source"}
                 <Footnote>
-                    Channel or Group adds me as an admin, so I can read every
-                    message. For a link or ID, add me first; in a channel, as
-                    an admin.
+                    With Channel or Group, Telegram adds me as an admin so I can
+                    read every message. With a link or ID, add me first, as an admin
+                    in a channel.
                 </Footnote>
             {/if}
         {/snippet}
@@ -311,14 +319,18 @@ async function startOver() {
         {#snippet note()}
             {#if kept !== "destination"}
                 <Footnote>
-                    Channel or Group adds me with permission to post. For a
-                    link or ID, I have to be able to post there already.
+                    With Channel or Group, Telegram adds me with permission to post.
+                    With a link or ID, I have to be able to post there already.
                 </Footnote>
             {/if}
             {#if source && dest && source.chatId === dest.chatId}
-                <Footnote tone="danger">A chat cannot forward to itself.</Footnote>
+                <Footnote tone="danger">
+                    A chat can't forward to itself. Choose two different chats.
+                </Footnote>
             {:else if unchanged}
-                <Footnote tone="danger">That is the chat it uses now.</Footnote>
+                <Footnote tone="danger">
+                    That is the chat it uses now. Choose a different one.
+                </Footnote>
             {/if}
         {/snippet}
     </Section>

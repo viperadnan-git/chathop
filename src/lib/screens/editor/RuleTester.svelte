@@ -64,13 +64,13 @@ const named = (rule: NonNullable<typeof verdict.rule>) =>
     {/if}
     <Input
         bind:value={sender}
-        label="From"
-        placeholder="From — an id or @username"
+        label="Sender"
+        placeholder="Sender's ID or @username"
     />
     {#snippet note()}
         <Footnote>
-            Links and @usernames are marked up the way Telegram marks them, so
-            the caption rules see what they would really see.
+            I find links and @usernames the way Telegram does, so this shows what
+            would really happen.
         </Footnote>
     {/snippet}
 </Section>
@@ -102,7 +102,7 @@ const named = (rule: NonNullable<typeof verdict.rule>) =>
             <Row icon="block" label="Nothing is sent" tone="danger">
                 {#snippet detail()}
                     The rules leave this message empty, and an empty message
-                    cannot be sent
+                    can't be sent
                 {/snippet}
             </Row>
         {:else}

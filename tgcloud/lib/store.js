@@ -214,6 +214,16 @@ export async function saveUser(user, { status = null, seen = true } = {}) {
     }
 }
 
+/** shortcut: reads the whole table, index username past some 30,000 users. */
+export async function userIdOf(username) {
+    const [row] = await db.all(
+        `SELECT user_id AS id FROM users WHERE username = :name COLLATE NOCASE
+         ORDER BY last_seen_at DESC LIMIT 1`,
+        { ":name": username },
+    );
+    return row?.id;
+}
+
 /** Adds the people known only from their routes or private chat. */
 export async function backfillUsers() {
     const { rowsAffected } = await db.run(
@@ -589,7 +599,7 @@ export async function deleteRoutesFrom(userId, sourceChatId, destChatId) {
               );
     const gone = await db.delete(routes).where(where).returning().run();
     await Promise.all(gone.map((route) => kv.delete(statKey(route.id))));
-    return gone.length;
+    return gone;
 }
 
 /** `sent`: Telegram messages delivered, so an album of five counts five. */

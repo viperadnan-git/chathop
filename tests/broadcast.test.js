@@ -1,6 +1,6 @@
 import { beforeEach, test } from "bun:test";
 import assert from "node:assert/strict";
-import { message } from "./helpers/data.js";
+import { message, press as pressed } from "./helpers/data.js";
 import { isDue, jobs, runJobs, sweep } from "./helpers/jobs.js";
 import { refuse, respond, sent, setup, sqlite } from "./helpers/sdk.js";
 
@@ -24,13 +24,13 @@ const addUsers = (n, from = 1) => {
 };
 const say = (userId, text, over = {}) =>
     onMessage(message(userId, { text, from: { id: userId }, ...over }));
+const BUTTONS = {
+    send: "confirm:yes:broadcast",
+    cancel: "confirm:no:broadcast",
+    stop: "bc:stop",
+};
 const press = (action, from = ADMIN) =>
-    onPress({
-        id: "q",
-        from: { id: from },
-        data: `bc:${action}:${broadcast().id}`,
-        message: { message_id: 5, chat: { id: ADMIN } },
-    });
+    onPress(pressed(from, `${BUTTONS[action]}:${broadcast().id}`));
 const broadcast = () =>
     sqlite.query("SELECT id, status, sent, failed FROM broadcasts").get() ?? {};
 const reached = () =>
@@ -108,13 +108,7 @@ test("only the admin starts one, and only as a reply, when open", async () => {
 
 test("the button under /news turns it off and on again", async () => {
     addUsers(2);
-    const tap = (data, from) =>
-        onPress({
-            id: "q",
-            from: { id: from },
-            data,
-            message: { message_id: 5, chat: { id: from } },
-        });
+    const tap = (data, from) => onPress(pressed(from, data));
     const offered = () =>
         sent("sendMessage").at(-1).reply_markup.inline_keyboard[0][0];
     const shown = () => sent("editMessageText").at(-1);
@@ -122,7 +116,7 @@ test("the button under /news turns it off and on again", async () => {
     await say(1, "/news");
     assert.equal(offered().callback_data, "news:off");
     await tap(offered().callback_data, 1);
-    assert.match(shown().text, /News is off/);
+    assert.match(shown().text, /News is <b>off<\/b>/);
     assert.equal(
         shown().reply_markup.inline_keyboard[0][0].callback_data,
         "news:on",
@@ -133,9 +127,9 @@ test("the button under /news turns it off and on again", async () => {
     assert.deepEqual(reached(), [2], "1 opted out with the button");
 
     await tap("news:on", 1);
-    assert.match(shown().text, /News is on/);
+    assert.match(shown().text, /News is <b>on<\/b>/);
     await tap("news:maybe", 1);
-    assert.match(shown().text, /News is on/, "nothing else is taken");
+    assert.match(shown().text, /News is <b>on<\/b>/, "nothing else is taken");
 });
 
 test("the blocked, the opted out and the admin are left out", async () => {
@@ -143,11 +137,11 @@ test("the blocked, the opted out and the admin are left out", async () => {
     sqlite.run("INSERT INTO users (user_id) VALUES (?)", [ADMIN]);
     sqlite.run("UPDATE users SET status = 'blocked' WHERE user_id = 2");
     await say(3, "/news off");
-    assert.match(lastReply(), /News is off/);
+    assert.match(lastReply(), /News is <b>off<\/b>/);
     await say(4, "/news off");
     await say(4, "/news on");
     await say(4, "/news");
-    assert.match(lastReply(), /News is on/);
+    assert.match(lastReply(), /News is <b>on<\/b>/);
     await say(9, "/news off");
 
     await start();
@@ -175,7 +169,7 @@ test("a refusal is saved on the person; flood control only waits", async () => {
         failed: 1,
     });
     assert.equal(reached().filter((id) => id === 2).length, 4);
-    assert.match(lastReply(), /I could not reach 1\.$/);
+    assert.match(lastReply(), /I could not reach <b>1<\/b>\. They/);
 });
 
 test("a passing fault gets three tries", async () => {
@@ -232,7 +226,7 @@ test("a message that cannot be copied ends it, once", async () => {
     assert.match(lastReply(), /can no longer copy/);
 
     await say(ADMIN, "/broadcast", { reply_to_message: SOURCE });
-    assert.match(lastReply(), /cannot copy that message/);
+    assert.match(lastReply(), /can't copy that message/);
 });
 
 test("a job the queue gives up on does not leave it sending", async () => {
@@ -257,13 +251,7 @@ test("a second one waits for the first", async () => {
     const [first, second] = sqlite
         .query("SELECT id FROM broadcasts ORDER BY rowid")
         .all();
-    const send = (id) =>
-        onPress({
-            id: "q",
-            from: { id: ADMIN },
-            data: `bc:send:${id}`,
-            message: { message_id: 5, chat: { id: ADMIN } },
-        });
+    const send = (id) => onPress(pressed(ADMIN, `${BUTTONS.send}:${id}`));
     await send(first.id);
     await send(second.id);
     assert.equal(jobs().length, 1);

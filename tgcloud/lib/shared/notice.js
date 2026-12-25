@@ -1,4 +1,4 @@
-import { escapeHtml } from "./text.js";
+import { bold, withHint } from "./text.js";
 
 const NOTICES = {
     removed: [
@@ -12,12 +12,12 @@ const NOTICES = {
         "Choose another chat",
     ],
     no_rights: [
-        (chat) => `I'm not allowed to post in ${chat}`,
+        (chat) => `I am not allowed to post in ${chat}`,
         "Let me post and it starts again.",
         "Let me post",
     ],
     not_admin: [
-        (chat) => `I'm not an admin in ${chat}`,
+        (chat) => `I am not an admin in ${chat}`,
         "Make me one and it starts again.",
         "Make me an admin",
     ],
@@ -52,7 +52,6 @@ export function stopReason(status, chat) {
  * the other end of the forwards it was the source and the destination of.
  * `name`: an id's name. */
 export function stoppedNotice({ chatId, status, to, from, name }) {
-    const bold = (text) => `<b>${escapeHtml(text)}</b>`;
     const some = (ids) =>
         bold(ids.length === 1 ? name(ids[0]) : `${ids.length} chats`);
     const [happened, next, button] = NOTICES[status];
@@ -61,7 +60,10 @@ export function stoppedNotice({ chatId, status, to, from, name }) {
         from.length && `there from ${some(from)}`,
     ].filter(Boolean);
     return {
-        text: `${happened(bold(name(chatId)))}, so I stopped forwarding ${stopped.join(", and ")}.\n\n${next}`,
+        text: withHint(
+            `${happened(bold(name(chatId)))}, so I stopped forwarding ${stopped.join(", and ")}.`,
+            next,
+        ),
         button,
     };
 }

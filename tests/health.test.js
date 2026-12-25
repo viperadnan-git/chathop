@@ -189,7 +189,7 @@ test("the notice an owner gets", () => {
         text:
             "I was removed from <b>News</b>, so I stopped forwarding " +
             "from there to <b>Team &lt;chat&gt;</b>.\n\n" +
-            "Add me back and it starts again.",
+            "<i>Add me back and it starts again.</i>",
         button: "Add me back",
     });
     assert.match(

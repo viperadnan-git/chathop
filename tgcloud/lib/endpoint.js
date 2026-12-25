@@ -9,7 +9,9 @@ import * as store from "./store.js";
 export async function caller(ctx, { admin: mustAdmin = false } = {}) {
     const user = ctx.initData?.user;
     if (!user)
-        throw new EndpointError("Open this from the bot.", { code: "NO_USER" });
+        throw new EndpointError("Open this app from the bot in Telegram.", {
+            code: "NO_USER",
+        });
 
     if (await store.isShutOut(user.id)) {
         throw new EndpointError("This bot is private.", { code: "PRIVATE" });
@@ -79,7 +81,7 @@ export function versionOf(value, route) {
 /** Refuses a user who is over the limit for `what`: see lib/limit.js. */
 export async function limit(userId, what) {
     if (await overLimit(userId, what))
-        throw new EndpointError(TOO_OFTEN, { code: "RATE_LIMITED" });
+        throw new EndpointError(TOO_OFTEN.join(" "), { code: "RATE_LIMITED" });
 }
 
 export const routeList = async (userId) =>

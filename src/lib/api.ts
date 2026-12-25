@@ -37,7 +37,10 @@ function call<T>(
 ): Promise<T> {
     if (!serverless) {
         return Promise.reject(
-            new ApiError("Open this page from inside Telegram.", "NO_BRIDGE"),
+            new ApiError(
+                "Open this app from the bot in Telegram.",
+                "NO_BRIDGE",
+            ),
         );
     }
     return new Promise((resolve, reject) => {
@@ -46,7 +49,7 @@ function call<T>(
                 const params = error.parameters ?? {};
                 reject(
                     new ApiError(
-                        error.message || "Something went wrong.",
+                        error.message || "Something went wrong. Try again.",
                         params.code as string | undefined,
                         params,
                     ),

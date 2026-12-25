@@ -1,3 +1,4 @@
+import { handleIdHere } from "../lib/commands.js";
 import { fanOut } from "../lib/forwarding/forward.js";
 import { recapture } from "../lib/photos.js";
 import * as store from "../lib/store.js";
@@ -12,6 +13,8 @@ export default async function (post) {
         await recapture(post.chat.id);
         return;
     }
+
+    if (await handleIdHere(post)) return;
 
     await fanOut(post);
 }

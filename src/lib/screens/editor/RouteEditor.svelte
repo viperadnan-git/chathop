@@ -160,7 +160,7 @@ async function fix(
     try {
         const buttons = await api.pickButtons("fix");
         const picked = await requestChat(buttons[kind]);
-        if (picked === "unsupported") await alert("Update Telegram", TOO_OLD);
+        if (picked === "unsupported") await alert("Update Telegram", `${TOO_OLD} add me to the chat yourself.`);
         else if (picked === "picked") await onfixed(end);
         else if (picked === "unknown") await onreread();
     } catch (e) {
@@ -209,8 +209,8 @@ async function reset() {
     const ok = await ask(
         "Reset to defaults?",
         [
-            "Every filter and text rule here is cleared, and messages go back to a plain copy.",
-            "Nothing is saved until you tap Save.",
+            "This clears every filter, caption and delivery setting here.",
+            "Nothing changes until you tap Save.",
         ],
         "Reset",
     );
@@ -334,7 +334,7 @@ function conflictText(on: "editor" | "delivery" | "caption") {
         transforms &&
             `undo the changes ${on === "caption" ? "here" : "in Caption"}`,
     ].filter(Boolean);
-    return `Forward sends the original as it is, so I cannot change the text or drop buttons. ${away ? "In Delivery, switch" : "Switch"} to Copy, or ${off.join(" and ")}.`;
+    return `Forward sends the original as it is, so I can't change the text or drop buttons. ${away ? "In Delivery, switch" : "Switch"} to Copy, or ${off.join(" and ")}.`;
 }
 </script>
 
@@ -353,7 +353,7 @@ function conflictText(on: "editor" | "delivery" | "caption") {
         active={active ? "on" : stopped ? "stopped" : "paused"}
         options={{
             on: "New messages are copied to this destination",
-            stopped: "Stopped because sending failed",
+            stopped: "Stopped, for the reason at the top",
             paused: "Paused — nothing is sent to this destination"
         }}
     />
@@ -398,7 +398,7 @@ function conflictText(on: "editor" | "delivery" | "caption") {
             row
             bind:checked={config.protectContent}
             label="Restrict saving"
-            description="Nobody can save the media or copy the text"
+            description="Nobody can forward it, save the media or copy the text"
         />
         <Toggle
             row
@@ -429,7 +429,7 @@ function conflictText(on: "editor" | "delivery" | "caption") {
         {@render paneRow("block", count(kept.filters.blacklist.length), !!badBlock)}
         {#snippet note()}
             <Footnote>
-                With no allow rules everything gets through. Blocking always wins.
+                With no allow rules, everything gets through except what you block.
             </Footnote>
         {/snippet}
     </Section>
@@ -466,8 +466,7 @@ function conflictText(on: "editor" | "delivery" | "caption") {
             {@render paneRow("replace", count(kept.caption.replace.length), !!badReplacements)}
             {#snippet note()}
                 <Footnote>
-                    Bold, links and other formatting are kept and re-aligned around your
-                    edits.
+                    Bold, links and other formatting are kept.
                 </Footnote>
             {/snippet}
         </Section>
@@ -489,8 +488,10 @@ function conflictText(on: "editor" | "delivery" | "caption") {
     {#if stats === null || (stats && !stats.stats)}
         <Section>
             <Row
-                label="Nothing to show yet"
-                description="I count each new message from the moment it arrives"
+                label={stats ? "Nothing to show yet" : "I could not load this"}
+                description={stats
+                    ? "I count each new message from the moment it arrives"
+                    : "Go back and open it again"}
             />
         </Section>
     {:else}
@@ -563,7 +564,7 @@ function conflictText(on: "editor" | "delivery" | "caption") {
                 {#snippet note()}
                     {#if repairs.length > 1}
                         <Footnote>
-                            Both ends need me back. Telegram will ask you to
+                            I need access to both chats. Telegram will ask you to
                             confirm each one.
                         </Footnote>
                     {:else if repairs.length}
@@ -650,7 +651,7 @@ function conflictText(on: "editor" | "delivery" | "caption") {
                     : "Unchanged",
             !!badReplacements,
         )}
-        {@render paneRow("test", "", false, "Preview one before saving")}
+        {@render paneRow("test", "", false, "See what happens to a message before you save")}
     </Section>
 
     {@render conflictAlert("editor")}
@@ -663,7 +664,7 @@ function conflictText(on: "editor" | "delivery" | "caption") {
         {#snippet trailing()}
             <IconButton
                 name={refreshing ? "spinner" : "refresh"}
-                label="Refresh chat names"
+                label="Refresh this forward"
                 disabled={refreshing}
                 onclick={onrefresh}
             />
@@ -687,10 +688,10 @@ function conflictText(on: "editor" | "delivery" | "caption") {
             disabled={isDefault || saving}
             onclick={reset}
         />
-        <Row icon="trash" label="Delete this destination" tone="danger" onclick={ondelete} />
+        <Row icon="trash" label="Delete this forward" tone="danger" onclick={ondelete} />
         {#snippet note()}
             <Footnote>
-                Deleting leaves the source forwarding to its other destinations.
+                Other forwards from the same chat keep working.
             </Footnote>
         {/snippet}
     </Section>

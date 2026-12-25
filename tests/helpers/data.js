@@ -37,3 +37,11 @@ export const message = (chat, over = { text: "hello" }) => ({
     chat: { id: chat, type: chat > 0 ? "private" : "supergroup" },
     ...over,
 });
+
+/** A press of an inline button by `from`, on a message in their own chat. */
+export const press = (from, data) => ({
+    id: "q",
+    from: { id: from },
+    data,
+    message: { message_id: 5, chat: { id: from } },
+});

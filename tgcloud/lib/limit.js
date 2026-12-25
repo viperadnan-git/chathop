@@ -1,7 +1,10 @@
 import { cache } from "sdk";
 
-export const TOO_OFTEN =
-    "You are doing that too often. Wait a minute and try again.";
+/** What happened, then what to do: the chat sets the second in italics. */
+export const TOO_OFTEN = [
+    "You are doing that too often.",
+    "Wait a minute, then try again.",
+];
 
 // Times a minute, for one user. An endpoint and the command that does the
 // same thing share a name, and so a count.

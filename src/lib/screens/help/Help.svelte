@@ -19,8 +19,8 @@ const steps: Step[] = [
     },
     {
         icon: "plus",
-        title: "Tap Add forwarding",
-        text: "Pick the chat to copy from, then the one to send to. You must be an admin of the second.",
+        title: "Tap Add a forward",
+        text: "Choose the chat to copy from, then the one to send to. You must be an admin of the second.",
     },
     {
         icon: "forward",
@@ -30,12 +30,12 @@ const steps: Step[] = [
 ];
 
 const chatFormats: [string, string][] = [
-    ["-1001234567890", "Chat id of a channel or supergroup"],
-    ["-123456789", "Chat id of a small group not yet upgraded"],
-    ["123456789", "Your own user id: your private chat with me"],
+    ["-1001234567890", "Chat ID of a channel or supergroup"],
+    ["-123456789", "Chat ID of a small group not yet upgraded"],
+    ["123456789", "Your own user ID: your private chat with me"],
     ["@mychannel", "Username"],
     ["t.me/mychannel", "Link to a public chat"],
-    ["t.me/mychannel/42", "Link to a message — the chat is taken from it"],
+    ["t.me/mychannel/42", "Link to a message in the chat"],
     ["t.me/c/1234567890/42", "Message link in a private chat"],
 ];
 
@@ -43,11 +43,12 @@ const commands: [string, string][] = [
     ["/settings", "Open this app"],
     ["/set", "Pick the two chats from a list"],
     ["/set (source) (destination)", "Add one without the picker"],
-    ["/rm (source) (destination)", "Remove one destination"],
-    ["/rm (source)", "Remove every destination for a source"],
-    ["/get", "List everything"],
-    ["/get (source)", "List one source's destinations"],
+    ["/rm (source) (destination)", "Remove one forward"],
+    ["/rm (source)", "Remove every forward from a source"],
+    ["/get", "List all your forwards"],
+    ["/get (source)", "List the forwards from one source"],
     ["/reload", "Refresh chat names, and restart anything that works again"],
+        ["/id", "Get the ID of a chat or user"],
     ["/cancel", "Stop a half-finished /set"],
     ["/news on|off", "Choose whether I send you news"],
     ["/claim", "Take charge of this bot, or take it back with its token"],
@@ -64,7 +65,7 @@ const faq = [
     },
     {
         q: "Who can see my forwards?",
-        a: "Only you. Everyone using this bot has their own, and nobody else's are visible to you.",
+        a: "Only you. Everyone else sees only their own.",
     },
     {
         q: "What happens to formatting?",

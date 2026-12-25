@@ -59,7 +59,7 @@ export function checkPattern(pattern) {
     if (pattern.length > 512)
         return {
             ok: false,
-            error: "that pattern is too long (512 characters max)",
+            error: "that pattern is too long. Use 512 characters or fewer.",
         };
     try {
         new RegExp(pattern);

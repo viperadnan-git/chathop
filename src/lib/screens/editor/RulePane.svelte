@@ -16,7 +16,7 @@ export const META: Record<Pane, { title: string; icon: IconName; lede: string }>
     caption: {
         title: "Caption",
         icon: "edit",
-        lede: "What I change in a caption before I send it.",
+        lede: "What I change in a message's text or caption before I send it.",
     },
     allow: {
         title: "Allow only",
@@ -31,7 +31,7 @@ export const META: Record<Pane, { title: string; icon: IconName; lede: string }>
     replace: {
         title: "Find and replace",
         icon: "replace",
-        lede: "Rewrites the caption before it is sent. Formatting is kept and re-aligned around your edits.",
+        lede: "I change these words before I send the message. Formatting is kept.",
     },
     text: {
         title: "Added text",
@@ -46,7 +46,7 @@ export const META: Record<Pane, { title: string; icon: IconName; lede: string }>
     test: {
         title: "Try your rules",
         icon: "tryout",
-        lede: "Run a message past the rules of this destination, including the edits you have not saved yet.",
+        lede: "See what I would do with a message, including edits you have not saved.",
     },
 };
 </script>

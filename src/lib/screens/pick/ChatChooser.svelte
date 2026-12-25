@@ -69,7 +69,7 @@ function find() {
                     bind:this={field}
                     bind:value
                     label="Chat"
-                    placeholder="@username, t.me link or chat id"
+                    placeholder="@username, t.me link or chat ID"
                     status={finding ? "busy" : ""}
                 />
             </div>

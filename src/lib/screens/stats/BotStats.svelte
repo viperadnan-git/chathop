@@ -63,7 +63,7 @@ const unknown = $derived(
                 <Icon name="stats" size={48} />
             {/if}
         {/snippet}
-        {#snippet lede()}What was forwarded, and what was not{/snippet}
+        {#snippet lede()}What I forwarded, and what did not arrive.{/snippet}
     </Hero>
 
     {#if error}
@@ -74,7 +74,7 @@ const unknown = $derived(
             {@render count("Posts waiting to be sent", stats?.waiting)}
             {#snippet note()}
                 <Footnote>
-                    Forwards that were deleted are no longer counted here.
+                    Deleted forwards are not counted here.
                 </Footnote>
             {/snippet}
         </Section>
@@ -106,9 +106,9 @@ const unknown = $derived(
 
         <Section title="People">
             {@render count("Everyone", stats?.users.total)}
-            {@render count("Here in the last 7 days", stats?.users.recent)}
+            {@render count("Used me in the last 7 days", stats?.users.recent)}
             {@render count(
-                "Cannot be reached",
+                "Can't be reached",
                 stats?.users.unreachable,
                 "They blocked me, or their account is gone",
             )}

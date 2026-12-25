@@ -1,5 +1,22 @@
 import { api } from "sdk";
 import { parseChatRef } from "./chatparse.js";
+import * as store from "./store.js";
+
+/** A user by username, which getChat finds only by id: so only one who has used
+ * me. Telegram confirms the name is still theirs. */
+export async function findUser(username) {
+    const id = await store.userIdOf(username);
+    if (!id) return undefined;
+    try {
+        const chat = await api.getChat({ chat_id: id });
+        const names = chat.active_usernames ?? [chat.username ?? ""];
+        return names.some((n) => n.toLowerCase() === username.toLowerCase())
+            ? chat
+            : undefined;
+    } catch {
+        return undefined;
+    }
+}
 
 /**
  * The id alone, without asking Telegram: /rm and /get must keep working once
@@ -28,9 +45,13 @@ export async function resolveChat(input) {
         if (/not found/i.test(description)) {
             return {
                 ok: false,
-                error: "Chat not found. Add the bot to that chat first.",
+                missing: true,
+                error: "I can't find that chat. Add me to it first, then try again.",
             };
         }
-        return { ok: false, error: description || "Could not read that chat" };
+        return {
+            ok: false,
+            error: description || "I could not read that chat.",
+        };
     }
 }

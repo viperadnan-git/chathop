@@ -1,7 +1,8 @@
 import { api } from "sdk";
 import { canBotPost, reconcileChat } from "./access.js";
 import { capturePhoto } from "./photos.js";
-import { chatTitle, escapeHtml } from "./shared/text.js";
+import { classify } from "./shared/health.js";
+import { bold, chatTitle, withHint } from "./shared/text.js";
 import * as store from "./store.js";
 
 /**
@@ -111,10 +112,14 @@ export async function handleShared(msg) {
     try {
         chat = await api.getChat({ chat_id: shared.chat_id });
     } catch (error) {
-        const why = error?.description ?? "I cannot reach that chat";
-        await store.failPick(userId, `${fallback} will not work: ${why}.`);
+        console.warn(`picked chat not read: ${error?.description}`);
+        const next =
+            classify(error).kind === "permanent"
+                ? "Add me to that chat, then choose it again."
+                : "Telegram did not let me check it. Choose it again in a minute.";
+        await store.failPick(userId, `I can't use ${fallback}. ${next}`);
         return {
-            text: `<b>${escapeHtml(fallback)}</b> will not work: ${escapeHtml(why)}.`,
+            text: withHint(`I can't use ${bold(fallback)}.`, next),
         };
     }
 

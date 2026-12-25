@@ -1,13 +1,25 @@
 import { api } from "sdk";
-import { BROADCAST, NEWS, news, newsPanel, pressed } from "../lib/broadcast.js";
-import { describeUser, HAND_OVER } from "../lib/ownership.js";
-import { escapeHtml } from "../lib/shared/text.js";
+import {
+    NEWS,
+    news,
+    newsPanel,
+    STOP,
+    sendAnswered,
+    stopPressed,
+} from "../lib/broadcast.js";
+import { answered, CONFIRM } from "../lib/confirm.js";
+import {
+    ACCESS,
+    accessAnswered,
+    askAccess,
+    transferAnswered,
+} from "../lib/ownership.js";
 import * as store from "../lib/store.js";
 
 export default async function (query) {
     const data = query.data ?? "";
     const userId = query.from?.id;
-    const mine = [HAND_OVER, BROADCAST, NEWS].some((p) => data.startsWith(p));
+    const mine = [NEWS, ACCESS, STOP, CONFIRM].some((p) => data.startsWith(p));
     if (!mine || !userId) return;
 
     // A stale query cannot be answered, and must not abort the action.
@@ -48,43 +60,31 @@ export default async function (query) {
         return;
     }
 
-    if (data.startsWith(BROADCAST)) {
-        const { toast, html, reply_markup } = await pressed(
-            data.slice(BROADCAST.length),
-            query.message?.message_id,
-        );
-        await answer(toast);
-        if (html) await settle(html, reply_markup);
-        return;
-    }
-
-    const target = data.slice(HAND_OVER.length);
-    if (target === "cancel") {
-        await answer("Kept.");
-        await settle("Kept. You still run this bot.");
-        return;
-    }
-
-    const id = Number(target);
-    if (!Number.isSafeInteger(id) || id <= 0) {
-        await answer("That id is not usable.");
-        return;
-    }
-
-    await store.setAdmin(id);
-    const who = await describeUser(id);
-    await answer("Handed over.");
-    await settle(
-        `<b>${escapeHtml(who.name)}</b> (<code>${id}</code>) runs this bot now.\n\n` +
-            "<i>To take it back, send /claim with this bot's token from @BotFather.</i>",
+    const { toast, text, reply_markup } = await pressed(
+        data,
+        query.message?.message_id,
     );
-
-    // May fail: they may have no chat with the bot.
-    await api
-        .sendMessage({
-            chat_id: id,
-            text: "You run <b>this bot</b> now. Send /help to see what that adds.",
-            parse_mode: "HTML",
-        })
-        .catch(() => {});
+    await answer(toast);
+    if (text) await settle(text, reply_markup);
 }
+
+// What each question asked with `confirm` does with its answer. All of them
+// are the admin's.
+const ON_ANSWER = {
+    access: accessAnswered,
+    transfer: transferAnswered,
+    broadcast: sendAnswered,
+};
+
+/** What a press does: `{ toast, text?, reply_markup? }`. */
+async function pressed(data, panel) {
+    if (data.startsWith(STOP)) return stopPressed(data.slice(STOP.length));
+    if (data.startsWith(ACCESS))
+        return askAccess(data.slice(ACCESS.length)) ?? UNKNOWN;
+    const { yes, action, arg } = answered(data);
+    return Object.hasOwn(ON_ANSWER, action)
+        ? ON_ANSWER[action](yes, arg, panel)
+        : UNKNOWN;
+}
+
+const UNKNOWN = { toast: "That button no longer works." };

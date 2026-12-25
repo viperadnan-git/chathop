@@ -33,7 +33,9 @@ function refuse(config) {
     for (const text of [config.caption.prepend, config.caption.append]) {
         // Longer could never be sent whole anyway.
         if (text && text.length > CAPTION_LIMIT)
-            bad(`That text is too long (${CAPTION_LIMIT} characters max)`);
+            bad(
+                `That text is too long. Use ${CAPTION_LIMIT} characters or fewer.`,
+            );
     }
 }
 

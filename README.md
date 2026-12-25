@@ -59,16 +59,16 @@ Send `/help` to the bot for the full list of commands and what each does.
 
 Whoever claims the bot administers it, and gets two more commands:
 
-|                       |                                                          |
-| --------------------- | -------------------------------------------------------- |
-| `/private on\|off`    | Keep the bot to yourself; everyone else's forwards pause |
-| `/transfer (user id)` | Hand the bot over, after confirming on a button          |
+|                       |                                                   |
+| --------------------- | ------------------------------------------------- |
+| `/access`             | Choose who can use the bot: everyone, or only you |
+| `/transfer (user ID)` | Hand the bot over, after confirming on a button   |
 
 Nobody runs a fresh bot until someone says so: **`/claim`** takes charge of
 it while it is unclaimed, and **`/claim (bot token)`** takes it back at any
 time — holding the token from [@BotFather](https://t.me/BotFather) _is_ the
 proof of ownership, so there is no secret to configure and no way to lock
-yourself out by mistyping an id in `/transfer`. The message carrying the
+yourself out by mistyping an ID in `/transfer`. The message carrying the
 token is deleted on sight.
 
 ## Who can use it
@@ -81,9 +81,9 @@ see the messages at all.
 
 ## Naming a chat
 
-Anywhere a chat is expected you can pass a chat id, an `@username` or a t.me
+Anywhere a chat is expected you can pass a chat ID, an `@username` or a t.me
 link — including a message link, which yields the chat it belongs to. Invite
-links carry no id and are rejected.
+links carry no ID and are rejected.
 
 ## Deploying your own
 
@@ -94,8 +94,8 @@ bun run deploy         # build the Mini App, push it and the bot's code
 bunx tgcloud migrate   # create the tables
 ```
 
-`push` prints the Mini App's address — `https://app<your bot id>.tgcloud.ai/`.
-The bot id is the app id, so nothing needs configuring.
+`push` prints the Mini App's address — `https://app<your bot ID>.tgcloud.ai/`.
+The bot ID is the app ID, so nothing needs configuring.
 
 `deploy` ends by running `tasks/setup`, which tells Telegram the bot's
 command list, its description, and the menu button that opens the Mini App.
@@ -115,7 +115,8 @@ platform's rules and the commands.
 - **Patterns run on native `RegExp`**, not RE2. A pattern with a repeated group
   inside a repeated group is refused at save time; that is a heuristic, not the
   linear-time guarantee RE2 gave.
-- **Commands work in a private chat with the bot**, not in groups.
+- **Commands work in a private chat with the bot**, not in groups. Only `/id`
+  works everywhere.
 - **Chat names and avatars are stored, not looked up.** They refresh when a
   chat announces itself — the bot added or removed, a rename — and on
   `/reload`.

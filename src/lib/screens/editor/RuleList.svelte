@@ -36,7 +36,7 @@ const TYPES: {
     {
         type: "regex",
         label: "Pattern",
-        what: "A regular expression, for what a keyword cannot express",
+        what: "A regular expression, for what a keyword can't match",
         icon: "replace",
     },
     {
@@ -201,7 +201,7 @@ function toggleKind(rule: Extract<Rule, { type: "media" }>, kind: MediaKind) {
                 value={senderText(rule)}
                 label="Sender"
                 mono
-                placeholder="Ids or @usernames, comma separated"
+                placeholder="IDs or @usernames, separated by commas"
                 oninput={(v) => setSender(rule, v)}
                 {...field}
             />
@@ -222,12 +222,12 @@ function toggleKind(rule: Extract<Rule, { type: "media" }>, kind: MediaKind) {
                 </Footnote>
             {:else if rule.type === "media"}
                 <Footnote id={field.describedby}>
-                    Tap a kind to include or exclude it.
+                    Tap each type this rule should match.
                 </Footnote>
             {:else if rule.type === "sender"}
                 <Footnote id={field.describedby}>
-                    Matches the author, the channel a post was sent as, and — for
-                    a forwarded message — who it originally came from.
+                    Matches who wrote it, the channel it was posted as, and who it
+                    first came from if it was forwarded.
                 </Footnote>
             {/if}
         {/snippet}

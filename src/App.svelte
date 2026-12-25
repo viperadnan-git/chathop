@@ -108,18 +108,15 @@ onReturn(async () => {
     }
 });
 
-async function report(message: string) {
-    if (isOverlay(top)) await alert("That did not work", message);
+async function report(message: string, title = "That did not work") {
+    if (isOverlay(top)) await alert(title, message);
     else error = message;
 }
 
 async function confirmRefresh(id: string) {
     const ok = await ask(
         "Refresh this forward?",
-        [
-            "I will ask Telegram for both chats' current names, and check whether a stopped forward works again.",
-            "Doing this often slows the bot down, so use it when something looks out of date.",
-        ],
+        "I ask Telegram for both chats' names, and check whether a stopped forward works again. Use it only when something looks out of date.",
         "Refresh",
         false,
     );
@@ -160,7 +157,7 @@ async function recheck(id: string, end?: BrokenEnd["end"]) {
         const forced = await api.refreshChatNames(id);
         const route = forced.routes.find((r) => r.id === id);
         if (route && !settled(forced.routes))
-            await report(whyStuck(route, end));
+            await report(whyStuck(route, end), "Still not connected");
     } catch (e) {
         await report(api.message(e));
     } finally {
@@ -292,14 +289,14 @@ async function load() {
 async function setPrivate(on: boolean) {
     const ok = on
         ? await ask(
-              "Keep this bot to yourself?",
-              "Nobody else can use it, and their forwards pause until you open it to everyone again.",
-              "Only me",
+              "Make this bot private?",
+              "Nobody else can use it, and their forwards pause until you open it again.",
+              "Make it private",
           )
         : await ask(
               "Open this bot to everyone?",
               "Anyone can use it, and forwards that were paused start again.",
-              "Everyone",
+              "Open to everyone",
               false,
           );
     if (!ok) return;
@@ -331,8 +328,8 @@ async function save(
 
 async function remove(id: string) {
     const ok = await ask(
-        "Delete this destination?",
-        "The source keeps forwarding to its other chats.",
+        "Delete this forward?",
+        "Its filters, settings and activity are deleted too. You can't undo this.",
         "Delete",
     );
     if (!ok) return;

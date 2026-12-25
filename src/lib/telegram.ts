@@ -75,4 +75,4 @@ export function askToMessage() {
 }
 
 export const TOO_OLD =
-    "This version of Telegram cannot open the chat list. Update it, or enter the chats yourself.";
+    "This version of Telegram can't open the chat list. Update it, or";

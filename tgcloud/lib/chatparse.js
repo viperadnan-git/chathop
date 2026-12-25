@@ -19,7 +19,15 @@ const SERVICE = new Set([
     "share",
     "socks",
 ]);
-const NOT_A_CHAT = { ok: false, error: "That link does not point to a chat" };
+const ANY_REF = "Use an ID, an @username or a t.me link.";
+const NOT_AN_ID = {
+    ok: false,
+    error: "That is not a chat ID. Send /id in the chat to get it.",
+};
+const NOT_A_CHAT = {
+    ok: false,
+    error: "That link does not point to a chat. Use a link to a message in it.",
+};
 
 // Channel and supergroup ids are the internal id behind a -100 prefix.
 const toChannelId = (internal) => Number(`-100${internal}`);
@@ -30,22 +38,24 @@ export function parseChatRef(raw) {
         .replace(/[\u200B-\u200F\u2060\uFEFF]/g, "")
         .replace(/^[\u2212\u2013]/, "-")
         .trim();
-    if (!input)
-        return { ok: false, error: "Enter a chat id, @username or t.me link" };
+    if (!input) return { ok: false, error: ANY_REF };
 
     if (/^-?\d+$/.test(input)) {
         const id = Number(input);
-        if (id === 0) return { ok: false, error: "0 is not a chat id" };
+        if (id === 0) return NOT_AN_ID;
         return Number.isSafeInteger(id)
             ? { ok: true, ref: { kind: "id", id } }
-            : { ok: false, error: "That number is too large to be a chat id" };
+            : NOT_AN_ID;
     }
 
     if (input.startsWith("@")) {
         const username = input.slice(1);
         return USERNAME.test(username)
             ? { ok: true, ref: { kind: "username", username } }
-            : { ok: false, error: "That is not a valid username" };
+            : {
+                  ok: false,
+                  error: "That is not a valid username. Check the spelling.",
+              };
     }
 
     if (/^tg:\/\//i.test(input)) return parseAppLink(input);
@@ -59,20 +69,23 @@ export function parseChatRef(raw) {
 
     return USERNAME.test(input)
         ? { ok: true, ref: { kind: "username", username: input } }
-        : { ok: false, error: "Enter a chat id, @username or t.me link" };
+        : { ok: false, error: ANY_REF };
 }
 
 // By hand: the runtime has no URL global.
 function parseLink(input) {
     const link = /^(?:https?:\/\/)?([^/?#\s]+)([^?#\s]*)/i.exec(input);
-    if (!link) return { ok: false, error: "That link could not be read" };
+    if (!link) return NOT_A_CHAT;
 
     const host = link[1].replace(/^www\./i, "").toLowerCase();
     // username.t.me
     const sub = /^([^.]+)\.(t\.me|telegram\.(me|dog))$/.exec(host);
     if (sub) return usernameOrNot(sub[1]);
     if (!HOSTS.has(host)) {
-        return { ok: false, error: "That is not a Telegram link" };
+        return {
+            ok: false,
+            error: "That is not a Telegram link. It should start with t.me.",
+        };
     }
 
     const parts = link[2].split("/").filter(Boolean);
@@ -81,18 +94,18 @@ function parseLink(input) {
     if (parts[0].startsWith("+") || parts[0].toLowerCase() === "joinchat") {
         return {
             ok: false,
-            error: "Invite links cannot be used. Open the chat and copy a message link instead.",
+            error: "Invite links do not work. Open the chat and copy a link to a message instead.",
         };
     }
 
     if (parts[0].toLowerCase() === "c") {
         if (!parts[1] || !/^\d+$/.test(parts[1])) {
-            return { ok: false, error: "That link does not contain a chat id" };
+            return NOT_A_CHAT;
         }
         const id = toChannelId(parts[1]);
         return Number.isSafeInteger(id)
             ? { ok: true, ref: { kind: "id", id } }
-            : { ok: false, error: "That link contains an unusable chat id" };
+            : NOT_A_CHAT;
     }
 
     const first = parts[0].toLowerCase();

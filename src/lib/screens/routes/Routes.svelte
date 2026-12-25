@@ -67,12 +67,12 @@ const empty = $derived(!loading && !error && !routes.length);
             <Hero title="Set up your first forward">
                 {#snippet media()}<FanOut />{/snippet}
                 {#snippet lede()}
-                    Pick a chat to copy from and a chat to send to. Add as
-                    many as you like, each with its own rules.
+                    Choose a chat to copy from and one to send to. Add as many as
+                    you like, each with its own rules.
                 {/snippet}
             </Hero>
             <div class="add">
-                <Button label="Add forwarding" onclick={onpick} />
+                <Button label="Add a forward" onclick={onpick} />
             </div>
         </EmptyState>
     {:else}
@@ -100,7 +100,7 @@ const empty = $derived(!loading && !error && !routes.length);
         {/if}
 
         <Section>
-            <Row label="Add forwarding" tone="accent" onclick={onpick}>
+            <Row label="Add a forward" tone="accent" onclick={onpick}>
                 {#snippet leading()}<Icon name="plus" size={22} />{/snippet}
             </Row>
         </Section>

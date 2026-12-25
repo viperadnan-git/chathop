@@ -55,7 +55,7 @@ const AUDIENCES = [
         <Row
             icon="stats"
             label="Stats"
-            description="What was forwarded, and what was not"
+            description="What I forwarded, and what did not arrive"
             chevron
             onclick={onstats}
         />
@@ -73,7 +73,7 @@ const AUDIENCES = [
         </Row>
         <Row icon="transfer" label="Give the bot to someone else">
             {#snippet detail()}
-                Send <code>/transfer</code> and their user id
+                Send <code>/transfer</code> and their user ID. They have to have sent me <code>/start</code>
             {/snippet}
         </Row>
         <Row icon="key" label="Take it back">
@@ -83,9 +83,8 @@ const AUDIENCES = [
         </Row>
         {#snippet note()}
             <Footnote>
-                These are messages you send me. Whoever has the token can always
-                take the bot back, so keep it safe and never type it into a web
-                page.
+                Whoever has the token can always take the bot back. Keep it safe,
+                and never type it into a web page.
             </Footnote>
         {/snippet}
     </Section>

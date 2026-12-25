@@ -10,7 +10,7 @@ export const ROUTE_STATUS = {
     not_admin: "I need to be an admin here",
     gone: "This chat is gone, or I was never added",
     deactivated: "This account was deleted",
-    is_bot: "I cannot forward to another bot",
+    is_bot: "I can't forward to another bot",
     never_messaged: "This person has never messaged me",
 };
 
@@ -37,8 +37,8 @@ export const stuckReason = (
     `${broken
         .map(({ end, name }) =>
             end === "source"
-                ? `I still cannot read ${name}`
-                : `I still cannot post in ${name}`,
+                ? `I still can't read ${name}`
+                : `I still can't post in ${name}`,
         )
         .join(", and ")}. ${fix}`;
 
@@ -60,7 +60,7 @@ export const FAILURES = {
     ],
     too_slow: [
         "Your patterns took too long",
-        "Simplify the regex rules under Filters or Caption.",
+        "Simplify the patterns under Filters or Caption.",
     ],
     stopped: [
         "The forward had stopped",

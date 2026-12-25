@@ -24,6 +24,7 @@ declare module "$shared/config.js" {
 
 declare module "$shared/about.js" {
     export const REPO: string;
+    export const NAME: string;
     export const SHORT: string;
 }
 

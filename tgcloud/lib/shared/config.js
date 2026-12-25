@@ -185,7 +185,7 @@ export function ruleIssue(rule) {
 
     if (rule.type === "keyword") {
         if (String(rule.value ?? "").length > 256)
-            return "That keyword is too long (256 characters max)";
+            return "That keyword is too long. Use 256 characters or fewer.";
         return null;
     }
     if (rule.type === "regex") {
@@ -194,12 +194,14 @@ export function ruleIssue(rule) {
         return null;
     }
     if (rule.type === "media") {
-        return arr(rule.kinds).length ? null : "Pick at least one media type";
+        return arr(rule.kinds).length
+            ? null
+            : "Choose at least one media type.";
     }
     if (rule.type === "sender") {
         return arr(rule.ids).length || arr(rule.usernames).length
             ? null
-            : "Add at least one id or @username";
+            : "Add at least one ID or @username.";
     }
     return "Invalid";
 }
@@ -247,7 +249,7 @@ export function configIssue(config) {
         ["replacements", config.caption?.replace],
     ]) {
         if (arr(list).length > MAX_RULES)
-            return `That is too many ${what} (${MAX_RULES} max)`;
+            return `You have too many ${what}. Keep it to ${MAX_RULES} in each list.`;
     }
 
     const total = regexRules(config).reduce(
@@ -262,9 +264,9 @@ export function configIssue(config) {
 export function replacementIssue(rule) {
     if (!rule || typeof rule !== "object") return "Invalid";
     if (String(rule.pattern ?? "").length > 512)
-        return "That is too long to find (512 characters max)";
+        return "That is too long to find. Use 512 characters or fewer.";
     if (String(rule.replacement ?? "").length > 1024) {
-        return "That replacement is too long (1024 characters max)";
+        return "That replacement is too long. Use 1024 characters or fewer.";
     }
     return rule.isRegex
         ? ruleIssue({ type: "regex", pattern: rule.pattern })

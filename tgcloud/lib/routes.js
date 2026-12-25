@@ -1,7 +1,7 @@
 import { canPostTo, canReadFrom } from "./access.js";
 import { resolveChat } from "./chatref.js";
 import { capturePhoto } from "./photos.js";
-import { NAME, REPO } from "./shared/about.js";
+
 import * as store from "./store.js";
 
 // Whoever runs the bot is entitled to whatever it can reach. What the bot
@@ -27,37 +27,53 @@ async function vet(userId, ends) {
 
 /**
  * The chat someone typed, if they may know it: a public one, or one they are
- * in. Otherwise typing an id would name any chat I am in. Asks Telegram,
- * and saves what it finds.
+ * in. Otherwise typing an id would name any chat I am in. Asks Telegram.
  */
-export async function findChat(userId, input) {
+export async function lookUpChat(userId, input) {
     const found = await resolveChat(input);
     if (!found.ok) return found;
     if (
         userId !== (await store.getAdmin()) &&
         !(await canReadFrom(userId, found.chat)).ok
     )
-        return { ok: false, error: "I can only look up a chat you are in." };
-    await capturePhoto(found.chat, await store.saveChat(found.chat));
+        return {
+            ok: false,
+            error: "I only look up chats you are in. Join it, then try again.",
+        };
     return found;
 }
+
+/** lookUpChat, for a chat about to be used: saves what it finds. */
+export async function findChat(userId, input) {
+    const found = await lookUpChat(userId, input);
+    if (found.ok)
+        await capturePhoto(found.chat, await store.saveChat(found.chat));
+    return found;
+}
+
 /** Forwards one user may have. Whoever runs the bot is not held to it. */
-const MAX_ROUTES = 100;
+export const MAX_ROUTES = 100;
+
+export const SAME_CHAT = [
+    "A chat can't forward to itself.",
+    "Choose two different chats.",
+];
 
 const REFUSAL = {
-    SAME_CHAT: "A chat cannot forward to itself.",
-    UNCHANGED: "That is the chat it uses now.",
-    DUPLICATE: "You already forward between those two.",
-    TOO_MANY: `You already have ${MAX_ROUTES} forwards, the most I run for one account. Delete one, or deploy your own ${NAME} for more: ${REPO}`,
+    SAME_CHAT: SAME_CHAT.join(" "),
+    UNCHANGED: "That is the chat it uses now. Choose a different one.",
+    DUPLICATE: "You already forward between those two. Choose another chat.",
+    TOO_MANY: `You have ${MAX_ROUTES} forwards, the most I run for one account.`,
     CONFLICT:
         "This forward was changed somewhere else, so I did not change it here. Check it and try again.",
-    NOT_FOUND: "That forward no longer exists.",
+    NOT_FOUND:
+        "That forward no longer exists. Go back to see the ones you have.",
 };
 
-/** A refused forward in words, the same in the app and in the chat. */
+/** A refused forward in words, as the app shows it. */
 export function refusalText({ code, end, why }) {
     if (!why) return REFUSAL[code];
-    return `Cannot forward ${end === "source" ? "out of that chat" : "there"}: ${why}.`;
+    return `I can't forward ${end === "source" ? "from" : "into"} that chat. ${why}`;
 }
 
 const atCap = async (userId) =>

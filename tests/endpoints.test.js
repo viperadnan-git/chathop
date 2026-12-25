@@ -170,7 +170,7 @@ test("a broken forward cannot be switched on until it is fixed", async () => {
     const start = () =>
         call("saveRoute", { id: "r", status: "active", version: 0 });
 
-    await assert.rejects(start(), /cannot post in Team/);
+    await assert.rejects(start(), /can't post in Team/);
     assert.equal(statusOf("r"), "no_rights");
     await store.notePostRights(-2, { ok: true });
     await start();
@@ -232,7 +232,10 @@ test("a chat picked in Telegram reaches the app", async () => {
     respond("getChat", refuse(400, "Bad Request: chat not found"));
     respond("sendMessage", {});
     await pick(-7);
-    assert.match((await call("pickState", {})).error, /will not work/);
+    assert.match(
+        (await call("pickState", {})).error,
+        /can't use News\. Add me/,
+    );
 
     assert.deepEqual(await call("clearPicker", {}), { cleared: true });
     assert.equal((await call("pickState", {})).source, null);
@@ -297,7 +300,7 @@ test("a typed chat is found by an op", async () => {
     respond("getChatMember", { status: "left" });
     await assert.rejects(
         settle("resolveChat", { input: "-5" }),
-        /only look up a chat you are in/,
+        /only look up chats you are in/,
     );
     assert.equal(sqlite.query("SELECT count(*) AS n FROM chats").get().n, 0);
     respond("getChatMember", { status: "member" });
@@ -343,7 +346,7 @@ test("a user is held to a hundred forwards; whoever runs the bot is not", async 
     const next = { sourceChatId: -1, destChatId: -5 };
     await assert.rejects(call("addRoute", next), (error) => {
         assert.equal(error.parameters.code, "TOO_MANY");
-        assert.match(error.message, /github\.com\/viperadnan-git\/chathop/);
+        assert.match(error.message, /have 100 forwards/);
         return true;
     });
     assert.ok((await call("addRoute", next, OTHER)).op);

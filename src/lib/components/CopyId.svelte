@@ -7,7 +7,7 @@ let { id }: { id: number } = $props();
 
 <span class="cid">
     <ChatId {id} />
-    <Copy text={String(id)} label="Copy chat id {id}" />
+    <Copy text={String(id)} label="Copy chat ID {id}" />
 </span>
 
 <style>

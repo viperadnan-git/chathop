@@ -43,7 +43,7 @@ test("ids, usernames and links", () => {
     );
     assert.deepEqual(ref("\u2212123456789"), id(-123456789));
     assert.deepEqual(ref("\u200e-1001297035726"), id(-1001297035726));
-    assert.equal(ref("0"), "0 is not a chat id");
+    assert.match(ref("0"), /not a chat ID/);
     for (const link of [
         "mirrorui.t.me",
         "https://mirrorui.t.me/42",
@@ -60,15 +60,15 @@ test("ids, usernames and links", () => {
         "t.me/addlist/abc",
         "tg://settings",
     ]) {
-        assert.equal(ref(link), "That link does not point to a chat", link);
+        assert.match(ref(link), /does not point to a chat/, link);
     }
     assert.match(ref("t.me/+abcdef"), /Invite links/);
     assert.match(ref("t.me/joinchat/abc"), /Invite links/);
-    assert.equal(
+    assert.match(
         ref("example.com/MirrorUI"),
-        "Enter a chat id, @username or t.me link",
+        /an ID, an @username or a t\.me link/,
     );
-    assert.equal(ref("t.me/"), "That link does not point to a chat");
-    assert.equal(ref("t.me/c/abc/1"), "That link does not contain a chat id");
-    assert.equal(ref("!!"), "Enter a chat id, @username or t.me link");
+    assert.match(ref("t.me/"), /does not point to a chat/);
+    assert.match(ref("t.me/c/abc/1"), /does not point to a chat/);
+    assert.match(ref("!!"), /an ID, an @username or a t\.me link/);
 });

@@ -1,32 +1,55 @@
 import { api } from "sdk";
-import { settingsButton } from "./app.js";
+import { botUsername, settingsButton } from "./app.js";
 import * as broadcast from "./broadcast.js";
-import { resolveChatId } from "./chatref.js";
+import { parseChatRef } from "./chatparse.js";
+import { findUser, resolveChat, resolveChatId } from "./chatref.js";
+import { idCard, idsIn } from "./ids.js";
 import { overLimit, TOO_OFTEN } from "./limit.js";
-import { describeUser, findToken, HAND_OVER, isOurToken } from "./ownership.js";
+import {
+    accessPanel,
+    askAccess,
+    askTransfer,
+    findToken,
+    isOurToken,
+    youRunIt,
+} from "./ownership.js";
 import { refreshFor } from "./refresh.js";
-import { createForward, findChat, refusalText } from "./routes.js";
-import { NAME, SHORT } from "./shared/about.js";
+import {
+    createForward,
+    findChat,
+    lookUpChat,
+    MAX_ROUTES,
+    SAME_CHAT,
+} from "./routes.js";
+import { NAME, REPO, SHORT } from "./shared/about.js";
 import { statusLabel } from "./shared/health.js";
-import { chatTitle, escapeHtml } from "./shared/text.js";
+import { bold, chatTitle, escapeHtml, usage, withHint } from "./shared/text.js";
 import * as store from "./store.js";
 
 const send = (chat_id, text, extra = {}) =>
-    api.sendMessage({ chat_id, text, parse_mode: "HTML", ...extra });
+    api.sendMessage({
+        chat_id,
+        text,
+        parse_mode: "HTML",
+        link_preview_options: { is_disabled: true },
+        ...extra,
+    });
+
+/** A message with its buttons, as `confirm` and the panels build it. */
+const sendPanel = (chatId, { text, ...extra }) => send(chatId, text, extra);
+
+const OWN_COPY = `<a href="${REPO}">${NAME}</a>`;
 
 function welcome(unclaimed) {
     return [
         `<b>${NAME}</b>`,
         SHORT,
         "",
-        "<b>Start here</b>",
-        "Tap the button below, or send /set to choose the two chats.",
-        "",
-        "<i>/help lists everything I can do.</i>",
+        "<i>Tap below to set up your first forward, or send /help for the commands.</i>",
         ...(unclaimed
             ? [
                   "",
-                  "<i>Nobody runs this bot yet. /claim takes charge of it.</i>",
+                  "<i>Nobody runs this bot yet. Send /claim to take charge of it.</i>",
               ]
             : []),
     ].join("\n");
@@ -39,8 +62,7 @@ function help(isAdmin) {
         [
             "Naming a chat",
             [
-                "An id, an @username, or a t.me link — including a link to a message, which gives the chat it is in.",
-                "I have to be in both chats, and you have to be an admin of the one I send into.",
+                "<i>An ID, an @username, or a link to one of its messages. I have to be in both chats, and you have to be an admin of the one I send into.</i>",
             ],
         ],
     ];
@@ -64,14 +86,23 @@ function help(isAdmin) {
         .join("\n\n");
 }
 
-const cannotUse = (raw, why) =>
-    `Could not use <code>${escapeHtml(raw)}</code>: ${escapeHtml(why)}`;
+/** `found`: the refusal from looking `raw` up. */
+const cannotUse = (raw, { missing, error }) =>
+    missing
+        ? withHint(
+              `I can't find <code>${escapeHtml(raw)}</code>.`,
+              "Add me to that chat first, then try again.",
+          )
+        : withHint(
+              `I can't use <code>${escapeHtml(raw)}</code>.`,
+              escapeHtml(error),
+          );
 
 async function claimChat(userId, raw) {
     const resolved = await findChat(userId, raw);
     return resolved.ok
         ? resolved
-        : { ok: false, error: cannotUse(raw, resolved.error) };
+        : { ok: false, error: cannotUse(raw, resolved) };
 }
 
 async function cmdSet({ userId, chatId, args }) {
@@ -82,20 +113,18 @@ async function cmdSet({ userId, chatId, args }) {
             chatId,
             [
                 from
-                    ? "Two chats are needed."
+                    ? "I need two chats."
                     : "Name the chat to forward from, then the one to forward to.",
-                "<pre>/set (source) (destination)</pre>",
-                "Either can be an id, an @username or a t.me link:",
-                "<pre>/set @my_channel -1001234567890</pre>",
-                "",
-                "<i>Or tap below to choose both from a list instead.</i>",
+                usage("set (source) (destination)"),
+                "<i>Each can be an ID, an @username or a t.me link. Or tap below to choose both from a list.</i>",
             ].join("\n"),
             { reply_markup: await settingsButton("Choose from a list") },
         );
         return;
     }
 
-    if (await overLimit(userId, "addRoute")) return send(chatId, TOO_OFTEN);
+    if (await overLimit(userId, "addRoute"))
+        return send(chatId, withHint(...TOO_OFTEN));
 
     // Together: each asks Telegram, and a handler has 3 s.
     const [source, dest] = await Promise.all([
@@ -110,30 +139,50 @@ async function cmdSet({ userId, chatId, args }) {
 }
 
 function forwardReply(made, source, dest) {
-    const from = `<b>${escapeHtml(chatTitle(source))}</b>`;
-    const to = `<b>${escapeHtml(chatTitle(dest))}</b>`;
+    const from = bold(chatTitle(source));
+    const to = bold(chatTitle(dest));
 
     if (made.ok) {
         return made.created
-            ? `Forwarding ${from} → ${to}.`
-            : `${from} → ${to} was already set.`;
+            ? withHint(
+                  `Forwarding ${from} → ${to}.`,
+                  "Add filters or change captions in the app with /settings.",
+              )
+            : withHint(
+                  `You already forward ${from} → ${to}.`,
+                  "Change how it works in the app with /settings.",
+              );
     }
-    if (!made.why) return refusalText(made);
-    return made.end === "source"
-        ? `Cannot forward out of ${from}: ${escapeHtml(made.why)}.`
-        : `Cannot forward into ${to}: ${escapeHtml(made.why)}.`;
+    if (made.code === "SAME_CHAT") return withHint(...SAME_CHAT);
+    if (made.code === "TOO_MANY")
+        return withHint(
+            `You have <b>${MAX_ROUTES} forwards</b>, the most I run for one account.`,
+            `Remove one with /rm, or run your own ${OWN_COPY} for more.`,
+        );
+    return withHint(
+        `I can't forward ${made.end === "source" ? `from ${from}` : `into ${to}`}.`,
+        escapeHtml(made.why),
+    );
 }
 
 async function cmdCancel({ userId, chatId }) {
     const dropped = await store.clearPick(userId);
-    await send(chatId, dropped ? "Stopped." : "Nothing to stop.");
+    await send(
+        chatId,
+        dropped
+            ? withHint(
+                  "Cancelled. I forgot the chats you had chosen.",
+                  "Start again with /set.",
+              )
+            : "There is nothing to cancel.",
+    );
 }
 
 async function cmdGet({ userId, chatId, args }) {
     let sourceId;
     if (args) {
         const source = await resolveChatId(args);
-        if (!source.ok) return send(chatId, cannotUse(args, source.error));
+        if (!source.ok) return send(chatId, cannotUse(args, source));
         sourceId = source.id;
     }
 
@@ -145,8 +194,11 @@ async function cmdGet({ userId, chatId, args }) {
         return send(
             chatId,
             args
-                ? "Nothing is forwarded from that chat yet."
-                : "You have no forwards yet. Add one with /set.",
+                ? withHint(
+                      "Nothing is forwarded from that chat.",
+                      "Send /get to see all your forwards.",
+                  )
+                : withHint("You have no forwards yet.", "Add one with /set."),
         );
     }
 
@@ -155,7 +207,7 @@ async function cmdGet({ userId, chatId, args }) {
     for (const route of routes) {
         if (route.sourceChatId !== current) {
             current = route.sourceChatId;
-            lines.push(`\n<b>${escapeHtml(route.sourceName)}</b>`);
+            lines.push(`\n${bold(route.sourceName)}`);
         }
         const state =
             route.status === "active"
@@ -166,7 +218,15 @@ async function cmdGet({ userId, chatId, args }) {
         );
     }
 
-    await send(chatId, lines.join("\n").trim());
+    const list = lines.join("\n").trim();
+    // Only the stops /reload can lift.
+    const stuck = routes.some((r) => store.CHECKABLE_STOPS.includes(r.status));
+    await send(
+        chatId,
+        stuck
+            ? withHint(list, "Send /reload to retry what has stopped.")
+            : list,
+    );
 }
 
 async function cmdRm({ userId, chatId, args }) {
@@ -174,28 +234,39 @@ async function cmdRm({ userId, chatId, args }) {
     if (!from) {
         await send(
             chatId,
-            "Which chat?\n<pre>/rm (source) (destination)</pre>",
+            `Which forward should I remove?\n${usage("rm (source) (destination)")}\n<i>Leave out the destination to remove every forward from that source.</i>`,
         );
         return;
     }
 
     // No rights check, and no getChat for a plain id: the chat may be gone.
     const source = await resolveChatId(from);
-    if (!source.ok) return send(chatId, cannotUse(from, source.error));
+    if (!source.ok) return send(chatId, cannotUse(from, source));
 
     let destId;
     if (to) {
         const dest = await resolveChatId(to);
-        if (!dest.ok) return send(chatId, cannotUse(to, dest.error));
+        if (!dest.ok) return send(chatId, cannotUse(to, dest));
         destId = dest.id;
     }
 
-    const n = await store.deleteRoutesFrom(userId, source.id, destId);
+    const gone = await store.deleteRoutesFrom(userId, source.id, destId);
+    if (gone.length === 0)
+        return send(
+            chatId,
+            withHint(
+                "You have no such forward.",
+                "Send /get to see the ones you have.",
+            ),
+        );
+    const [{ sourceChatId, destChatId }] = gone;
+    const name = await store.chatNames([sourceChatId, destChatId]);
+    const origin = bold(name(sourceChatId));
     await send(
         chatId,
-        n === 0
-            ? "There was nothing to remove."
-            : `Removed ${n} destination${n === 1 ? "" : "s"}.`,
+        gone.length === 1
+            ? `Removed ${origin} → ${bold(name(destChatId))}.`
+            : `Removed <b>${gone.length} forwards</b> from ${origin}.`,
     );
 }
 
@@ -204,47 +275,118 @@ async function cmdReload({ userId, chatId }) {
     if (routes.length === 0)
         return send(
             chatId,
-            "You have no forwards yet, so there is nothing to refresh.",
+            withHint("You have no forwards to refresh.", "Add one with /set."),
         );
 
-    if (await overLimit(userId, "refreshChats")) return send(chatId, TOO_OFTEN);
+    if (await overLimit(userId, "refreshChats"))
+        return send(chatId, withHint(...TOO_OFTEN));
 
     const { total, updated, revived, unreachable } = await refreshFor(userId);
 
-    const lines = [`Refreshed ${updated} of ${total} chat names.`];
-    if (revived) {
-        lines.push(
+    let text = `Refreshed <b>${updated} of ${total}</b> chats.`;
+    if (revived)
+        text +=
             revived === 1
-                ? "One stopped forward works again and is back on."
-                : `${revived} stopped forwards work again and are back on.`,
-        );
-    }
+                ? " One stopped forward is back <b>on</b>."
+                : ` ${revived} stopped forwards are back <b>on</b>.`;
     if (unreachable.length) {
         const name = await store.chatNames(unreachable);
-        lines.push(
-            `Could not reach: ${unreachable.map((id) => escapeHtml(name(id))).join(", ")}.`,
+        const lost = unreachable.map((id) => bold(name(id)));
+        text = withHint(
+            text,
+            `I could not reach ${lost.join(", ")}. Check that I am still in ${lost.length === 1 ? "it" : "them"}.`,
         );
     }
-    await send(chatId, lines.join("\n"));
+    await send(chatId, text);
 }
 
-async function cmdPrivate({ chatId, args }) {
-    const arg = args.trim().toLowerCase();
-    if (arg !== "on" && arg !== "off") {
-        const on = await store.isPrivate();
-        return send(
-            chatId,
-            `This bot is <b>${on ? "private" : "open to everyone"}</b>.\n<pre>/private on|off</pre>`,
-        );
+async function idAnswer(userId, msg, args) {
+    if (!args) return idsIn(msg);
+    const parsed = parseChatRef(args);
+    if (!parsed.ok) return cannotUse(args, parsed);
+    const { ref } = parsed;
+
+    if (ref.kind === "id") {
+        // Named only to someone in it. The id they have already.
+        const found = userId && (await lookUpChat(userId, args));
+        if (found?.ok) return idCard(found.chat);
+        const id = `<code>${ref.id}</code>`;
+        return ref.id < 0
+            ? withHint(
+                  id,
+                  "I can show its name only when you and I are both in it.",
+              )
+            : id;
     }
 
-    await store.setPrivate(arg === "on");
-    await send(
-        chatId,
-        arg === "on"
-            ? "This bot is now yours alone. Other people can no longer use it, and their routes have gone quiet — turning this off brings them back."
-            : "This bot is open to everyone again.",
+    const found = await resolveChat(args);
+    // The only private chats getChat finds by username are bots.
+    const chat = found.ok
+        ? { ...found.chat, is_bot: found.chat.type === "private" }
+        : await findUser(ref.username);
+    if (chat) return idCard(chat);
+    if (!found.missing) return cannotUse(args, found);
+    return withHint(
+        `I can't find <code>@${ref.username}</code>.`,
+        "If it is a user, reply /id to a message forwarded from them.",
     );
+}
+
+async function cmdId({ userId, chatId, args, msg }) {
+    if (await overLimit(userId, "resolveChat"))
+        return send(chatId, withHint(...TOO_OFTEN));
+    await send(chatId, await idAnswer(userId, msg, args));
+}
+
+/** Nothing for a text that is no command: groups send every message here. */
+function parseCommand(text) {
+    if (!text?.startsWith("/")) return {};
+    const [word, ...rest] = text.split(/\s+/);
+    const [name, bot] = word.slice(1).toLowerCase().split("@");
+    return { name, bot, args: rest.join(" ").trim() };
+}
+
+/** /id in a group or a channel, the one command that works there. True when
+ * it was for me. */
+export async function handleIdHere(msg) {
+    const { name, bot, args } = parseCommand(msg.text);
+    // Forwarded, it is what somebody else asked.
+    if (name !== "id" || msg.forward_origin) return false;
+    if (bot && bot !== (await botUsername()).toLowerCase()) return false;
+    // A channel or an anonymous admin has no user to check.
+    const userId = msg.sender_chat ? undefined : msg.from?.id;
+    if (userId && (await store.isShutOut(userId))) return false;
+    // Silent, so that nobody can make me flood a group.
+    if (await overLimit(userId ?? msg.chat.id, "resolveChat")) return true;
+
+    try {
+        await send(msg.chat.id, await idAnswer(userId, msg, args), {
+            message_thread_id: msg.is_topic_message
+                ? msg.message_thread_id
+                : undefined,
+            reply_parameters: {
+                message_id: msg.message_id,
+                allow_sending_without_reply: true,
+            },
+        });
+    } catch (error) {
+        // I may not be allowed to post here.
+        console.warn(`/id not answered: ${error?.description}`);
+    }
+    return true;
+}
+
+async function cmdAccess({ chatId }) {
+    await sendPanel(chatId, accessPanel(await store.isPrivate()));
+}
+
+/** The former name of /access, which took its answer typed. */
+async function cmdPrivate(ctx) {
+    const asked = { on: "private", off: "open" }[ctx.args.toLowerCase()];
+    const question = askAccess(asked);
+    if (!question || (await store.isPrivate()) === (asked === "private"))
+        return cmdAccess(ctx);
+    await sendPanel(ctx.chatId, question);
 }
 
 async function cmdBroadcast({ userId, chatId, msg }) {
@@ -252,18 +394,26 @@ async function cmdBroadcast({ userId, chatId, msg }) {
     if (!original)
         return send(
             chatId,
-            "Send me the message first, then reply to it with /broadcast. " +
-                "I show you a preview and ask before I send anything.",
+            withHint(
+                "Which message should I send?",
+                "Send it to me, then reply to it with /broadcast. I show you a preview and ask before anything goes out.",
+            ),
         );
     if (await store.isPrivate())
         return send(
             chatId,
-            "This bot is private, so there is nobody to send to. /private off opens it.",
+            withHint(
+                "This bot is <b>private</b>, so there is nobody to send to.",
+                "Open it first with /access.",
+            ),
         );
     if (await broadcast.isSending())
         return send(
             chatId,
-            "A broadcast is still going out. Stop it, or wait for it to finish.",
+            withHint(
+                "A broadcast is still going out.",
+                "Stop it, or wait for it to finish, then try again.",
+            ),
         );
 
     // The preview also proves it can be copied.
@@ -275,10 +425,15 @@ async function cmdBroadcast({ userId, chatId, msg }) {
         });
     } catch (error) {
         console.warn(`broadcast preview failed: ${error?.description}`);
-        return send(chatId, "I cannot copy that message, so I cannot send it.");
+        return send(
+            chatId,
+            withHint(
+                "I can't copy that message, so I can't send it.",
+                "Write it to me as a new message, then reply to that with /broadcast.",
+            ),
+        );
     }
-    const { text, reply_markup } = await broadcast.draft(userId, original);
-    await send(chatId, text, { reply_markup });
+    await sendPanel(chatId, await broadcast.draft(userId, original));
 }
 
 async function cmdNews({ userId, chatId, args }) {
@@ -287,8 +442,7 @@ async function cmdNews({ userId, chatId, args }) {
         userId,
         arg === "on" || arg === "off" ? arg === "on" : undefined,
     );
-    const { text, reply_markup } = broadcast.newsPanel(on);
-    await send(chatId, text, { reply_markup });
+    await sendPanel(chatId, broadcast.newsPanel(on));
 }
 
 async function cmdTransfer({ userId, chatId, args }) {
@@ -296,7 +450,7 @@ async function cmdTransfer({ userId, chatId, args }) {
     if (!Number.isSafeInteger(id) || id <= 0) {
         await send(
             chatId,
-            "A numeric user id is needed.\n<pre>/transfer 123456789</pre>",
+            `Who should run this bot?\n${usage("transfer 123456789")}\n<i>Send their user ID. They can get it by sending me /id.</i>`,
         );
         return;
     }
@@ -305,32 +459,7 @@ async function cmdTransfer({ userId, chatId, args }) {
         return;
     }
 
-    const who = await describeUser(id);
-    const warning = who.known
-        ? ""
-        : "\n\n<i>They have never messaged me, so I cannot tell them — and if the id is " +
-          "wrong, nobody will be able to.</i>";
-
-    await send(
-        chatId,
-        `Hand this bot over to <b>${escapeHtml(who.name)}</b> (<code>${id}</code>)?\n\n` +
-            "<i>You lose /private and /transfer. You can take it back with /claim and this " +
-            "bot's token from @BotFather.</i>" +
-            warning,
-        {
-            reply_markup: {
-                inline_keyboard: [
-                    [
-                        {
-                            text: "Hand over",
-                            callback_data: `${HAND_OVER}${id}`,
-                        },
-                        { text: "Cancel", callback_data: `${HAND_OVER}cancel` },
-                    ],
-                ],
-            },
-        },
-    );
+    await sendPanel(chatId, await askTransfer(id));
 }
 
 async function cmdClaim({ userId, chatId, args, msg }) {
@@ -343,18 +472,27 @@ async function cmdClaim({ userId, chatId, args, msg }) {
             .catch(() => {});
 
         if (!(await isOurToken(token))) {
-            await send(chatId, "That is not my token.");
+            await send(
+                chatId,
+                withHint(
+                    "That is not my token.",
+                    "In @BotFather, choose this bot and copy its token, then try again.",
+                ),
+            );
             return;
         }
         await store.setAdmin(userId);
-        await send(chatId, "You run this bot now.");
+        await send(chatId, youRunIt());
         return;
     }
 
     if (args.trim()) {
         await send(
             chatId,
-            "That does not look like a bot token. It reads like <code>123456789:AA-Hh…</code>",
+            withHint(
+                "That does not look like a bot token.",
+                "Copy it from @BotFather. It reads like 123456789:AA-Hh…",
+            ),
         );
         return;
     }
@@ -362,7 +500,10 @@ async function cmdClaim({ userId, chatId, args, msg }) {
     const admin = await store.getAdmin();
     if (admin === undefined) {
         await store.setAdmin(userId);
-        await send(chatId, "Nobody was running this bot, so you do now.");
+        await send(
+            chatId,
+            youRunIt("Nobody was running this bot, so you do now."),
+        );
         return;
     }
     if (admin === userId) {
@@ -372,9 +513,10 @@ async function cmdClaim({ userId, chatId, args, msg }) {
 
     await send(
         chatId,
-        "Someone else runs this bot.\n\n" +
-            "<i>If it is yours, send /claim followed by its token from @BotFather — holding the " +
-            "token is the proof. I delete the message straight away.</i>",
+        withHint(
+            "Someone else runs this bot.",
+            "If it is yours, send /claim followed by its token from @BotFather — holding the token is the proof. I delete the message straight away.",
+        ),
     );
 }
 
@@ -390,13 +532,9 @@ async function cmdHelp({ chatId, isAdmin }) {
 }
 
 async function cmdSettings({ chatId }) {
-    await send(
-        chatId,
-        "Everything you can set up, by tapping instead of typing.",
-        {
-            reply_markup: await settingsButton(),
-        },
-    );
+    await send(chatId, "Set up and change your forwards in the app.", {
+        reply_markup: await settingsButton(),
+    });
 }
 
 /**
@@ -433,6 +571,7 @@ const COMMANDS = {
         run: cmdReload,
         describe: "Refresh names, and retry anything stopped",
     },
+    id: { run: cmdId, describe: "Get the ID of a chat or user" },
     cancel: { run: cmdCancel, describe: "Stop a half-finished /set" },
     news: {
         run: cmdNews,
@@ -441,13 +580,12 @@ const COMMANDS = {
     },
     help: { run: cmdHelp, describe: "How it works" },
     start: { run: cmdStart },
-    private: {
-        run: cmdPrivate,
+    access: {
+        run: cmdAccess,
         admin: true,
-        help: [
-            ["on|off", "keep it to yourself; everyone else's forwards pause"],
-        ],
+        help: [["", "choose who can use this bot"]],
     },
+    private: { run: cmdPrivate, admin: true },
     broadcast: {
         run: cmdBroadcast,
         admin: true,
@@ -456,7 +594,7 @@ const COMMANDS = {
     transfer: {
         run: cmdTransfer,
         admin: true,
-        help: [["(user id)", "hand it over, after confirming"]],
+        help: [["(user ID)", "hand it over, after confirming"]],
     },
     // Open to all, even in private mode: this is how someone becomes the admin.
     claim: { run: cmdClaim, always: true },
@@ -468,9 +606,9 @@ export const menuCommands = () =>
         .map(([command, spec]) => ({ command, description: spec.describe }));
 
 const forms = (name, spec) =>
-    (spec.help ?? [["", spec.describe.toLowerCase()]]).map(
-        ([args, what]) => `/${name}${args ? ` ${args}` : ""} — ${what}`,
-    );
+    (
+        spec.help ?? [["", spec.describe.replace(/^./, (c) => c.toLowerCase())]]
+    ).map(([args, what]) => `/${name}${args ? ` ${args}` : ""} — ${what}`);
 
 const listed = (admin) =>
     Object.entries(COMMANDS)
@@ -481,11 +619,7 @@ const listed = (admin) =>
         .flatMap(([name, spec]) => forms(name, spec));
 
 export async function handleCommand(msg) {
-    const text = msg.text ?? "";
-    if (!text.startsWith("/")) return false;
-
-    const [word, ...rest] = text.split(/\s+/);
-    const name = word.split("@")[0].slice(1).toLowerCase();
+    const { name, args } = parseCommand(msg.text);
     // hasOwn: `/constructor` would otherwise resolve to an inherited property.
     const spec = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : undefined;
     if (!spec) return false;
@@ -498,7 +632,13 @@ export async function handleCommand(msg) {
     const isAdmin = userId === admin;
 
     if (!spec.always && (await store.isShutOut(userId))) {
-        await send(chatId, "This bot is private.");
+        await send(
+            chatId,
+            withHint(
+                "This bot is <b>private</b>.",
+                `Only its owner can use it. You can run your own ${OWN_COPY}.`,
+            ),
+        );
         return true;
     }
     if (spec.admin && !isAdmin) {
@@ -509,7 +649,7 @@ export async function handleCommand(msg) {
     await spec.run({
         userId,
         chatId,
-        args: rest.join(" ").trim(),
+        args,
         msg,
         isAdmin,
     });
