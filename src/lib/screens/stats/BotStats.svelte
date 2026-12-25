@@ -11,8 +11,11 @@ import Shimmer from "$ui/patterns/Shimmer.svelte";
 import Icon from "$ui/primitives/Icon.svelte";
 import * as api from "../../api";
 import Activity, { PERIOD_NAME } from "../../components/Activity.svelte";
+import BotAvatar from "../../components/BotAvatar.svelte";
 import { query } from "../../query.svelte";
 import Said from "./Said.svelte";
+
+let { username }: { username?: string } = $props();
 
 const asked = query(() => ({
     key: ["stats", "bot"],
@@ -53,7 +56,13 @@ const unknown = $derived(
 
 <Sheet>
     <Hero title="Stats">
-        {#snippet media()}<Icon name="stats" size={48} />{/snippet}
+        {#snippet media()}
+            {#if username}
+                <BotAvatar {username} />
+            {:else}
+                <Icon name="stats" size={48} />
+            {/if}
+        {/snippet}
         {#snippet lede()}What was forwarded, and what was not{/snippet}
     </Hero>
 

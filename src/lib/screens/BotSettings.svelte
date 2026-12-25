@@ -4,9 +4,9 @@ import Hero from "$ui/patterns/Hero.svelte";
 import Row from "$ui/patterns/Row.svelte";
 import Section from "$ui/patterns/Section.svelte";
 import Sheet from "$ui/patterns/Sheet.svelte";
-import Avatar from "$ui/primitives/Avatar.svelte";
 import Choices from "$ui/primitives/Choices.svelte";
 import type { Settings } from "../api";
+import BotAvatar from "../components/BotAvatar.svelte";
 
 let {
     settings,
@@ -27,7 +27,7 @@ const AUDIENCES = [
 <Sheet>
     <Hero title="@{settings.bot.username}">
         {#snippet media()}
-            <Avatar name={settings.bot.username} seed={5} size="var(--ui-media)" />
+            <BotAvatar username={settings.bot.username} />
         {/snippet}
         {#snippet lede()}You run this bot. Only you see this page.{/snippet}
     </Hero>

@@ -395,7 +395,7 @@ else loading = false;
             />
         {/if}
     {:else if loc.name === "stats"}
-        <BotStats />
+        <BotStats username={settings?.bot.username} />
     {:else if loc.name === "pick"}
         {const from = $derived(loc.from)}
         {const name = $derived(routes.find((r) => r.sourceChatId === from)?.sourceName)}
