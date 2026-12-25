@@ -1,9 +1,9 @@
 <script lang="ts">
 import Hero from "$ui/patterns/Hero.svelte";
 import Shimmer from "$ui/patterns/Shimmer.svelte";
-import { tally } from "../tally";
-import type { Route } from "../types";
-import BotMark from "./BotMark.svelte";
+import BotMark from "../../components/BotMark.svelte";
+import { tally } from "../../tally";
+import type { Route } from "../../types";
 
 let { routes, loading }: { routes: Route[]; loading: boolean } = $props();
 </script>

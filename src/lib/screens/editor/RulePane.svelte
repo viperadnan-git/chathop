@@ -1,6 +1,6 @@
 <script module lang="ts">
 import type { IconName } from "$ui/primitives/Icon.svelte";
-import type { Pane } from "../router";
+import type { Pane } from "../../router";
 
 export const META: Record<Pane, { title: string; icon: IconName; lede: string }> = {
     delivery: {
@@ -60,7 +60,7 @@ import Section from "$ui/patterns/Section.svelte";
 import Sheet from "$ui/patterns/Sheet.svelte";
 import Icon from "$ui/primitives/Icon.svelte";
 import Textarea from "$ui/primitives/Textarea.svelte";
-import type { RouteConfig } from "../types";
+import type { RouteConfig } from "../../types";
 import ReplaceList from "./ReplaceList.svelte";
 import RuleList from "./RuleList.svelte";
 import RuleTester from "./RuleTester.svelte";

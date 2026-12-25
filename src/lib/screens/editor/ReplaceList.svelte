@@ -7,7 +7,7 @@ import Icon from "$ui/primitives/Icon.svelte";
 import IconButton from "$ui/primitives/IconButton.svelte";
 import Input from "$ui/primitives/Input.svelte";
 import Toggle from "$ui/primitives/Toggle.svelte";
-import type { RouteConfig } from "../types";
+import type { RouteConfig } from "../../types";
 
 let { rules = $bindable() }: { rules: RouteConfig["caption"]["replace"] } =
     $props();

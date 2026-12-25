@@ -107,6 +107,8 @@ in `src/lib/shared.d.ts`. A shared module imports only its siblings, never
 - Import the kit through `$ui`. What only this app needs lives in
   `src/lib/components/` and `src/app.css`, under names without the `ui-` or
   `--ui-` prefix.
+- A component or helper only one screen uses sits in that screen's folder,
+  `src/lib/screens/<screen>/`. `src/lib/components/` is for what several use.
 - Back is Telegram's own button, never one on the page. A page's main action
   is `MainButton`, except on home, where "Add forwarding" is on the page.
 - **Colours come from the theme.** Use the `--ui-*` tokens; never hard-code a

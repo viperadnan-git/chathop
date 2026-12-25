@@ -8,7 +8,9 @@ import { calls, respond, setup } from "./helpers/sdk.js";
 
 const { parseConfig } = await import("../tgcloud/lib/shared/config.js");
 const { fanOut } = await import("../tgcloud/lib/forwarding/forward.js");
-const { asMessage, preview } = await import("../src/lib/preview.ts");
+const { asMessage, preview } = await import(
+    "../src/lib/screens/editor/preview.ts"
+);
 
 setup();
 

@@ -1,7 +1,7 @@
 <script lang="ts">
 import Icon, { type IconName } from "$ui/primitives/Icon.svelte";
-import type { BrokenEnd } from "../types";
-import ChatAvatar from "./ChatAvatar.svelte";
+import ChatAvatar from "../../components/ChatAvatar.svelte";
+import type { BrokenEnd } from "../../types";
 
 let {
     sourceChatId,

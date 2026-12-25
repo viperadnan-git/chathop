@@ -23,12 +23,12 @@ import {
     undo,
 } from "./lib/router";
 import BotSettings from "./lib/screens/BotSettings.svelte";
-import BotStats from "./lib/screens/BotStats.svelte";
-import Help from "./lib/screens/Help.svelte";
-import PickChats from "./lib/screens/PickChats.svelte";
+import RouteEditor from "./lib/screens/editor/RouteEditor.svelte";
+import Help from "./lib/screens/help/Help.svelte";
 import Private from "./lib/screens/Private.svelte";
-import RouteEditor from "./lib/screens/RouteEditor.svelte";
-import Routes from "./lib/screens/Routes.svelte";
+import PickChats from "./lib/screens/pick/PickChats.svelte";
+import Routes from "./lib/screens/routes/Routes.svelte";
+import BotStats from "./lib/screens/stats/BotStats.svelte";
 import { cached, forget, remember } from "./lib/snapshot.svelte";
 import {
     askToMessage,

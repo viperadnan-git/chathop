@@ -9,10 +9,10 @@ import Section from "$ui/patterns/Section.svelte";
 import Sheet from "$ui/patterns/Sheet.svelte";
 import Shimmer from "$ui/patterns/Shimmer.svelte";
 import Icon from "$ui/primitives/Icon.svelte";
-import * as api from "../api";
-import Activity, { PERIOD_NAME } from "../components/Activity.svelte";
-import Said from "../components/Said.svelte";
-import { query } from "../query.svelte";
+import * as api from "../../api";
+import Activity, { PERIOD_NAME } from "../../components/Activity.svelte";
+import { query } from "../../query.svelte";
+import Said from "./Said.svelte";
 
 const asked = query(() => ({
     key: ["stats", "bot"],

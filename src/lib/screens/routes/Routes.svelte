@@ -8,13 +8,13 @@ import Screen from "$ui/patterns/Screen.svelte";
 import Section from "$ui/patterns/Section.svelte";
 import Button from "$ui/primitives/Button.svelte";
 import Icon, { type IconName } from "$ui/primitives/Icon.svelte";
-import type { Settings } from "../api";
-import AppFooter from "../components/AppFooter.svelte";
-import FanOut from "../components/FanOut.svelte";
-import HomeHeader from "../components/HomeHeader.svelte";
-import RouteLink from "../components/RouteLink.svelte";
-import RouteSkeleton from "../components/RouteSkeleton.svelte";
-import { type Route, withDefaults } from "../types";
+import type { Settings } from "../../api";
+import AppFooter from "../../components/AppFooter.svelte";
+import RouteLink from "../../components/RouteLink.svelte";
+import { type Route, withDefaults } from "../../types";
+import FanOut from "./FanOut.svelte";
+import HomeHeader from "./HomeHeader.svelte";
+import RouteSkeleton from "./RouteSkeleton.svelte";
 
 let {
     routes,

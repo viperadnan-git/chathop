@@ -15,7 +15,7 @@ import {
     MEDIA_KINDS,
     type MediaKind,
     type Rule,
-} from "../types";
+} from "../../types";
 
 let { rules = $bindable([]) }: { rules: Rule[] } = $props();
 

@@ -1,6 +1,6 @@
 <script lang="ts" module>
-import type { PickedChat } from "../api";
-import type { Route } from "../types";
+import type { PickedChat } from "../../api";
+import type { Route } from "../../types";
 
 export type Role = "source" | "destination";
 
@@ -29,13 +29,13 @@ import Sheet from "$ui/patterns/Sheet.svelte";
 import Icon from "$ui/primitives/Icon.svelte";
 import IconButton from "$ui/primitives/IconButton.svelte";
 import { notify, run } from "$ui/telegram/haptics";
-import * as api from "../api";
-import ChatAvatar from "../components/ChatAvatar.svelte";
-import ChatChooser from "../components/ChatChooser.svelte";
-import CopyId from "../components/CopyId.svelte";
-import RepoRow from "../components/RepoRow.svelte";
-import { until } from "../poll";
-import { requestChat, TOO_OLD } from "../telegram";
+import * as api from "../../api";
+import ChatAvatar from "../../components/ChatAvatar.svelte";
+import CopyId from "../../components/CopyId.svelte";
+import RepoRow from "../../components/RepoRow.svelte";
+import { until } from "../../poll";
+import { requestChat, TOO_OLD } from "../../telegram";
+import ChatChooser from "./ChatChooser.svelte";
 
 type Kind = "channel" | "group";
 

@@ -4,7 +4,7 @@ import Choices from "$ui/primitives/Choices.svelte";
 import IconButton from "$ui/primitives/IconButton.svelte";
 import SearchField from "$ui/primitives/SearchField.svelte";
 import { impact } from "$ui/telegram/haptics";
-import { CHAT_KINDS } from "../telegram";
+import { CHAT_KINDS } from "../../telegram";
 
 // Telegram's own list (request_chat cannot offer both kinds in one button), or
 // a chat typed in.

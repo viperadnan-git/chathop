@@ -6,8 +6,8 @@ import Icon from "$ui/primitives/Icon.svelte";
 import Input from "$ui/primitives/Input.svelte";
 import Segmented from "$ui/primitives/Segmented.svelte";
 import Textarea from "$ui/primitives/Textarea.svelte";
-import { preview } from "../preview";
-import type { MediaKind, RouteConfig } from "../types";
+import type { MediaKind, RouteConfig } from "../../types";
+import { preview } from "./preview";
 
 let { config, from }: { config: RouteConfig; from: string } = $props();
 

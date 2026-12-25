@@ -27,24 +27,24 @@ import Icon from "$ui/primitives/Icon.svelte";
 import IconButton from "$ui/primitives/IconButton.svelte";
 import Segmented from "$ui/primitives/Segmented.svelte";
 import Toggle from "$ui/primitives/Toggle.svelte";
-import * as api from "../api";
-import Activity from "../components/Activity.svelte";
-import ChatAvatar from "../components/ChatAvatar.svelte";
-import ChatId from "../components/ChatId.svelte";
-import Reasons from "../components/Reasons.svelte";
-import RouteLink from "../components/RouteLink.svelte";
-import RoutePath from "../components/RoutePath.svelte";
-import RulePane, { META } from "../components/RulePane.svelte";
-import { query } from "../query.svelte";
-import { PAGE_OF, type Pane } from "../router";
-import { CHAT_KINDS, requestChat, TOO_OLD } from "../telegram";
+import * as api from "../../api";
+import Activity from "../../components/Activity.svelte";
+import ChatAvatar from "../../components/ChatAvatar.svelte";
+import ChatId from "../../components/ChatId.svelte";
+import RouteLink from "../../components/RouteLink.svelte";
+import { query } from "../../query.svelte";
+import { PAGE_OF, type Pane } from "../../router";
+import { CHAT_KINDS, requestChat, TOO_OLD } from "../../telegram";
 import {
     type Route,
     type RouteConfig,
     type Rule,
     relativeTime,
     withDefaults,
-} from "../types";
+} from "../../types";
+import Reasons from "./Reasons.svelte";
+import RoutePath from "./RoutePath.svelte";
+import RulePane, { META } from "./RulePane.svelte";
 
 let {
     route,

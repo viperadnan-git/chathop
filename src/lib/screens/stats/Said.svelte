@@ -1,7 +1,7 @@
 <script lang="ts">
 import Row from "$ui/patterns/Row.svelte";
-import { relativeTime } from "../types";
-import Copy from "./Copy.svelte";
+import Copy from "../../components/Copy.svelte";
+import { relativeTime } from "../../types";
 
 // What an error said, word for word, and the hour it last did.
 let { text, at, hour }: { text: string; at: number; hour: number } = $props();

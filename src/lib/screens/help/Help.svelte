@@ -7,9 +7,9 @@ import Section from "$ui/patterns/Section.svelte";
 import Sheet from "$ui/patterns/Sheet.svelte";
 import Avatar from "$ui/primitives/Avatar.svelte";
 import Icon from "$ui/primitives/Icon.svelte";
-import AppFooter from "../components/AppFooter.svelte";
-import Steps, { type Step } from "../components/Steps.svelte";
-import SyntaxList from "../components/SyntaxList.svelte";
+import AppFooter from "../../components/AppFooter.svelte";
+import Steps, { type Step } from "../../components/Steps.svelte";
+import SyntaxList from "./SyntaxList.svelte";
 
 const steps: Step[] = [
     {

@@ -6,7 +6,7 @@ import {
     weightOf,
 } from "$shared/filters.js";
 import { type Entity, rewrite } from "$shared/transforms.js";
-import type { MediaKind, RouteConfig } from "./config-types";
+import type { MediaKind, RouteConfig } from "../../config-types";
 
 export type Draft = {
     body: string;

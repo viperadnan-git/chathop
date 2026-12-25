@@ -4,7 +4,7 @@ import { type Period, reasons as reasonsOf, type Sum } from "$shared/stats.js";
 import Footnote from "$ui/patterns/Footnote.svelte";
 import Row from "$ui/patterns/Row.svelte";
 import Section from "$ui/patterns/Section.svelte";
-import { PERIOD_NAME } from "./Activity.svelte";
+import { PERIOD_NAME } from "../../components/Activity.svelte";
 
 let { sum, period }: { sum: Sum; period: Period } = $props();
 
