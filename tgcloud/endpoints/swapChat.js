@@ -7,8 +7,8 @@ import {
     refusal,
     versionOf,
 } from "../lib/endpoint.js";
-import { swapIssue } from "../lib/forwards.js";
 import { startOp } from "../lib/ops.js";
+import { swapIssue } from "../lib/routes.js";
 
 /** Answers `{ op }`: see lib/ops.js. */
 export default async function (input, ctx) {

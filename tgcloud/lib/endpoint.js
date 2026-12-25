@@ -1,7 +1,7 @@
 import { EndpointError } from "sdk";
 import { botUsername } from "./app.js";
-import { refusalText } from "./forwards.js";
 import { overLimit, TOO_OFTEN } from "./limit.js";
+import { refusalText } from "./routes.js";
 import { parseConfig } from "./shared/config.js";
 import { statusLabel } from "./shared/health.js";
 import * as store from "./store.js";
@@ -60,7 +60,7 @@ export function chatIdOf(value, message) {
     return id;
 }
 
-/** A refusal from lib/forwards.js, as the app shows it. */
+/** A refusal from lib/routes.js, as the app shows it. */
 export const refusal = (why) =>
     new EndpointError(refusalText(why), { code: why.code });
 
