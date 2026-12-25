@@ -129,7 +129,7 @@ How these were measured, and what the bot does about them:
 
 ## What follows for this project
 
-- Count work, never time it. `lib/forwarding/regex.js` bounds a route's
+- Count work, never time it. `lib/shared/regex.js` bounds a route's
   patterns by steps for this reason. Not checked: whether a post that spends
   the whole budget (`2 * MAX_COMPLEXITY * MAX_INPUT` steps) fits in 1 s.
 - A task is for waiting, not for computing. Heavy work has to be cut into

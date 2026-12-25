@@ -1,4 +1,4 @@
-import { REPO, SHORT } from "$about";
+import { REPO, SHORT } from "$shared/about.js";
 
 export const project = {
     short: SHORT,

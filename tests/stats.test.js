@@ -16,8 +16,8 @@ const {
     merge,
     reasons,
     total,
-} = await import("../tgcloud/lib/stats.js");
-const { FAILURES, failureOf } = await import("../tgcloud/lib/health.js");
+} = await import("../tgcloud/lib/shared/stats.js");
+const { FAILURES, failureOf } = await import("../tgcloud/lib/shared/health.js");
 const { fanOut } = await import("../tgcloud/lib/forwarding/forward.js");
 const store = await import("../tgcloud/lib/store.js");
 const { default: getStats } = await import("../tgcloud/endpoints/getStats.js");

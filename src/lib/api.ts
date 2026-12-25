@@ -1,4 +1,4 @@
-import type { StatsDoc } from "$stats";
+import type { StatsDoc } from "$shared/stats.js";
 import type { Route, RouteConfig } from "./types";
 
 /** Endpoints go through Telegram, which sends and verifies the init data. */

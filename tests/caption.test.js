@@ -2,8 +2,8 @@
 
 import { test } from "bun:test";
 import assert from "node:assert/strict";
-import { defaultConfig } from "../tgcloud/lib/config.js";
-import { applyCaption, clamp } from "../tgcloud/lib/forwarding/transforms.js";
+import { defaultConfig } from "../tgcloud/lib/shared/config.js";
+import { applyCaption, clamp } from "../tgcloud/lib/shared/transforms.js";
 
 const caption = (over = {}) => ({ ...defaultConfig().caption, ...over });
 

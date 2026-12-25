@@ -1,5 +1,5 @@
 <script lang="ts">
-import { isBlankRule, ruleIssue } from "$config";
+import { isBlankRule, ruleIssue } from "$shared/config.js";
 import Footnote from "$ui/patterns/Footnote.svelte";
 import Item from "$ui/patterns/Item.svelte";
 import Row from "$ui/patterns/Row.svelte";

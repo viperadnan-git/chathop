@@ -1,9 +1,4 @@
-import {
-    checkPattern,
-    complexity,
-    cost,
-    MAX_COMPLEXITY,
-} from "./forwarding/regex.js";
+import { checkPattern, complexity, cost, MAX_COMPLEXITY } from "./regex.js";
 
 // A route's whole state in one JSON column. No zod here — hand-rolled
 // normalisation, because a stored config only ever comes from this bot.
@@ -152,7 +147,7 @@ export const hasCaptionTransform = (c) =>
     !!c.caption.append?.trim();
 
 // --- shared with the Mini App ----------------------------------------------
-// The front-end bundles this module through the `$config` alias, so the shape
+// The front-end bundles this module through the `$shared` alias, so the shape
 // is defined once. Keep it dependency-free: an `sdk` import here would break
 // the browser build.
 

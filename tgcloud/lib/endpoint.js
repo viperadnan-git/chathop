@@ -1,9 +1,9 @@
 import { EndpointError } from "sdk";
 import { botUsername } from "./app.js";
-import { parseConfig } from "./config.js";
 import { refusalText } from "./forwards.js";
-import { statusLabel } from "./health.js";
 import { overLimit, TOO_OFTEN } from "./limit.js";
+import { parseConfig } from "./shared/config.js";
+import { statusLabel } from "./shared/health.js";
 import * as store from "./store.js";
 
 export async function caller(ctx, { admin: mustAdmin = false } = {}) {

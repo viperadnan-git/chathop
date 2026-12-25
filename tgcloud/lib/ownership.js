@@ -1,6 +1,6 @@
 import { api, fetch } from "sdk";
 import { botId } from "./app.js";
-import { chatTitle } from "./text.js";
+import { chatTitle } from "./shared/text.js";
 
 /**
  * `<bot id>:<secret>`, matched loosely — Telegram is the real authority. No

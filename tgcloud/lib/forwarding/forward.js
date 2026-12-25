@@ -1,13 +1,17 @@
 import { api } from "sdk";
 import { judge } from "../access.js";
-import { hasCaptionTransform, parseConfig, weightOf } from "../config.js";
-import { errorText, failureOf } from "../health.js";
 import { stopRoutes } from "../notify.js";
 import { clearLane, enqueue, enqueueInLanes } from "../queue.js";
+import {
+    hasCaptionTransform,
+    parseConfig,
+    weightOf,
+} from "../shared/config.js";
+import { mediaKind, passes } from "../shared/filters.js";
+import { errorText, failureOf } from "../shared/health.js";
+import { newWork, TooSlow } from "../shared/regex.js";
+import { captionRules, rewrite } from "../shared/transforms.js";
 import * as store from "../store.js";
-import { mediaKind, passes } from "./filters.js";
-import { newWork, TooSlow } from "./regex.js";
-import { captionRules, rewrite } from "./transforms.js";
 
 // The kinds Telegram lets a caption ride on. A sticker, poll or dice has no
 // caption to transform, and sending the field with one is refused.

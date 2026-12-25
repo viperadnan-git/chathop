@@ -1,19 +1,19 @@
 import { EndpointError } from "sdk";
 import {
-    configIssue,
-    parseConfig,
-    replacementIssue,
-    ruleIssue,
-} from "../lib/config.js";
-import {
     caller,
     ownedRoute,
     refusal,
     routeFor,
     versionOf,
 } from "../lib/endpoint.js";
-import { CAPTION_LIMIT } from "../lib/forwarding/transforms.js";
-import { brokenEnds, isStopped, stuckReason } from "../lib/health.js";
+import {
+    configIssue,
+    parseConfig,
+    replacementIssue,
+    ruleIssue,
+} from "../lib/shared/config.js";
+import { brokenEnds, isStopped, stuckReason } from "../lib/shared/health.js";
+import { CAPTION_LIMIT } from "../lib/shared/transforms.js";
 import * as store from "../lib/store.js";
 
 function refuse(config) {

@@ -1,5 +1,5 @@
-// Types for the bot's own JavaScript modules behind `$config` and `$status`.
-declare module "$config" {
+// Types for the bot's own JavaScript modules behind `$shared`.
+declare module "$shared/config.js" {
     import type {
         MatchTarget,
         MediaKind,
@@ -22,12 +22,12 @@ declare module "$config" {
     export function replacementIssue(rule: Replacement): string | null;
 }
 
-declare module "$about" {
+declare module "$shared/about.js" {
     export const REPO: string;
     export const SHORT: string;
 }
 
-declare module "$filters" {
+declare module "$shared/filters.js" {
     import type { MediaKind, RouteConfig, Rule } from "./config-types";
 
     export type Verdict = {
@@ -50,7 +50,7 @@ declare module "$filters" {
     export function mediaKind(msg: unknown): MediaKind;
 }
 
-declare module "$transforms" {
+declare module "$shared/transforms.js" {
     export type Entity = { type: string; offset: number; length: number };
     export type Content = { text: string; entities: Entity[] };
     export function rewrite(
@@ -61,7 +61,7 @@ declare module "$transforms" {
     ): Content;
 }
 
-declare module "$status" {
+declare module "$shared/health.js" {
     export const ROUTE_STATUS: Record<string, string>;
     export const ABSENT: string[];
     export function statusLabel(status: string): string;
@@ -74,14 +74,14 @@ declare module "$status" {
     ): string;
 }
 
-declare module "$notice" {
+declare module "$shared/notice.js" {
     export function stopReason(
         status: string,
         chat: string,
     ): { happened: string; next: string };
 }
 
-declare module "$stats" {
+declare module "$shared/stats.js" {
     export type Counts = Record<string, number>;
     export type StatsDoc = {
         h?: Record<string, Counts>;

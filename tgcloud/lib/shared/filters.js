@@ -1,7 +1,7 @@
-import { MEDIA_KINDS } from "../config.js";
+import { MEDIA_KINDS } from "./config.js";
 import { newWork, test as regexTest } from "./regex.js";
 
-export { weightOf } from "../config.js";
+export { weightOf } from "./config.js";
 export { newWork, TooSlow } from "./regex.js";
 
 export function mediaKind(msg) {

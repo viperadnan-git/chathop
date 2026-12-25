@@ -42,6 +42,31 @@
     },
     "overrides": [
         {
+            "includes": ["tgcloud/lib/shared/**"],
+            "linter": {
+                "rules": {
+                    "style": {
+                        "noRestrictedImports": {
+                            "level": "error",
+                            "options": {
+                                "patterns": [
+                                    {
+                                        "group": [
+                                            "sdk",
+                                            "sdk/**",
+                                            "../**",
+                                            "lib/**"
+                                        ],
+                                        "message": "The Mini App loads lib/shared too: import only its siblings."
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        {
             "includes": ["src/**", "!src/lib/ui/**"],
             "linter": {
                 "rules": {

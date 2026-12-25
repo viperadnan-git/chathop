@@ -1,5 +1,5 @@
 <script lang="ts" module>
-import type { Period } from "$stats";
+import type { Period } from "$shared/stats.js";
 
 const PERIOD_OPTIONS: { value: Period; label: string }[] = [
     { value: "24h", label: "24 h" },
@@ -18,7 +18,7 @@ export const PERIOD_NAME: Record<Period, string> = {
 </script>
 
 <script lang="ts">
-import { type Bar, bars, PERIODS, type StatsDoc, total } from "$stats";
+import { type Bar, bars, PERIODS, type StatsDoc, total } from "$shared/stats.js";
 import Item from "$ui/patterns/Item.svelte";
 import Shimmer from "$ui/patterns/Shimmer.svelte";
 import Segmented from "$ui/primitives/Segmented.svelte";

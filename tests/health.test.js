@@ -1,13 +1,13 @@
 import { test } from "bun:test";
 import assert from "node:assert/strict";
+import { isPresent, postVerdict } from "../tgcloud/lib/rights.js";
 import {
     brokenEnds,
     classify,
     isStopped,
     ROUTE_STATUS,
-} from "../tgcloud/lib/health.js";
-import { stoppedNotice, stopReason } from "../tgcloud/lib/notice.js";
-import { isPresent, postVerdict } from "../tgcloud/lib/rights.js";
+} from "../tgcloud/lib/shared/health.js";
+import { stoppedNotice, stopReason } from "../tgcloud/lib/shared/notice.js";
 
 test("posting rights", () => {
     const admin = (over = {}) => ({ status: "administrator", ...over });

@@ -1,8 +1,8 @@
 import { api } from "sdk";
 import { BROADCAST, NEWS, news, newsPanel, pressed } from "../lib/broadcast.js";
 import { describeUser, HAND_OVER } from "../lib/ownership.js";
+import { escapeHtml } from "../lib/shared/text.js";
 import * as store from "../lib/store.js";
-import { escapeHtml } from "../lib/text.js";
 
 export default async function (query) {
     const data = query.data ?? "";

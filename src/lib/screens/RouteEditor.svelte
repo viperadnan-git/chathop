@@ -8,10 +8,10 @@ import {
     pruneConfig,
     replacementIssue,
     ruleIssue,
-} from "$config";
-import { stopReason } from "$notice";
-import { bars, type Period, total } from "$stats";
-import { ABSENT, isStopped, statusLabel } from "$status";
+} from "$shared/config.js";
+import { ABSENT, isStopped, statusLabel } from "$shared/health.js";
+import { stopReason } from "$shared/notice.js";
+import { bars, type Period, total } from "$shared/stats.js";
 import Alert from "$ui/patterns/Alert.svelte";
 import { alert, ask } from "$ui/patterns/confirm.svelte";
 import Footnote from "$ui/patterns/Footnote.svelte";

@@ -82,9 +82,10 @@ App at `https://app<app_id>.tgcloud.ai/`.
 
 ## Shared code with the front end
 
-`src/` may import a `tgcloud/lib/` module through the Vite alias, so both sides
-share one definition (route config, status labels). Such a module must not
-import `sdk`.
+What both sides use (route config, status labels, the filters) lives in
+`tgcloud/lib/shared/`, which `src/` imports as `$shared/<name>.js`, with types
+in `src/lib/shared.d.ts`. A shared module imports only its siblings, never
+`sdk`; Biome enforces it.
 
 ## Tests
 
@@ -93,7 +94,7 @@ import `sdk`.
   `schema.js`. Give each Bot API method an answer with `respond()`; a call to
   any other fails the test.
 - The fake cannot prove how the platform behaves: use `tgcloud run` for that.
-- A user's regex runs only through `lib/forwarding/regex.js`, which bounds its
+- A user's regex runs only through `lib/shared/regex.js`, which bounds its
   work.
 
 ## Front-end rules

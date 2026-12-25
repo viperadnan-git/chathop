@@ -1,5 +1,5 @@
 <script lang="ts">
-import { isBlankReplacement, replacementIssue } from "$config";
+import { isBlankReplacement, replacementIssue } from "$shared/config.js";
 import Footnote from "$ui/patterns/Footnote.svelte";
 import Row from "$ui/patterns/Row.svelte";
 import Section from "$ui/patterns/Section.svelte";

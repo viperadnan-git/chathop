@@ -1,10 +1,10 @@
 import { api } from "sdk";
 import { botPresence, canBotPost } from "./access.js";
-import { canRead, classify } from "./health.js";
 import { stopRoutes } from "./notify.js";
 import { capturePhoto } from "./photos.js";
 import { pooled } from "./pool.js";
 import { cannotPost } from "./rights.js";
+import { canRead, classify } from "./shared/health.js";
 import * as store from "./store.js";
 
 // A stop these checks can actually contradict. The stops only a send could

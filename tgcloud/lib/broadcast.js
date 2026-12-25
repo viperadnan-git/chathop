@@ -1,8 +1,8 @@
 import { api, db, kv } from "sdk";
-import { classify } from "./health.js";
 import { newId } from "./id.js";
 import { pooled } from "./pool.js";
 import { enqueue } from "./queue.js";
+import { classify } from "./shared/health.js";
 
 export const BROADCAST = "bc:";
 export const NEWS = "news:";

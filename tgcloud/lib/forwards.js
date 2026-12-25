@@ -1,7 +1,7 @@
-import { NAME, REPO } from "./about.js";
 import { canPostTo, canReadFrom } from "./access.js";
 import { resolveChat } from "./chatref.js";
 import { capturePhoto } from "./photos.js";
+import { NAME, REPO } from "./shared/about.js";
 import * as store from "./store.js";
 
 // Whoever runs the bot is entitled to whatever it can reach. What the bot

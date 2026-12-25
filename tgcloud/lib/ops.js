@@ -8,8 +8,8 @@ import {
 import { newId } from "./id.js";
 import { enqueue } from "./queue.js";
 import { refreshFor } from "./refresh.js";
+import { chatTitle } from "./shared/text.js";
 import * as store from "./store.js";
-import { chatTitle } from "./text.js";
 
 // An endpoint has 3 s and Telegram may hold one call for longer, so whatever
 // asks Telegram is an op: the endpoint queues it and answers with its id, a

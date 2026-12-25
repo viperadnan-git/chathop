@@ -1,5 +1,5 @@
-// Types for the shared `$config` module, which is plain JavaScript because the
-// bot's runtime has no build step. Kept beside it so the two stay in step.
+// Types for `$shared/config.js`, which is plain JavaScript because the bot's
+// runtime has no build step.
 
 export type MatchTarget = "text" | "filename";
 

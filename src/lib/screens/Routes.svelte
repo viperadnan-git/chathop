@@ -1,5 +1,5 @@
 <script lang="ts">
-import { hasCaptionTransform } from "$config";
+import { hasCaptionTransform } from "$shared/config.js";
 import Alert from "$ui/patterns/Alert.svelte";
 import EmptyState from "$ui/patterns/EmptyState.svelte";
 import Hero from "$ui/patterns/Hero.svelte";

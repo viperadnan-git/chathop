@@ -1,6 +1,6 @@
 <script lang="ts">
-import { bars, type Period, reasons as reasonsOf, total } from "$stats";
-import { FAILURES } from "$status";
+import { FAILURES } from "$shared/health.js";
+import { bars, type Period, reasons as reasonsOf, total } from "$shared/stats.js";
 import Alert from "$ui/patterns/Alert.svelte";
 import Footnote from "$ui/patterns/Footnote.svelte";
 import Hero from "$ui/patterns/Hero.svelte";

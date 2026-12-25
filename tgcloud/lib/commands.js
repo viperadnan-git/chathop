@@ -1,15 +1,15 @@
 import { api } from "sdk";
-import { NAME, SHORT } from "./about.js";
 import { settingsButton } from "./app.js";
 import * as broadcast from "./broadcast.js";
 import { resolveChatId } from "./chatref.js";
 import { createForward, findChat, refusalText } from "./forwards.js";
-import { statusLabel } from "./health.js";
 import { overLimit, TOO_OFTEN } from "./limit.js";
 import { describeUser, findToken, HAND_OVER, isOurToken } from "./ownership.js";
 import { refreshFor } from "./refresh.js";
+import { NAME, SHORT } from "./shared/about.js";
+import { statusLabel } from "./shared/health.js";
+import { chatTitle, escapeHtml } from "./shared/text.js";
 import * as store from "./store.js";
-import { chatTitle, escapeHtml } from "./text.js";
 
 const send = (chat_id, text, extra = {}) =>
     api.sendMessage({ chat_id, text, parse_mode: "HTML", ...extra });

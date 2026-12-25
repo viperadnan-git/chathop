@@ -4,8 +4,13 @@ export {
     MEDIA_KINDS,
     parseConfig,
     withDefaults,
-} from "$config";
-export { isStopped, ROUTE_STATUS, statusLabel, stuckReason } from "$status";
+} from "$shared/config.js";
+export {
+    isStopped,
+    ROUTE_STATUS,
+    statusLabel,
+    stuckReason,
+} from "$shared/health.js";
 
 import type { RouteConfig } from "./config-types";
 

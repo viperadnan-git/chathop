@@ -1,5 +1,11 @@
-import { explain, newWork, TooSlow, type Verdict, weightOf } from "$filters";
-import { type Entity, rewrite } from "$transforms";
+import {
+    explain,
+    newWork,
+    TooSlow,
+    type Verdict,
+    weightOf,
+} from "$shared/filters.js";
+import { type Entity, rewrite } from "$shared/transforms.js";
 import type { MediaKind, RouteConfig } from "./config-types";
 
 export type Draft = {
