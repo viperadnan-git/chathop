@@ -63,6 +63,12 @@ and update this page when one changes.
   inside a run: count work instead.
 - `performance.now` was not tried. `structuredClone` does not exist.
 
+## Enqueues
+
+A run may call `tasks.enqueue` at most 10 times. Not measured: the figure is
+from the SDK reference bundled with `@tgcloud/cli` 0.3; the live docs only say
+"a handful".
+
 ## Database
 
 - A query can fail with `Sqlite query rows_read limit exceeded`: a recursive

@@ -5,6 +5,8 @@ rule that is no longer followed gets fixed or deleted, not worked around.
 
 - https://core.telegram.org/bots/serverless.md — the platform, machine-readable
 - https://core.telegram.org/bots/serverless — same page, with section anchors
+- `node_modules/@tgcloud/cli/src/templates/docs/tgcloud-sdk.md` — the SDK
+  reference for the installed CLI version, offline
 - [docs/platform-limits.md](docs/platform-limits.md) — limits the platform
   docs leave out, measured
 - [docs/forwarding-under-load.md](docs/forwarding-under-load.md) — how
