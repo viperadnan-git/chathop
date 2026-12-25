@@ -22,7 +22,6 @@ const stats = $derived(asked.data ?? null);
 const refused = $derived(
     asked.error instanceof api.ApiError && asked.error.code === "NOT_ADMIN",
 );
-// An old answer is better than an error in its place, for the admin.
 const error = $derived(
     asked.error && (refused || !asked.data) ? api.message(asked.error) : "",
 );
@@ -61,7 +60,6 @@ const unknown = $derived(
     {#if error}
         <Alert>{error}</Alert>
     {:else}
-        <!-- Drawn at once, each number a blank until the answer is here. -->
         <Section title="Every forward">
             <Activity doc={stats?.stats} hour={stats?.hour} bind:period />
             {@render count("Posts waiting to be sent", stats?.waiting)}

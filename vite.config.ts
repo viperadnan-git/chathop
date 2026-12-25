@@ -2,15 +2,12 @@ import { fileURLToPath } from "node:url";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { defineConfig } from "vite";
 
-// Served from the host root by Telegram Serverless, so the default base is right.
 export default defineConfig({
     plugins: [svelte()],
     resolve: {
         alias: {
             $ui: fileURLToPath(new URL("./src/lib/ui", import.meta.url)),
-            // The route config shape is defined once, in the module the bot
-            // itself uses. Both are plain, dependency-free JavaScript, so the
-            // browser can bundle them and the two can never drift.
+            // Shared with the bot, so the two cannot drift.
             $config: fileURLToPath(
                 new URL("./tgcloud/lib/config.js", import.meta.url),
             ),

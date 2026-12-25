@@ -2,7 +2,6 @@
 import Icon, { type IconName } from "$ui/primitives/Icon.svelte";
 import Brand from "./Brand.svelte";
 
-// The bot's own avatar, for a Hero.
 let { badge }: { badge?: IconName } = $props();
 </script>
 
@@ -23,7 +22,6 @@ let { badge }: { badge?: IconName } = $props();
     background: var(--ui-peer-6);
     color: var(--ui-on-peer);
 }
-/* On the disc's edge, ringed by the page. */
 .badge {
     position: absolute;
     right: -5px;

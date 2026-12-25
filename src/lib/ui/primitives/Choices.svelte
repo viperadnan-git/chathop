@@ -12,7 +12,6 @@ let {
     options: readonly { value: string; label: string; icon: IconName }[];
     /** The one chosen, where one always is: a picture over each name. */
     value?: string;
-    /** What is being chosen. */
     label?: string;
     onpick: (value: string) => void;
     disabled?: boolean;
@@ -57,7 +56,6 @@ button {
     justify-content: center;
     gap: var(--ui-inline-gap);
     min-height: var(--ui-row);
-    /* Centred, so it shows only when tight: three fit a 320px screen. */
     padding: var(--ui-row-block) calc(var(--ui-inline-gap) / 2);
     color: var(--ui-accent);
     font-size: var(--ui-body);

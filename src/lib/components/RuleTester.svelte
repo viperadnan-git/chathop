@@ -136,7 +136,6 @@ const named = (rule: NonNullable<typeof verdict.rule>) =>
 {/if}
 
 <style>
-/* What lands in the other chat, shown as the thing it becomes. */
 .message {
     display: flex;
     flex-direction: column;
@@ -154,7 +153,6 @@ const named = (rule: NonNullable<typeof verdict.rule>) =>
     color: var(--ui-muted);
     font-size: var(--ui-note);
 }
-/* Stand-ins for the media itself, which the bot never sees here. */
 .shot {
     display: flex;
     align-items: center;
@@ -169,12 +167,10 @@ const named = (rule: NonNullable<typeof verdict.rule>) =>
     align-items: center;
     gap: var(--ui-inline-gap);
 }
-/* The header Telegram puts above a forwarded message. */
 .fwd {
     font-size: var(--ui-note);
     color: var(--ui-accent);
 }
-/* The filled disc Telegram puts a document behind. */
 .disc {
     display: flex;
     align-items: center;

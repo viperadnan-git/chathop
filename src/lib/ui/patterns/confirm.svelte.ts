@@ -17,7 +17,6 @@ type Request = {
 
 export const dialog = $state<{ current: Request | null }>({ current: null });
 
-// Telegram's own popup where it can show this one, the Dialog where not.
 function open(
     req: Omit<Request, "settle">,
     options?: DialogOptions,
@@ -47,7 +46,7 @@ function open(
 }
 
 function draw(req: Omit<Request, "settle">): Promise<boolean> {
-    // A second request would strand the first caller's promise for ever.
+    // A second request would strand the first caller's promise.
     dialog.current?.settle(false);
 
     return new Promise((resolve) => {

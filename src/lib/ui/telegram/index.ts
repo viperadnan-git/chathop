@@ -34,7 +34,7 @@ type WebApp = {
     SecondaryButton?: NativeButton;
     isExpanded?: boolean;
     disableVerticalSwipes?(): void;
-    // Colour keys, not hex, so they keep following the user's theme.
+    // Colour keys, not hex, so they follow the user's theme.
     setHeaderColor?(color: string): void;
     setBackgroundColor?(color: string): void;
     setBottomBarColor?(color: string): void;
@@ -83,10 +83,8 @@ type WithTelegram = { Telegram?: { WebApp?: WebApp } };
 
 export const webApp = (globalThis as WithTelegram).Telegram?.WebApp;
 
-/**
- * Version-gated methods exist on the object whatever the client's version and
- * *throw* when too old, so optional chaining is no protection.
- */
+/** Version-gated methods exist on every client and throw when too old, so
+ * optional chaining is no protection. */
 export function safely(call: () => void) {
     try {
         call();
@@ -102,8 +100,8 @@ export function init() {
 
     safely(() => app.disableVerticalSwipes?.());
 
-    // Pages sit on the grouped-list background; the header and the area behind
-    // the webview default to bg_color, which shows as a seam in most themes.
+    // Header and overscroll default to bg_color, which seams against the
+    // grouped-list background.
     safely(() => app.setHeaderColor?.("secondary_bg_color"));
     safely(() => app.setBackgroundColor?.("secondary_bg_color"));
     safely(() => app.setBottomBarColor?.("secondary_bg_color"));
@@ -118,8 +116,7 @@ export function backButton(visible: boolean) {
 export const onBackButton = (cb: () => void) =>
     safely(() => webApp?.BackButton?.onClick(cb));
 
-/** The Settings item in the Mini App's menu. Call once; show it with
- * `settingsButton`. */
+/** Call once; show it with `settingsButton`. */
 export const onSettingsButton = (cb: () => void) =>
     safely(() => webApp?.SettingsButton?.onClick(cb));
 
@@ -131,7 +128,6 @@ export function settingsButton(visible: boolean) {
     );
 }
 
-/** Whether Telegram asks before the app is closed. */
 export function closingConfirmation(on: boolean, app = webApp) {
     safely(() =>
         on
@@ -140,16 +136,13 @@ export function closingConfirmation(on: boolean, app = webApp) {
     );
 }
 
-/** The native bottom button is outside the page, so a tap on it leaves the
- * keyboard up. */
+/** The native button is outside the page, so a tap leaves the keyboard up. */
 export const hideKeyboard = (app = webApp) =>
     safely(() => app?.hideKeyboard?.());
 
-/**
- * Telegram's own popup. Resolves with the id of the button pressed, or null
- * when it is dismissed. Null when it cannot be shown: no Telegram, text over
- * Telegram's limits, or another popup open. Draw your own then.
- */
+/** Resolves with the pressed button's id, or null when dismissed. Returns
+ * null when it cannot be shown (no Telegram, over its limits, another popup
+ * open). */
 export function popup(
     params: { title?: string; message: string; buttons: PopupButton[] },
     app = webApp,
@@ -198,7 +191,6 @@ type BottomState = {
     busy?: boolean;
     /** The secondary button only. */
     position?: Position;
-    /** A shimmer across it, to draw the eye. */
     shine?: boolean;
     /** A custom emoji's id, shown before the label. */
     emoji?: string;
@@ -237,8 +229,7 @@ function driver(which: "MainButton" | "SecondaryButton") {
         // Before setParams: hideProgress re-enables an inactive button.
         if (state.busy) button.showProgress();
         else button.hideProgress();
-        // Clients do not dim an inactive button themselves. The main one is
-        // a fill, the secondary one is text on the bar.
+        // Clients do not dim an inactive button themselves.
         const theme = app.themeParams ?? {};
         const color = state.disabled ? theme.hint_color : theme.button_color;
         // setParams throws on an empty label, and on one over 64.
@@ -264,8 +255,7 @@ function driver(which: "MainButton" | "SecondaryButton") {
     };
 }
 
-/** Shows, updates or (null) hides Telegram's bottom button. False when there is
- * none to drive. An owner's null leaves a button that another owner holds. */
+/** null hides it, unless another owner holds it. False when there is no
+ * button to drive. */
 export const bottomButton = driver("MainButton");
-/** The same, for the second button beside or over it. */
 export const secondaryButton = driver("SecondaryButton");

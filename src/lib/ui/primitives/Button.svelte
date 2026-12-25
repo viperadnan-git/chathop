@@ -13,11 +13,10 @@ let {
     label: string;
     tone?: "accent" | "danger" | "quiet";
     /** filled: its container sets the width. inline: as wide as its label.
-     * pill: small and round, for a side action. */
+     * pill: small, for a side action. */
     variant?: "filled" | "pill" | "inline";
     icon?: IconName;
     disabled?: boolean;
-    /** Shows a spinner in place of the label and takes no taps. */
     busy?: boolean;
     onclick: () => void;
 } = $props();
@@ -92,7 +91,7 @@ let {
     align-items: center;
     gap: 5px;
 }
-/* Faded, not removed: it keeps the button's width and its name. */
+/* Faded, not removed: it keeps the button's width and name. */
 .busy .content {
     opacity: 0;
 }
@@ -108,7 +107,6 @@ let {
 .ui-button:disabled:not(.busy) {
     opacity: var(--ui-disabled);
 }
-/* The fill darkens, at once; a quiet one changes under a finger only. */
 @media (hover: hover) and (pointer: fine) {
     .ui-button:hover:not(:disabled, .quiet) {
         background-color: var(--dark);

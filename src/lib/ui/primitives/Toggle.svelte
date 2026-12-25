@@ -15,7 +15,6 @@ let {
     disabled?: boolean;
     /** A line in a card, with its label. */
     row?: boolean;
-    /** Under the label of a row. */
     description?: string;
     onchange?: (checked: boolean) => void;
 } = $props();
@@ -58,7 +57,6 @@ let {
     background: var(--ui-toggle-off);
     transition: background-color 0.1s ease-in;
 }
-/* The tap area: as tall as a row, or all of the row it sits in. */
 .ui-toggle::after {
     content: "";
     position: absolute;
@@ -70,7 +68,6 @@ let {
 .on {
     background: var(--ui-button-bg);
 }
-/* A hole in the track, not a disc on it: the card's colour. */
 .knob {
     width: var(--ui-toggle-knob);
     height: var(--ui-toggle-knob);

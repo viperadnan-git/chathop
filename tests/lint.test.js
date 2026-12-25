@@ -1,8 +1,8 @@
 import { afterAll, expect, test } from "bun:test";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 
-// The kit's lint rules run on Biome's experimental Svelte support: this fails
-// if an upgrade ever makes them skip a <style> block in silence.
+// Biome's Svelte support is experimental: an upgrade could skip <style> blocks
+// in silence.
 const dir = "tests/lint-canary";
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 

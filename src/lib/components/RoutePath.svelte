@@ -15,10 +15,10 @@ let {
     sourceName: string;
     destChatId: number;
     destName: string;
-    /** on: running. idle: running, nothing sent yet. off: paused by the
-     * owner. busy: being switched. bad: stopped by a failure. */
+    /** idle: running, nothing sent yet. off: paused by the owner. busy:
+     * being switched. bad: stopped by a failure. */
     tone: "on" | "idle" | "off" | "busy" | "bad";
-    /** The ends at fault. With none known, the whole arc is. */
+    /** The ends at fault; none known marks the whole arc. */
     broken?: BrokenEnd["end"][];
 } = $props();
 
@@ -150,7 +150,6 @@ svg {
     border-radius: 50%;
     background: currentcolor;
 }
-/* Across at one speed, up and down on these curves: together, the arc. */
 .on .along {
     animation: across 2.4s linear infinite;
 }

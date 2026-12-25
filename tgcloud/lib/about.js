@@ -1,20 +1,13 @@
-/**
- * What this bot is, in two lengths. Every screen, every Bot API field and
- * every message picks one of these rather than wording it again.
- *
- * `short` is kept under Telegram's 120-character short_description cap and
- * `about` under the 512 of description.
- */
+/** The bot's one self-description. Telegram caps `short` at 120 characters
+ * and `about` at 512. */
 
 export const NAME = "chathop";
 
 export const REPO = "https://github.com/viperadnan-git/chathop";
 
-/** One sentence, for anywhere the bot introduces itself. */
 export const SHORT =
     "Forwards messages from one chat to others. Each destination gets its own filters and caption rules.";
 
-/** The full pitch, for the Bot API description and an empty chat. */
 export const ABOUT = [
     "I copy new messages from one chat into as many others as you like.",
     "",

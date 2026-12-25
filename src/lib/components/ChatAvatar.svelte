@@ -2,7 +2,6 @@
 import Avatar from "$ui/primitives/Avatar.svelte";
 import { photos } from "../photos.svelte";
 
-// The kit's Avatar for a chat: its photo, once there is one.
 let {
     chatId,
     name = "",
@@ -12,8 +11,8 @@ let {
     chatId: number;
     name?: string;
     size?: string;
-    /** Marks the chat a forward broke at. Its ring is --fault-ring, the
-     * colour of what the avatar stands on: the page's, unless set. */
+    /** Marks the chat a forward broke at. --fault-ring: the colour behind
+     * it. */
     fault?: boolean;
 } = $props();
 

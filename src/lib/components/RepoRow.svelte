@@ -4,7 +4,6 @@ import { project } from "../project";
 import { openLink } from "../telegram";
 import Brand from "./Brand.svelte";
 
-// A row, for a card that the caller brings.
 const path = project.repo.replace(/^https?:\/\/(www\.)?github\.com\//, "");
 </script>
 

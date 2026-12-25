@@ -11,7 +11,6 @@ let {
     /** `#rrggbb`, or nothing while none is chosen. */
     value?: string;
     label: string;
-    /** Shown while none is chosen. */
     placeholder?: string;
     onchange?: (value: string) => void;
 } = $props();

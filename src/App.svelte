@@ -50,8 +50,7 @@ let settings = $state<api.Settings | null>(cached?.settings ?? null);
 let error = $state("");
 let locked = $state(false);
 
-// Every open screen, bottom first. Only the top one takes input; the rest
-// stay mounted, so going back finds them as they were left.
+// Every open screen, bottom first. All stay mounted; only the top takes input.
 let stack = $state<Loc[]>(currentStack());
 const top = $derived(stack[stack.length - 1]);
 const depth = $derived(stack.length - 1);
@@ -65,7 +64,6 @@ const layers = $derived.by(() => {
     for (const loc of stack) {
         const key = layerKey(loc);
         const below = out[out.length - 1];
-        // A rule pane is drawn by its editor, not as an editor of its own.
         if (loc.name === "route" && below?.key === key) below.loc = loc;
         else out.push({ key, loc });
     }
@@ -74,12 +72,10 @@ const layers = $derived.by(() => {
 
 const findRoute = (id: string) => routes.find((r) => r.id === id) ?? null;
 
-/** Takes up a route as the server holds it now. */
 async function reload(id: string) {
     keep(await api.getRoute(id));
 }
 
-/** Puts a route the server answered with in the list, new or changed. */
 function keep(route: Route) {
     generation++;
     routes = findRoute(route.id)
@@ -89,9 +85,8 @@ function keep(route: Route) {
 
 let refreshing = $state(false);
 
-// What the next launch paints. It follows the state rather than only the load
-// that fetched it: a save or a delete otherwise leaves it a version behind,
-// and a screen opening on it would save over newer settings.
+// Follows every change to the state, or the next launch would open on stale
+// settings and save over newer ones.
 $effect(() => {
     if (locked || !settings) return;
     remember({
@@ -100,8 +95,8 @@ $effect(() => {
     });
 });
 
-// Stored state only: re-checking every chat costs a call each, which is what
-// Refresh is for. A picker's return is the caller's, and it polls this itself.
+// Stored state only: re-checking every chat costs a call each. A picker's
+// return is polled by its caller.
 let returning = false;
 onReturn(async () => {
     if (!loaded || refreshing || returning || isPicking()) return;
@@ -131,8 +126,8 @@ async function confirmRefresh(id: string) {
     if (ok) await refresh(id);
 }
 
-// Bumped by everything that writes `routes`, so a poll answer issued before a
-// save or a delete cannot land on top of it.
+// Bumped by every write to `routes`, so an older poll answer cannot overwrite
+// it.
 let generation = 0;
 
 function whyStuck(route: Route, end?: BrokenEnd["end"]): string {
@@ -142,15 +137,13 @@ function whyStuck(route: Route, end?: BrokenEnd["end"]): string {
         : `It is still stopped: ${statusLabel(route.status)}.`;
 }
 
-/** `end`: the one just reconnected. Another end still waiting is the next
- * step, not a failure, so only that end decides whether this worked. */
+/** `end`: the one just reconnected; only it decides whether this worked. */
 async function recheck(id: string, end?: BrokenEnd["end"]) {
     const mine = ++generation;
     refreshing = true;
     error = "";
     try {
         const settled = (list: Route[]) => {
-            // Superseded: stop, rather than overwrite what replaced us.
             if (mine !== generation) return true;
             routes = list;
             const route = list.find((r) => r.id === id);
@@ -160,13 +153,11 @@ async function recheck(id: string, end?: BrokenEnd["end"]) {
                 : !isStopped(route.status);
         };
 
-        // The list, not the one route: a repair is the chat's, so its other
-        // forwards change with it.
+        // The whole list: a repaired chat's other forwards change too.
         if (await until(() => api.listRoutes(), settled)) return;
         if (mine !== generation) return;
 
         const forced = await api.refreshChatNames(id);
-        // settled() has already returned true if the route is gone.
         const route = forced.routes.find((r) => r.id === id);
         if (route && !settled(forced.routes))
             await report(whyStuck(route, end));
@@ -247,7 +238,6 @@ onLocation(async (next, prev) => {
 });
 
 onBackButton(() => back());
-// The bot's settings are an admin's.
 onSettingsButton(() => {
     if (top.name !== "bot") go({ name: "bot" });
 });
@@ -279,7 +269,6 @@ async function load() {
         );
         settings = boot.settings;
         loaded = true;
-        // A route that is gone takes its editor and every pane with it.
         const alive = stack.findLastIndex(
             (l) => l.name !== "route" || findRoute(l.id),
         );
@@ -289,7 +278,6 @@ async function load() {
             forget();
             evict(() => false);
             routes = [];
-            // Telegram's Settings item and its question on closing follow these.
             settings = null;
             for (const id in dirty) delete dirty[id];
             locked = true;
@@ -333,8 +321,8 @@ async function save(
     try {
         updated = await run(() => api.updateRoute(id, patch));
     } catch (e) {
-        // Edited somewhere else since this screen loaded it: show that one,
-        // which the editor takes up once it has let go of this edit.
+        // Edited elsewhere since: the editor takes this up once it drops its
+        // edit.
         if (e instanceof ApiError && e.code === "CONFLICT") await reload(id);
         throw e;
     }
@@ -355,13 +343,12 @@ async function remove(id: string) {
     back();
 }
 
-// Last, so nothing in the Telegram handshake can stop the app wiring up.
+// Last, so a Telegram handshake failure cannot stop the app wiring up.
 init();
 
 start();
 const first = currentStack();
 stack = first;
-// An overlay always needs them, and so does the page drawn under it.
 if (first.some(needsRoutes)) load();
 else loading = false;
 </script>
@@ -418,9 +405,8 @@ else loading = false;
                 : { kind: "new" }}
             oncreated={(route) => {
                 keep(route);
-                // Replaces the picker rather than popping it and pushing: the
-                // popstate lands after the push and would undo it. Its own
-                // settings are where anyone goes next anyway.
+                // Replace, not pop and push: the popstate would land after the
+                // push and undo it.
                 land({ name: "route", id: route.id, pane: null });
                 askToMessage();
             }}
@@ -439,7 +425,6 @@ else loading = false;
                 onstale={() => reload(route.id)}
                 oncreated={(swapped) => {
                     keep(swapped);
-                    // Its editor is underneath, already showing the change.
                     back();
                 }}
             />

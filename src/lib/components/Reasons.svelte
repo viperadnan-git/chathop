@@ -6,7 +6,6 @@ import Row from "$ui/patterns/Row.svelte";
 import Section from "$ui/patterns/Section.svelte";
 import { PERIOD_NAME } from "./Activity.svelte";
 
-// Why posts did not arrive in a period, under the chart that counted them.
 let { sum, period }: { sum: Sum; period: Period } = $props();
 
 const reasons = $derived(reasonsOf(sum));

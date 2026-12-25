@@ -33,23 +33,21 @@ let {
     /** In place of description, for text that changes: see StableText. */
     detail?: Snippet;
     value?: string;
-    /** Muted by default. plain: like the label. accent: an action
-     * rather than a reading. */
+    /** accent: an action rather than a reading. */
     valueTone?: "" | "plain" | "danger" | "accent";
-    /** Digits of one width in the value, for a column of numbers. */
+    /** Tabular digits, for a column of numbers. */
     tabular?: boolean;
     /** A name, not a setting. */
     strong?: boolean;
     chevron?: boolean;
     tone?: "" | "accent" | "danger";
     disabled?: boolean;
-    /** Centred in a slot of its own. */
     icon?: IconName;
     /** In place of icon: an Avatar, a spinner. */
     leading?: Snippet;
     trailing?: Snippet;
     onclick?: () => void;
-    /** What the tap opens: rows under it, in an Expand, or a Menu. */
+    /** What the tap opens: rows in an Expand, or a Menu. */
     "aria-expanded"?: boolean;
     "aria-controls"?: string;
     "aria-haspopup"?: HTMLButtonAttributes["aria-haspopup"];
@@ -59,7 +57,6 @@ const id = $props.id();
 const whole = $derived(!!onclick && !trailing);
 
 function tap() {
-    // Opening rows under it is felt; going somewhere is not.
     if (aria["aria-expanded"] !== undefined) impact("soft");
     onclick?.();
 }
@@ -133,7 +130,6 @@ function tap() {
 .ui-row:not(:last-child) {
     margin-bottom: 1px;
 }
-/* The right edge belongs to what stands on it. */
 .ui-row:has(> .value):not(.chevroned),
 .ui-row:has(> .trailing:last-child) {
     padding-right: var(--ui-row-end);
@@ -180,7 +176,6 @@ function tap() {
     z-index: var(--ui-z-dialog);
     background: var(--ui-open);
 }
-/* The content, so the separator keeps its colour. */
 .disabled > :global(*) {
     opacity: var(--ui-disabled);
 }
@@ -212,7 +207,6 @@ function tap() {
     align-items: center;
     gap: var(--ui-inline-gap);
 }
-/* A name with words beside it starts 2px in. */
 .heading:has(> .aside):not(:has(> .aside > :global(.ui-icon))) {
     padding-left: 2px;
 }
@@ -226,12 +220,11 @@ function tap() {
     font-size: var(--ui-caption);
     line-height: 18px;
 }
-/* Over the row's tap area, whoever owns it: a link in a description opens. */
+/* Over the row's tap area, so a link in a description opens. */
 .text :global(:is(a, button)) {
     position: relative;
     z-index: var(--ui-z-raised);
 }
-/* A name and its second line sit closer. */
 .strong {
     font-weight: var(--ui-weight-button);
     line-height: 18px;
@@ -247,7 +240,6 @@ function tap() {
     color: var(--ui-muted);
     line-height: 20px;
 }
-/* A count, with a caret after it. */
 .aside:has(> :global(.ui-icon)) {
     flex-shrink: 0;
     font-size: var(--ui-note);
@@ -270,7 +262,6 @@ function tap() {
 .hit ~ .trailing {
     position: relative;
 }
-/* A setting's whole row takes the tap for its toggle. */
 .ui-row:not(.tappable) > .trailing:has(> :global(.ui-toggle:only-child)) {
     --ui-toggle-position: static;
     --ui-toggle-hit: 0;

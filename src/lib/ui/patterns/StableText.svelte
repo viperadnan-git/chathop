@@ -1,10 +1,7 @@
 <script lang="ts">
-/**
- * Text that changes without moving anything: every alternative shares one
- * grid cell, so the cell is as tall as the longest.
- *
- * `visibility`, not `display` — a hidden grid item still occupies its cell.
- */
+/** Text that changes without moving anything: every alternative shares one
+ * grid cell. `visibility`, not `display`, so hidden ones still hold their
+ * space. */
 let { options, active }: { options: Record<string, string>; active: string } =
     $props();
 </script>

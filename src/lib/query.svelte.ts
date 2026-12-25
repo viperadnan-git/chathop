@@ -1,14 +1,13 @@
 import { untrack } from "svelte";
 import { slot } from "./store.svelte";
 
-// A small cache of server answers, in TanStack Query's words: a key names an
-// answer, which is kept in localStorage, shown at once, and fetched again when
-// something opens on it stale.
+// A small stale-while-revalidate cache, kept in localStorage, in TanStack
+// Query's words.
 // shortcut: no invalidation, no refetch on focus, nothing garbage-collected
 // in memory; move to @tanstack/svelte-query when a screen needs those.
 
 const PREFIX = "chathop:query:1:";
-/** How long an answer is shown without asking again, in ms. */
+/** In ms. */
 const STALE = 60_000;
 
 type Held<T> = { data: T; at: number };
@@ -16,7 +15,6 @@ type Held<T> = { data: T; at: number };
 class Entry<T> {
     data = $state<T>();
     error = $state<unknown>(null);
-    /** When `data` was fetched. */
     at = 0;
     flight: Promise<void> | null = null;
 }
@@ -65,10 +63,7 @@ function run<T>(entry: Entry<T>, id: string, fn: () => Promise<T>) {
     return entry.flight;
 }
 
-/**
- * For a component's script. The options are a function so a key built from
- * props follows them.
- */
+/** `options` is a function so a key built from props follows them. */
 export function query<T>(options: () => QueryOptions<T>) {
     const current = $derived(options());
     const id = $derived(idOf(current.key));
@@ -93,7 +88,6 @@ export function query<T>(options: () => QueryOptions<T>) {
     };
 }
 
-/** Drops every stored answer whose key `keep` turns down. */
 export function evict(keep: (key: string[]) => boolean) {
     for (const id of entries.keys())
         if (!keep(id.split(":"))) entries.delete(id);

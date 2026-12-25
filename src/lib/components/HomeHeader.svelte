@@ -11,7 +11,6 @@ let { routes, loading }: { routes: Route[]; loading: boolean } = $props();
 <Hero title="Your forwards">
     {#snippet media()}<BotMark />{/snippet}
     {#snippet lede()}
-        <!-- Each count's line is how RouteLink draws that state. -->
         <span class="counts">
             {#if loading}
                 <Shimmer width="96px" height="var(--ui-note)" />

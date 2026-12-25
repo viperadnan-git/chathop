@@ -10,8 +10,7 @@ export default async function (query) {
     const mine = [HAND_OVER, BROADCAST, NEWS].some((p) => data.startsWith(p));
     if (!mine || !userId) return;
 
-    // A stale query cannot be answered, and must not abort what the press asked
-    // for — the toast is feedback, not the action.
+    // A stale query cannot be answered, and must not abort the action.
     const answer = (text) =>
         api
             .answerCallbackQuery({ callback_query_id: query.id, text })
@@ -30,7 +29,6 @@ export default async function (query) {
             .catch(() => {});
     };
 
-    // Anyone's own choice, unlike the rest.
     if (data.startsWith(NEWS)) {
         const want = data.slice(NEWS.length);
         if (want !== "on" && want !== "off") return;
@@ -81,8 +79,7 @@ export default async function (query) {
             "<i>To take it back, send /claim with this bot's token from @BotFather.</i>",
     );
 
-    // They may not have a chat with the bot, which is exactly the case the
-    // confirmation warned about — so this is allowed to fail.
+    // May fail: they may have no chat with the bot.
     await api
         .sendMessage({
             chat_id: id,

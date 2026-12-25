@@ -2,8 +2,7 @@
 import Button from "../primitives/Button.svelte";
 import { dialog } from "./confirm.svelte";
 
-// One for the app, driven by confirm.svelte.ts. showModal() brings Escape
-// and the focus trap.
+// Driven by confirm.svelte.ts. showModal() brings Escape and the focus trap.
 const req = $derived(dialog.current);
 
 let el: HTMLDialogElement | undefined = $state();
@@ -12,7 +11,7 @@ $effect(() => {
     if (req && el && !el.open) el.showModal();
 });
 
-// Closed before it is removed: that is what gives the focus back.
+// Closed before it is removed, which gives the focus back.
 function settle(ok: boolean) {
     el?.close();
     req?.settle(ok);
@@ -50,7 +49,7 @@ function settle(ok: boolean) {
 {/if}
 
 <style>
-/* The whole viewport, scrim included: a tap outside the panel lands on it. */
+/* The whole viewport, so a tap outside the panel lands on it. */
 .ui-dialog {
     position: fixed;
     inset: 0;

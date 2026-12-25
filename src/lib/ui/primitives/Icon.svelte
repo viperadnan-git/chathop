@@ -120,7 +120,6 @@ let {
     stroke-linejoin="round"
     aria-hidden="true"
 >
-    <!-- Constants from this file. -->
     {@html GLYPHS[name]}
 </svg>
 

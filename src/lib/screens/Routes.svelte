@@ -58,7 +58,6 @@ function marks(route: Route): IconName[] {
     return out;
 }
 
-// A load that failed says nothing about there being none.
 const empty = $derived(!loading && !error && !routes.length);
 </script>
 

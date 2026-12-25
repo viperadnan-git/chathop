@@ -12,8 +12,7 @@ const motion = $derived({
 });
 </script>
 
-<!-- Always there: a live region added with its text may not be read out. An
-     error interrupts, so it has one of its own. -->
+<!-- Always mounted: a live region added with its text may not be read out. -->
 <div class="ui-toast">
     {#each [false, true] as danger}
         <div role={danger ? "alert" : "status"}>
@@ -43,7 +42,6 @@ const motion = $derived({
 .ui-toast > div {
     grid-area: 1 / 1;
 }
-/* Clear of the drawn bar, as it is of Telegram's own. */
 :global(body:has(.ui-main-button)) .ui-toast {
     margin-bottom: calc(var(--ui-main-button) + 2 * var(--ui-main-button-gap));
 }

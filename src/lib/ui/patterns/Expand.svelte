@@ -18,7 +18,7 @@ let {
 </div>
 
 <style>
-/* A grid's row can go from nothing to its content's height; height cannot. */
+/* A grid row can animate to its content's height; height cannot. */
 .ui-expand {
     display: grid;
     grid-template-rows: 0fr;
@@ -32,7 +32,6 @@ let {
     visibility: visible;
     opacity: 1;
 }
-/* No line between its last row and the next one: BotFather draws none. */
 .ui-expand > div {
     min-height: 0;
     overflow: hidden;

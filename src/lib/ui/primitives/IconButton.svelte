@@ -13,8 +13,8 @@ let {
     name: IconName;
     label: string;
     tone?: "accent" | "danger";
-    /** ghost: the glyph alone, for a side action. normal: a tinted disc,
-     * for the action the row is waiting on. */
+    /** ghost: the glyph alone. normal: a tinted disc, for the row's main
+     * action. */
     variant?: "ghost" | "normal";
     disabled?: boolean;
     onclick: () => void;

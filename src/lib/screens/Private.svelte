@@ -53,7 +53,8 @@ const steps: Step[] = [
 
     <Button label="Get the code on GitHub" onclick={() => openLink(project.repo)} />
 
-    <!-- What stays true whatever the bot learns to do: name no feature here. -->
+    <!-- Name no feature here: this stays true whatever the bot learns to
+         do. -->
     <Section title="What you get">
         <Row
             icon="apps"

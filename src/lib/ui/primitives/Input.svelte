@@ -24,19 +24,16 @@ let {
     placeholder?: string;
     label: string;
     name?: string;
-    /** Fixed text the value goes on from, like the / of a command. */
+    /** Fixed text before the value, like the / of a command. */
     prefix?: string;
     /** The id of the text that explains an error. */
     describedby?: string;
     type?: "text" | "url";
     mono?: boolean;
     status?: "" | "error";
-    /** Shows a button that empties the field while it holds something. */
     clearable?: boolean;
-    /** Shows a value that cannot be changed here. */
     readonly?: boolean;
     maxlength?: number;
-    /** For a page that is there to fill this field in. */
     autofocus?: boolean;
     /** For a field whose stored form differs from what is typed. */
     oninput?: (value: string) => void;
@@ -126,7 +123,6 @@ input:read-only {
     color: var(--ui-muted);
     cursor: default;
 }
-/* Text stops short of the button that lies over its end. */
 input:has(+ .shown) {
     padding-right: var(--ui-field);
 }
@@ -134,7 +130,6 @@ input:has(+ .shown) {
     font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
     font-size: var(--ui-note);
 }
-/* The caret shows focus, as in BotFather. */
 input:focus {
     outline: none;
 }

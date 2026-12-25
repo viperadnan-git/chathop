@@ -1,12 +1,7 @@
-// Every screen address must survive href() then parse().
-
 import { test } from "bun:test";
 import assert from "node:assert/strict";
 
 test("href and parse round-trip", async () => {
-    // href() and parse() are each other's inverse. They drifted apart once —
-    // href kept writing the old /app prefix that parse no longer stripped, so
-    // every back navigation landed on the settings screen.
     globalThis.location = { pathname: "/", search: "", hash: "" };
     globalThis.history = {
         state: null,

@@ -26,7 +26,6 @@ const remove = (i: number) => (rules = rules.filter((_, n) => n !== i));
 {#each rules as rule, i (i)}
     {const blank = $derived(isBlankReplacement(rule))}
     {const issue = $derived(blank ? null : replacementIssue(rule))}
-    <!-- Which of the two fields the issue is about. -->
     {const inFind = $derived(issue && replacementIssue({ ...rule, replacement: "" }))}
     {const describedby = $derived(issue || blank ? `${id}-${i}` : undefined)}
 

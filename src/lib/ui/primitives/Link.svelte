@@ -50,12 +50,11 @@ let {
     opacity: var(--ui-press-fade);
     transition-delay: var(--ui-press-delay);
 }
-/* One piece: the arrow never wraps to a line of its own. */
+/* One piece: the arrow never wraps alone. */
 .arrowed {
     white-space: nowrap;
 }
-/* A box as tall as the line and as wide as the arrow's ink; the glyph is
-   wider and overflows it evenly. */
+/* The box is the arrow's ink; the wider glyph overflows it evenly. */
 .arrow {
     display: inline-flex;
     align-items: center;

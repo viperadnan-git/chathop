@@ -1,7 +1,6 @@
 <script lang="ts">
 import Item from "$ui/patterns/Item.svelte";
 
-// Rows for a Section.
 let { items }: { items: [string, string][] } = $props();
 </script>
 

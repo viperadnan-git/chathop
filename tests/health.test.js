@@ -1,5 +1,3 @@
-// Posting rights, presence, error meaning and which route ends broke.
-
 import { test } from "bun:test";
 import assert from "node:assert/strict";
 import {
@@ -151,8 +149,8 @@ test("which ends broke", () => {
         assert.deepEqual(brokenEnds(absent(block), ok), ["source"]);
     assert.deepEqual(brokenEnds(ok, unpostable), ["destination"]);
 
-    // Both ends at once: each needs its own repair, and the source is offered
-    // first because nothing can be posted while nothing can be read.
+    // The source is offered first: nothing can be posted while it cannot be
+    // read.
     assert.deepEqual(brokenEnds(absent("removed"), unpostable), [
         "source",
         "destination",
@@ -166,8 +164,7 @@ test("which ends broke", () => {
         "destination",
     ]);
 
-    // A chat the bot cannot post to is still readable, so as a source it is
-    // not the thing to fix.
+    // A chat the bot cannot post to is still readable.
     assert.deepEqual(brokenEnds(unpostable, ok), []);
     assert.deepEqual(brokenEnds(unpostable, unpostable), ["destination"]);
 

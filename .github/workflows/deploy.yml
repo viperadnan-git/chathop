@@ -5,8 +5,7 @@ on:
         branches: [main]
     workflow_dispatch:
 
-# One deploy at a time: the platform rejects a push whose revision is stale,
-# and a queued run is more useful than a failed one.
+# The platform rejects a push whose revision is stale, so deploys queue.
 concurrency:
     group: deploy
     cancel-in-progress: false
@@ -19,8 +18,7 @@ jobs:
         runs-on: ubuntu-latest
         environment: production
         env:
-            # @BotFather → your bot → Serverless. Format app<id>:<secret>; the CLI
-            # reads it instead of .tgcloud/credentials and never writes it to disk.
+            # @BotFather → your bot → Serverless. Format: app<id>:<secret>.
             TGCLOUD_TOKEN: ${{ secrets.TGCLOUD_TOKEN }}
         steps:
             - uses: actions/checkout@v7
@@ -28,25 +26,19 @@ jobs:
             - run: bun install --frozen-lockfile
 
             - run: bun run check
-            # push uploads dist/ as it is on disk; it never runs the build.
             - run: bun run build
 
-            # .tgcloud/ is gitignored, so a fresh checkout has never synced and push
-            # would refuse rather than overwrite the bot. fetch takes the cloud's
-            # state and revision without touching the working tree, which keeps the
-            # push conditional: it aborts if someone deployed in the meantime.
+            # A fresh checkout has no .tgcloud/ state, and push would refuse.
+            # fetch records the cloud's revision, so push still aborts if
+            # someone deployed since.
             - run: bunx tgcloud fetch
 
-            # The repo is the source of truth: modules it no longer has are deleted
-            # in the cloud. Non-interactive, so this is reported rather than asked.
+            # Modules missing from the repo are deleted in the cloud.
             - run: bunx tgcloud push
 
-            # Deploying never touches the database. --safe applies only the changes
-            # the CLI considers safe; anything that warns waits for a human running
-            # `bunx tgcloud migrate`, because an unattended drop is not a thing to
-            # discover from a log.
+            # --safe skips anything that warns; run `bunx tgcloud migrate` by
+            # hand for those.
             - run: bunx tgcloud migrate --safe
 
-            # Commands, descriptions and the menu button. Skips its Bot API writes
-            # when nothing changed.
+            # Commands, descriptions and the menu button.
             - run: bun run setup

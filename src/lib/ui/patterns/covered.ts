@@ -9,7 +9,7 @@ export function getCovered(): () => boolean {
     return () => !!dialog.current || !!layer?.();
 }
 
-/** For what is inside the caller. A covered layer covers those within it. */
+/** For what is inside the caller. Being covered passes down. */
 export function setCovered(covered: () => boolean) {
     const outer = getCovered();
     setContext(KEY, () => covered() || outer());

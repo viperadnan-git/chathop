@@ -96,8 +96,8 @@ function add(type: Rule["type"]) {
 
 const remove = (i: number) => (rules = rules.filter((_, n) => n !== i));
 
-// What was typed, not what it parsed to: a half-typed "@bo," normalises to
-// something shorter, and rewriting the box mid-edit sends the caret to the end.
+// What was typed, not what it parsed to: rewriting the box mid-edit sends the
+// caret to the end.
 const typed = new WeakMap<object, string>();
 
 const senderText = (rule: Extract<Rule, { type: "sender" }>) =>
@@ -141,7 +141,6 @@ function toggleKind(rule: Extract<Rule, { type: "media" }>, kind: MediaKind) {
     {const issue = $derived(blank ? null : ruleIssue(rule))}
     {const field = $derived({
         status: issue ? "error" : "",
-        // A keyword that is fine has no note.
         describedby:
             issue || blank || rule.type !== "keyword"
                 ? `${id}-${i}`

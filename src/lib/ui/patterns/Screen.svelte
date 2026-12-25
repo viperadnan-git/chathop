@@ -33,11 +33,9 @@ setCovered(() => covered);
     background: var(--ui-page);
     color: var(--ui-text);
 }
-/* The drawn bar owns the bottom inset. */
 .ui-screen:has(> :global(.ui-main-button)) {
     padding-bottom: 0;
 }
-/* A focused control scrolls clear of the bar over it. */
 .ui-screen:has(> :global(.ui-main-button))
     :global(:is(input, textarea, select, button)) {
     scroll-margin-bottom: calc(

@@ -20,15 +20,13 @@ let {
     align = "start",
     maxHeight,
 }: {
-    /** The trigger's `aria-controls`: that is how the two are joined. */
+    /** The trigger's `aria-controls`. */
     id: string;
     open?: boolean;
     items: MenuItem[];
     label: string;
-    /** The trigger's edge it lines up with; the start where the end has no
-     * room. */
+    /** The trigger's edge it lines up with; flips where there is no room. */
     align?: "start" | "end";
-    /** Scrolls past this, or past the room beside the trigger. */
     maxHeight?: string;
 } = $props();
 
@@ -50,20 +48,19 @@ function close() {
 }
 
 function show(menu: HTMLElement) {
-    // In the top layer a card cannot clip it, nor a transform around it move
-    // it. Without popovers, position: fixed does for all but the transform.
+    // The top layer escapes a card's clipping and any transform around it. The
+    // fallback, position: fixed, escapes only the clipping.
     menu.showPopover?.();
 
     function place() {
         const box = trigger()?.getBoundingClientRect();
         if (!box) return;
-        // What the keyboard and a pinch leave of the window.
         const start = visualViewport?.offsetTop ?? 0;
         const end = start + (visualViewport?.height ?? innerHeight);
         const above = box.top - GAP - (start + GAP);
         const below = end - GAP - (box.bottom + GAP);
-        // Scrolls inside the larger side rather than cover its trigger. One
-        // item at least, for a trigger that fills the screen.
+        // Scrolls inside the larger side rather than cover its trigger, one
+        // item at least.
         const room = Math.floor(Math.max(above, below, ITEM));
         menu.style.setProperty("--room", `${room}px`);
         const { offsetWidth: width, offsetHeight: height } = menu;
@@ -73,7 +70,6 @@ function show(menu: HTMLElement) {
         const left = align === "end" && byEnd >= GAP ? byEnd : box.left;
         const top =
             height <= below ? box.bottom + GAP : box.top - GAP - height;
-        // Scrolled away with its trigger, it may leave the screen.
         const fits = box.bottom > start && box.top < end;
         menu.style.left = `${Math.max(GAP, Math.min(left, right))}px`;
         menu.style.top = `${fits ? Math.max(start + GAP, Math.min(top, bottom)) : top}px`;
@@ -95,8 +91,8 @@ function show(menu: HTMLElement) {
             removeEventListener(type, place, true);
             visualViewport?.removeEventListener(type, place);
         }
-        // Closed by a tap on the trigger: Safari focuses what holds it, the
-        // body or a layer. Anywhere else, the user has moved on.
+        // Safari focuses what holds a tapped trigger: the body or a layer.
+        // Anywhere else, the user has moved on.
         const at = document.activeElement;
         const to = trigger();
         if (!at || menu.contains(at) || at.contains(to))
@@ -105,7 +101,6 @@ function show(menu: HTMLElement) {
 }
 
 function key(event: KeyboardEvent & { currentTarget: HTMLElement }) {
-    // Closes, and lets the focus go on from the trigger.
     if (event.key === "Tab") return close();
 
     const all = [...event.currentTarget.children] as HTMLElement[];
@@ -117,7 +112,6 @@ function key(event: KeyboardEvent & { currentTarget: HTMLElement }) {
         End: all.length - 1,
     }[event.key];
 
-    // A letter goes to the next item that starts with it.
     if (/^\S$/u.test(event.key) && !event.ctrlKey && !event.metaKey) {
         const starts = (i: number) =>
             items[i].label.toLowerCase().startsWith(event.key.toLowerCase());
@@ -176,8 +170,7 @@ function openByArrow(event: KeyboardEvent) {
 {/if}
 
 <style>
-/* Takes the tap that closes the menu. It dims the page under a finger only;
-   the trigger stays above it. */
+/* Takes the tap that closes the menu. */
 .scrim {
     position: fixed;
     inset: 0;
@@ -239,11 +232,9 @@ button:active {
 .accent {
     color: var(--ui-accent);
 }
-/* An action, apart from the values under it. */
 .accent:not(:last-child) {
     border-bottom: 1px solid var(--ui-separator);
 }
-/* As wide as the tick's ink; the glyph overflows it evenly. */
 .tick {
     position: absolute;
     inset: 0 var(--ui-row-pad) 0 auto;

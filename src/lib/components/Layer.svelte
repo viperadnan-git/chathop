@@ -6,8 +6,8 @@ let {
     covered,
     children,
 }: {
-    /** Another layer is on top. Reaches every MainButton in this one, so it
-     * lets go of Telegram's bottom button. */
+    /** Another layer is on top: every MainButton in this one lets go of
+     * Telegram's. */
     covered: boolean;
     children: Snippet;
 } = $props();

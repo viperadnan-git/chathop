@@ -10,7 +10,6 @@ let {
     value: string;
     options: { value: string; label: string }[];
     label: string;
-    /** As wide as what holds it. */
     stretch?: boolean;
 } = $props();
 
@@ -43,8 +42,7 @@ function pick(next: string) {
 </fieldset>
 
 <style>
-/* A grid, so every segment is as wide as the longest: a switch must not
-   resize the control under the thumb. */
+/* Every segment as wide as the longest, so a switch does not resize it. */
 .ui-segmented {
     position: relative;
     display: inline-grid;
@@ -53,7 +51,6 @@ function pick(next: string) {
     flex-shrink: 0;
     padding: 2px;
     border-radius: var(--ui-r-field);
-    /* See-through: it sits on the page or on a card. */
     background: color-mix(in srgb, var(--ui-text) 8%, transparent);
 }
 .stretch {

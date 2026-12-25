@@ -79,7 +79,6 @@ $effect(() => () => {
 
 <style>
 .ui-main-button {
-    /* Telegram's own. */
     --ui-button: var(--ui-main-button);
     --ui-r-button: var(--ui-r-main-button);
     --ui-weight-button: 500;
@@ -88,7 +87,6 @@ $effect(() => () => {
     bottom: 0;
     z-index: var(--ui-z-bar);
     display: grid;
-    /* Out over the Screen's gutters, to its edges. */
     margin: auto calc(-1 * (var(--ui-safe-right) + var(--ui-gutter))) 0
         calc(-1 * (var(--ui-safe-left) + var(--ui-gutter)));
     padding: var(--ui-main-button-gap)

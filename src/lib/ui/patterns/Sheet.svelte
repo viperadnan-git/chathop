@@ -40,7 +40,6 @@ const layer = openLayer(id);
     background: var(--ui-page);
     animation: sheet-in var(--ui-swift) var(--ui-ease-page);
 }
-/* Holds the focus only until something in it is used. */
 .ui-sheet:focus {
     outline: none;
 }

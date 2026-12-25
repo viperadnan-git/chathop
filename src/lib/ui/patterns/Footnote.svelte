@@ -9,7 +9,6 @@ let {
     children,
 }: {
     tone?: "" | "danger" | "success";
-    /** Still being checked: a spinner before the text. */
     busy?: boolean;
     /** For the field it explains: its `describedby`. */
     id?: string;

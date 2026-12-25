@@ -7,7 +7,6 @@ let { children }: { children: Snippet } = $props();
 <div class="ui-empty-state">{@render children()}</div>
 
 <style>
-/* Fills what the Screen has left. */
 .ui-empty-state {
     flex: 1;
     display: flex;
@@ -15,7 +14,6 @@ let { children }: { children: Snippet } = $props();
     align-items: center;
     justify-content: center;
 }
-/* In the middle of the page, not of its uneven padding. */
 .ui-empty-state:last-child {
     margin-bottom: calc(-1 * var(--ui-screen-end));
 }

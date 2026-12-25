@@ -14,7 +14,6 @@ let {
     placeholder?: string;
     label: string;
     maxlength?: number;
-    /** For a page that is there to fill this field in. */
     autofocus?: boolean;
 } = $props();
 </script>
@@ -65,7 +64,6 @@ textarea {
     resize: none;
     overflow: hidden;
 }
-/* The caret shows focus, as in BotFather. */
 textarea:focus {
     outline: none;
 }

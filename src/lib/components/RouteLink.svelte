@@ -10,10 +10,8 @@ import Chat from "./Chat.svelte";
 import ChatId from "./ChatId.svelte";
 import CopyId from "./CopyId.svelte";
 
-// A source and the chats it forwards to, joined by the rail: rows for a card
-// that the caller brings. The rail is the status, drawn as RoutePath draws it:
-// solid while messages flow, dashed while paused, red where it is broken.
-// Words appear only for what needs the reader.
+// The rail is the status, as in RoutePath: solid while messages flow, dashed
+// while paused, red where broken.
 let {
     sourceChatId,
     sourceName,
@@ -28,21 +26,18 @@ let {
     routes: Route[];
     marks?: (route: Route) => IconName[];
     onopen?: (route: Route) => void;
-    /** Puts a button on each chat that swaps it for another. */
     onchange?: (end: "source" | "destination") => void;
-    /** The detail view: a copyable id on every row in place of the status,
-     * which the page around it already spells out. */
+    /** The detail view: a copyable id on every row in place of the status. */
     ids?: boolean;
 } = $props();
 
-// Every route here shares the source, so any one of them knowing it is
-// unreadable is enough.
+// The routes share the source, so any one knowing it is unreadable is enough.
 const sourceDown = $derived(
     routes.some((r) => failsAt(r, "source")),
 );
 
-/** A disconnected source idles every branch: their own status would only
- * repeat the source's problem in other words. */
+/** A disconnected source idles every branch, so their own status is not
+ * repeated. */
 function noteOf(route: Route): string {
     if (sourceDown || route.status === "active") return "";
     if (route.status === "paused") return "Paused";
@@ -54,11 +49,10 @@ function noteOf(route: Route): string {
 const failsAt = (route: Route, end: "source" | "destination") =>
     !!route.broken?.some((b) => b.end === end);
 
-/** How a stretch of rail is drawn. on: messages flow. off: paused. bad: the
- * side at fault. ok: the side that is not. */
+/** on: messages flow. off: paused. bad: the side at fault. ok: the other
+ * side. */
 type Tone = "on" | "off" | "bad" | "ok";
 
-/** The trunk down to the first of these, which it serves along with the rest. */
 function trunkTone(rest: Route[]): Tone {
     if (sourceDown) return "bad";
     if (rest.some((r) => r.status === "active")) return "on";
@@ -73,7 +67,7 @@ function armTone(route: Route): Tone {
 
 const dashed = (tone: Tone) => tone === "off" || tone === "bad";
 
-// Measured, since rows grow with notes and ids.
+// Measured: rows grow with notes and ids.
 let tree = $state<HTMLElement>();
 type Line = { d: string; tone: Tone; head?: string };
 type Points = [number, number][];
@@ -81,7 +75,7 @@ let lines = $state<Line[]>([]);
 let pulses = $state<Points[]>([]);
 let origin = $state({ x: 0, y: 0 });
 let cycle = $state(0);
-// What was last drawn: the same again restarts every pulse for nothing.
+// Redrawing the same rail would restart every pulse.
 let drawn = "";
 
 const SPEED = 90; // px per second
@@ -93,7 +87,7 @@ const HEAD = 3.5; // px an arrowhead reaches back
 function measure() {
     if (!tree) return;
     const box = tree.getBoundingClientRect();
-    // Screen px to the svg's own px: they differ under zoom or a scale.
+    // Screen px to svg px: they differ under zoom or a scale.
     const k = tree.offsetWidth / box.width || 1;
     const face = tree
         .querySelector(".source .ui-avatar")
@@ -119,8 +113,8 @@ function measure() {
             tone: trunkTone(routes.slice(i)),
         });
         const tone = armTone(route);
-        // A dashed arm off a trunk that goes on starts clear of it, 60° into
-        // its turn, or its first dash lands on the trunk.
+        // A dashed arm starts clear of a trunk that goes on, 60° into its turn,
+        // or its first dash lands on the trunk.
         const clear = dashed(tone) && i < routes.length - 1;
         const start = clear
             ? `${x + R / 2} ${turn + (R * Math.sqrt(3)) / 2}`
@@ -131,7 +125,6 @@ function measure() {
             tone,
         });
         from = turn;
-        // No message has gone there yet, so none is shown going.
         if (tone !== "on" || !route.forwarded) continue;
         const down = y - top;
         longest = Math.max(longest, down + end - x);
@@ -147,7 +140,6 @@ function measure() {
         ]);
     }
 
-    // Solid over dashed: no dash shows on a solid line's end.
     const all = [...trunk, ...arms].sort(
         (a, b) => Number(dashed(b.tone)) - Number(dashed(a.tone)),
     );
@@ -160,13 +152,9 @@ function measure() {
     cycle = longest + REST;
 }
 
-/**
- * Runs a pulse along its path with transform and opacity only, which the
- * compositor animates without repainting. Pulses share one period on the
- * document's clock and leave the source in turn, evenly spaced: leaving
- * together, they would ride the trunk as one dot, and a short first branch
- * would never show its own.
- */
+/** Transform and opacity only, so the compositor animates it. Pulses share
+ * one period and leave the source in turn, or they would ride the trunk as
+ * one dot. */
 function pulse(
     points: Points,
     period: number,
@@ -213,7 +201,6 @@ function pulse(
     };
 }
 
-// A status can change without moving anything: this reruns on the data too.
 $effect(measure);
 
 $effect(() => {
@@ -224,7 +211,6 @@ $effect(() => {
 });
 </script>
 
-<!-- The second line: what needs the reader if anything does, else the id. -->
 {#snippet detail(id: number, note: string, bad: boolean)}
     {#if ids}
         <span class="note id"><CopyId {id} /></span>
@@ -313,10 +299,8 @@ $effect(() => {
 </Item>
 
 <style>
-/* The kit's avatar row: its height, insets and gap. */
 .source,
 .dest {
-    /* Copy, in it, reaches over this. */
     --row-block: 7px;
     --rail-x: calc(var(--ui-row-pad) + var(--ui-avatar) / 2);
     position: relative;
@@ -370,18 +354,14 @@ $effect(() => {
     cursor: pointer;
     transition: background-color var(--ui-swift) var(--ui-ease);
 }
-/*
- * The hit area covers the row, so content sits above it and lets clicks
- * through. CopyId puts `pointer-events: auto` back on itself — it is the one
- * thing in the row that is not the row.
- */
+/* Content sits above the row's hit area and lets clicks through; CopyId
+   turns pointer-events back on for itself. */
 .dest > :global(.chat),
 .dest > :not(.hit) {
     position: relative;
     z-index: var(--ui-z-raised);
 }
-/* Only where there is a hit area to reach: a row that does not open keeps
-   its own buttons. */
+/* Only where there is a hit area to reach. */
 .opens > :global(.chat),
 .opens > :not(.hit) {
     pointer-events: none;
@@ -424,7 +404,6 @@ svg {
 .bad:not(.head) {
     stroke-dasharray: var(--rail-dash);
 }
-/* Starts on the trunk under the source; the animation moves it. */
 .pulse {
     position: absolute;
     width: 8px;
@@ -440,7 +419,6 @@ svg {
         display: none;
     }
 }
-/* Nothing to see under a screen drawn over this one. */
 :global([inert]) .pulse {
     display: none;
 }

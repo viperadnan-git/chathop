@@ -43,7 +43,6 @@ async function step(by: number) {
     return to;
 }
 
-// Under the finger, wherever the list has put it.
 function place(y: number) {
     shift += y - grab - line.getBoundingClientRect().top;
     line.style.transform = `translateY(${shift}px)`;
@@ -164,7 +163,7 @@ async function keydown(event: KeyboardEvent, item: T) {
     /* A drag from it moves the line, not the page. */
     touch-action: none;
 }
-/* Its row renders it: the line is not its parent here. */
+/* :global: its row renders it. */
 :global(.ui-reorder.held) .handle {
     cursor: grabbing;
 }

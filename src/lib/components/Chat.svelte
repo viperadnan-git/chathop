@@ -1,6 +1,4 @@
 <script lang="ts">
-// A chat shown as avatar, name and a caption line. Picker rows and route
-// cards build on it; a new place that shows a chat should too.
 import type { Snippet } from "svelte";
 import ChatAvatar from "./ChatAvatar.svelte";
 
@@ -17,9 +15,7 @@ let {
     name?: string;
     description?: Snippet;
     trailing?: Snippet;
-    /** Greys the name. */
     muted?: boolean;
-    /** Dims the photo. */
     faded?: boolean;
     /** Marks the photo: a forward broke at this chat. */
     fault?: boolean;
@@ -38,7 +34,6 @@ let {
 <style>
 .chat {
     display: flex;
-    /* Centred: one line or two, the text sits level with the avatar. */
     align-items: center;
     gap: 8px;
     min-width: 0;

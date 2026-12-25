@@ -7,8 +7,7 @@ let { accent = false }: { accent?: boolean } = $props();
 <span class={["ui-chevron", { accent }]}><Icon name="next" size={18} /></span>
 
 <style>
-/* In the row's end padding, so text stops at one edge beside it. The box is
-   the arrow's ink; the glyph is wider and overflows it evenly. */
+/* The box is the arrow's ink; the wider glyph overflows it evenly. */
 .ui-chevron {
     position: absolute;
     top: 0;

@@ -1,16 +1,12 @@
-/* The kit's scale and surfaces. Imported here rather than from an entry
-   point, so no entry can load the app without them — missing these makes every
-   component's padding, background and size invalid at once. */
+/* Imported here so no entry can load the app without the kit's tokens. */
 @import "$ui/base.css";
 
 :root {
-    /* The rail joining a source to its destinations, and the skeleton that
-       stands in for it: its stroke, its dash where nothing flows, and arm. */
+    /* The rail joining a source to its destinations. */
     --rail-w: 2px;
     --rail-dash: 3 5;
     --rail-arm: 22px;
     --row-tall: 52px; /* two lines beside an avatar; pitch 53 */
-    /* A chart's lines: drawn, not a gap, so they have to lift off the card
-       rather than sink into it. */
+    /* A chart's lines: they lift off the card rather than sink into it. */
     --chart-line: color-mix(in srgb, var(--ui-text) 13%, transparent);
 }

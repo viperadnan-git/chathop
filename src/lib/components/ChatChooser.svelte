@@ -6,8 +6,8 @@ import SearchField from "$ui/primitives/SearchField.svelte";
 import { impact } from "$ui/telegram/haptics";
 import { CHAT_KINDS } from "../telegram";
 
-// One end of a forward, in a card: Telegram's own list (one button per kind,
-// since request_chat cannot offer both), or a chat typed in.
+// Telegram's own list (request_chat cannot offer both kinds in one button), or
+// a chat typed in.
 let {
     onpick,
     onfind,
@@ -32,7 +32,6 @@ let field: SearchField | undefined = $state();
 
 function choose(option: string) {
     if (option !== "typed") return onpick(option as "channel" | "group");
-    // The field opening in the buttons' place is felt, as a section is.
     impact("soft");
     // Within the tap, or iOS keeps the keyboard shut.
     flushSync(() => (typing = true));
@@ -74,8 +73,6 @@ function find() {
                     status={finding ? "busy" : ""}
                 />
             </div>
-            <!-- One action at a time: nothing typed, the way back; something
-                 typed, the way on. -->
             {#if value.trim()}
                 <IconButton
                     name="source"

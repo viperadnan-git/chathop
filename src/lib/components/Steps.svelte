@@ -7,8 +7,6 @@ export type Step = { icon: IconName; title: string; text: string };
 <script lang="ts">
 import Icon from "$ui/primitives/Icon.svelte";
 
-// Steps in order, joined by the rail RouteLink draws between chats. For a
-// Section.
 let { steps }: { steps: Step[] } = $props();
 </script>
 
@@ -80,7 +78,6 @@ p {
     line-height: 18px;
     text-wrap: pretty;
 }
-/* From one stop to the next, 4px clear of each. */
 .rail,
 svg {
     position: absolute;

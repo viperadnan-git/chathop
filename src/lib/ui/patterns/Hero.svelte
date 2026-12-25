@@ -39,7 +39,6 @@ const id = titleId();
 </div>
 
 <style>
-/* 21px over and under it: the page's gap is the rest. */
 .ui-hero {
     display: flex;
     flex-direction: column;
@@ -50,7 +49,6 @@ const id = titleId();
 .ui-hero:not(:last-child) {
     padding-bottom: calc(21px - var(--ui-section-gap));
 }
-/* As wide as the text may be, for a picture that fills it. */
 .media {
     align-self: stretch;
     display: flex;
@@ -68,7 +66,6 @@ h1 {
     line-height: 30px;
     overflow-wrap: anywhere;
 }
-/* Out of the flow: the title alone is centred. */
 .tag {
     position: absolute;
     display: inline-flex;
@@ -86,7 +83,6 @@ p {
 .action {
     margin-top: 28px;
 }
-/* The picture's own margin is enough. */
 .media + .action {
     margin-top: 0;
 }

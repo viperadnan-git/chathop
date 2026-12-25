@@ -9,7 +9,7 @@ const noise = (n: number) => {
     return x - Math.floor(x);
 };
 
-/** Telegram's spoiler: specks placed by index, so only the length shows. */
+/** Specks placed by index, so only the length shows. */
 function specks(length: number) {
     const width = length * CHAR;
     const paths = LEVELS.map(() => "");
@@ -33,7 +33,7 @@ let {
 }: {
     value: string;
     icon?: IconName;
-    /** Takes taps: the first shows the value, the next calls this. */
+    /** The first tap shows the value, the next calls this. */
     oncopy?: () => void;
 } = $props();
 
@@ -84,11 +84,10 @@ const mask = $derived(specks(value.length));
     border-radius: var(--ui-r-button);
     background: var(--ui-inset);
 }
-/* A field in the card, not a row of it. */
 .ui-secret-field:last-child {
     margin-bottom: var(--ui-row-pad);
 }
-/* What is left of a Row's slot and gap, so text starts on its icon column. */
+/* A Row's slot and gap, less the inset, so text starts on its icon column. */
 .icon {
     flex: none;
     display: grid;

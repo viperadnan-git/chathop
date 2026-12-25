@@ -1,8 +1,6 @@
 <script lang="ts">
 import Icon from "$ui/primitives/Icon.svelte";
 
-// What the bot does, as a picture: one post, and how it can arrive in three
-// chats. Joined by the rail RouteLink draws between real ones.
 type Part = "photo" | "text" | "link" | "added";
 
 const POST: Part[] = ["photo", "text", "link"];
@@ -67,7 +65,6 @@ const COPIES: { label: string; parts: Part[] }[] = [
     display: flex;
     flex-direction: column;
 }
-/* A message bubble: square where its tail would be. */
 .post {
     display: flex;
     flex-direction: column;
@@ -117,7 +114,6 @@ svg {
     stroke-linecap: round;
     stroke-linejoin: round;
 }
-/* On one line, whatever the height of the post over it. */
 .label {
     margin-top: auto;
     padding-top: 8px;
@@ -126,7 +122,6 @@ svg {
     line-height: 16px;
     text-align: center;
 }
-/* Once, as the page opens: the copies land in turn. */
 @media (prefers-reduced-motion: no-preference) {
     .copy {
         animation: land 0.4s var(--ui-ease-out) both;

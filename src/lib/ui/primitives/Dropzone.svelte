@@ -16,13 +16,10 @@ let {
 }: {
     file?: File | null;
     label: string;
-    /** A line under the picture, in the same frame. */
     caption?: string;
     accept?: string;
-    /** Uploading: the picture is blurred. */
     busy?: boolean;
-    /** Under the frame: a pill Button. Gets the function that opens the
-     * picker. */
+    /** Under the frame. Gets the function that opens the picker. */
     action?: Snippet<[() => void]>;
     onchange?: (file: File | null) => void;
     /** A file it did not take. It shows nothing itself: say so. */
@@ -69,7 +66,6 @@ async function take(next?: File) {
     selection();
     onchange?.(next);
     await tick();
-    // The picker gives way to the menu's button.
     if (held) button?.focus();
 }
 
@@ -103,8 +99,8 @@ async function clear() {
             {:else}
                 <Icon name="camera" size={28} />
             {/if}
-            <!-- Both lie invisible over the target and take the tap and the
-                 drop: the picker while it is empty, then the menu's button. -->
+            <!-- Invisible over the target, for the tap and the drop: the
+                 picker while empty, then the menu's button. -->
             <input
                 bind:this={input}
                 type="file"
@@ -191,7 +187,6 @@ async function clear() {
 .filled .target {
     border-color: transparent;
 }
-/* Out over the border and the frame. */
 img {
     position: absolute;
     inset: -3px;
@@ -202,7 +197,6 @@ img {
 .busy img {
     filter: blur(15px);
 }
-/* Over its menu's scrim. */
 .open {
     z-index: var(--ui-z-dialog);
 }
@@ -219,7 +213,6 @@ button {
     outline: 2px solid var(--ui-accent);
     outline-offset: 2px;
 }
-/* The press tint, over the fill or the picture. */
 .target::after {
     content: "";
     position: absolute;

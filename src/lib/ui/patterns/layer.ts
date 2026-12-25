@@ -14,7 +14,6 @@ globalThis.addEventListener?.(
     true,
 );
 
-/** Takes the focus in when it opens, and gives it back when it closes. */
 function focus(layer: HTMLElement) {
     const at = document.activeElement as HTMLElement | null;
     const opener = openerOf(at);
@@ -39,8 +38,8 @@ function focus(layer: HTMLElement) {
     };
 }
 
-/** What makes an element a page over the page. What is under it must be
- * inert. Named by its Hero. */
+/** Makes an element a page over the page. What is under it must be inert.
+ * Named by its Hero. */
 export function openLayer(id: string) {
     setContext(TITLE, `${id}-title`);
     return {

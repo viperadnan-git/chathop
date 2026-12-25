@@ -18,26 +18,23 @@ let {
 }: {
     value?: string;
     placeholder?: string;
-    /** The placeholder, unless it says something else. */
     label?: string;
     name?: string;
-    /** error: a mark in the magnifier's place. busy: a spinner in the clear
-     * button's. */
+    /** error: a mark for the magnifier. busy: a spinner for the clear
+     * button. */
     status?: "" | "error" | "busy";
     /** The id of the text that explains an error. */
     describedby?: string;
-    /** For a page that is there to fill this field in. */
     autofocus?: boolean;
-    /** Who was found: an Avatar in the magnifier's place. Holds the text as
-     * it is until it is cleared. */
+    /** Who was found: an Avatar for the magnifier. Locks the text until
+     * cleared. */
     found?: Snippet;
     oninput?: (value: string) => void;
 } = $props();
 
 let input: HTMLInputElement;
 
-/** For a field shown by a tap: called within it, or iOS keeps the keyboard
- * shut. */
+/** Call within the tap that shows the field, or iOS keeps the keyboard shut. */
 export const focus = () => input.focus();
 
 function set(next: string) {
@@ -104,8 +101,6 @@ function set(next: string) {
     color: var(--ui-muted);
     cursor: text;
 }
-/* An icon's box with a field's inset on both sides; the icon stands a little
-   right of the middle. */
 .icon {
     flex: none;
     display: flex;
@@ -140,7 +135,6 @@ input {
 input::-webkit-search-cancel-button {
     appearance: none;
 }
-/* The caret shows focus, as in BotFather. */
 input:focus {
     outline: none;
 }
@@ -148,7 +142,6 @@ input:focus {
     flex: none;
     display: grid;
 }
-/* In one place: each fades as the other takes it. */
 button,
 .spinner {
     grid-area: 1 / 1;

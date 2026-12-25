@@ -1,8 +1,5 @@
 import { escapeHtml } from "./text.js";
 
-// What happened to a chat, how its forwards start again, and the button for it.
-// The button opens the forward, where the app adds the bot back or swaps the
-// chat.
 const NOTICES = {
     removed: [
         (chat) => `I was removed from ${chat}`,
@@ -46,17 +43,14 @@ const NOTICES = {
     ],
 };
 
-/** Why a chat stopped a forward and what starts it again, as plain text. */
 export function stopReason(status, chat) {
     const [happened, next] = NOTICES[status];
     return { happened: `${happened(chat)}.`, next };
 }
 
-/**
- * What an owner is told when a chat stops their forwards: the message, as HTML,
- * and its button's label. `to` and `from`: the ids at the other end of the
- * forwards it was the source and the destination of. `name`: an id's name.
- */
+/** The message, as HTML, and its button's label. `to` and `from`: the ids at
+ * the other end of the forwards it was the source and the destination of.
+ * `name`: an id's name. */
 export function stoppedNotice({ chatId, status, to, from, name }) {
     const bold = (text) => `<b>${escapeHtml(text)}</b>`;
     const some = (ids) =>

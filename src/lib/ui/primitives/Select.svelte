@@ -17,7 +17,7 @@ let {
     options: { value: string; label: string }[];
     label: string;
     icon?: IconName;
-    /** A line in a card, its value at the end, not a pill beside a heading. */
+    /** A line in a card, not a pill beside a heading. */
     row?: boolean;
     /** Over the values: a way to add one. */
     action?: { label: string; onclick: () => void };
@@ -115,7 +115,7 @@ const items = $derived([
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    /* The arrow's ink; the glyph is wider and overflows it evenly. */
+    /* The box is the arrow's ink; the wider glyph overflows it evenly. */
     width: 10px;
     height: 10px;
     color: var(--ui-caret);
@@ -126,7 +126,6 @@ const items = $derived([
     position: absolute;
     inset: calc((var(--ui-pill) - var(--ui-row)) / 2) 0;
 }
-/* Over its menu's scrim. */
 .ui-select[aria-expanded="true"] {
     z-index: var(--ui-z-dialog);
 }

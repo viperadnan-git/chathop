@@ -1,5 +1,3 @@
-// A broadcast: who gets it, how often, and how it ends.
-
 import { beforeEach, test } from "bun:test";
 import assert from "node:assert/strict";
 import { message } from "./helpers/data.js";
@@ -35,7 +33,6 @@ const press = (action, from = ADMIN) =>
     });
 const broadcast = () =>
     sqlite.query("SELECT id, status, sent, failed FROM broadcasts").get() ?? {};
-/** Everyone the copy reached, the admin's preview left out. */
 const reached = () =>
     sent("copyMessage")
         .map((m) => m.chat_id)
@@ -43,7 +40,6 @@ const reached = () =>
 const lastReply = () => sent("sendMessage").at(-1).text;
 const statusOf = (id) =>
     sqlite.query("SELECT status FROM users WHERE user_id = ?").get(id).status;
-/** Runs the worker, a second at a time, until the job is gone. */
 async function finish() {
     for (let i = 0; i < 50 && jobs().length; i++) {
         isDue();
@@ -152,7 +148,6 @@ test("the blocked, the opted out and the admin are left out", async () => {
     await say(4, "/news on");
     await say(4, "/news");
     assert.match(lastReply(), /News is on/);
-    // Someone never seen before can opt out too.
     await say(9, "/news off");
 
     await start();
@@ -277,7 +272,6 @@ test("a second one waits for the first", async () => {
         /Another one is still going out/,
     );
     await finish();
-    // Still a draft, so it can go now.
     await send(second.id);
     assert.equal(jobs().length, 1);
 });
@@ -308,6 +302,5 @@ test("the outcome is told even if telling it failed the first time", async () =>
     assert.equal(reached().length, 2);
     const told = sent("sendMessage").filter((m) => m.text.startsWith("Done"));
     assert.match(told.at(-1).text, /Done\. I sent it to <b>2 people<\/b>/);
-    // Asked twice, answered once: the first was refused.
     assert.equal(told.length, 2);
 });

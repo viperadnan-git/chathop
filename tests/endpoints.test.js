@@ -1,5 +1,3 @@
-// What the Mini App may ask for, and on whose behalf.
-
 import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
@@ -45,7 +43,6 @@ const refused = (promise, code) =>
         return true;
     });
 const allRoutes = () => sqlite.query("SELECT * FROM routes").all();
-/** An endpoint that queues its work: the job is run, and getOp asked. */
 const settle = async (name, input, userId = ME) => {
     const { op } = await call(name, input, userId);
     await runJobs();
@@ -55,7 +52,6 @@ const settle = async (name, input, userId = ME) => {
 test("every endpoint refuses a stranger", async () => {
     await store.setAdmin(ME);
     await store.setPrivate(true);
-    // pickButtons looks at the role first.
     const input = { role: "source" };
     for (const [name, endpoint] of Object.entries(endpoints)) {
         await refused(endpoint(input, {}), "NO_USER");
@@ -285,7 +281,6 @@ test("an op is its owner's, and a job run twice ends the same", async () => {
     await runJobs();
     const first = await call("getOp", { id: op });
     assert.equal(first.route.destChatId, -2);
-    // Tapped twice: the second op finds the forward made.
     const again = await call("addRoute", { sourceChatId: -1, destChatId: -3 });
     const twin = await call("addRoute", { sourceChatId: -1, destChatId: -3 });
     await runJobs();
@@ -336,7 +331,6 @@ test("a refresh is an op that answers with the list", async () => {
 test("one user cannot spend the bot's calls to Telegram", async () => {
     for (let i = 0; i < 6; i++) await call("refreshChats", {});
     await refused(call("refreshChats", {}), "RATE_LIMITED");
-    // Someone else is not held to it.
     await call("refreshChats", {}, OTHER);
 });
 

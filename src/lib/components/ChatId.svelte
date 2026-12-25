@@ -13,7 +13,6 @@ const parts = $derived(
 >
 
 <style>
-/* A caption: its size and colour are the line's it sits in. */
 .digits {
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.02em;
@@ -22,8 +21,7 @@ const parts = $derived(
     text-overflow: ellipsis;
 }
 
-/* The -100 channel prefix is the same on every chat, so it carries no
-   information and is dimmed to let the part that does stand out. */
+/* The -100 prefix is on every channel, so it is dimmed. */
 .digits .pre {
     opacity: 0.65;
 }

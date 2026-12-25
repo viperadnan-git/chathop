@@ -2,8 +2,7 @@
 import Item from "$ui/patterns/Item.svelte";
 import Shimmer from "$ui/patterns/Shimmer.svelte";
 
-// The shape a RouteLink will be: same paddings and sizes, so nothing moves
-// when the real list replaces this.
+// Same paddings and sizes as RouteLink, so nothing moves when the list arrives.
 let { destinations = 1 }: { destinations?: number } = $props();
 </script>
 
@@ -30,7 +29,6 @@ let { destinations = 1 }: { destinations?: number } = $props();
     min-height: var(--row-tall);
     padding: 7px var(--ui-row-pad);
 }
-/* An arm past the middle of the source's avatar. */
 .indent {
     padding-left: calc(
         var(--ui-row-pad) + var(--ui-avatar) / 2 + var(--rail-arm)

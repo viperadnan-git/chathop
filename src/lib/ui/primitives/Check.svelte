@@ -45,7 +45,6 @@ let {
 {/if}
 
 <style>
-/* On the page, not in a card: its box starts on a note's edge. */
 .page {
     position: relative;
     display: inline-flex;
@@ -64,14 +63,12 @@ input {
     margin: 0;
     opacity: 0;
 }
-/* All of the row, whose text is not a label. */
 .row input {
     inset: 0;
     width: 100%;
     height: 100%;
     cursor: pointer;
 }
-/* One line tall, so it stays on the first. */
 .box {
     flex: none;
     display: grid;

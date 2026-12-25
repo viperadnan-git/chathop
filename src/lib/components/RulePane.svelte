@@ -78,13 +78,10 @@ let {
     pane: Pane;
     config: RouteConfig;
     from: string;
-    /** Another pane is on top. */
     covered?: boolean;
     dirty: boolean;
     saving: boolean;
-    /** The whole destination, from whichever page the edit was made on. */
     onsave: () => void;
-    /** The rows of a page the editor fills itself. */
     children?: Snippet;
 } = $props();
 

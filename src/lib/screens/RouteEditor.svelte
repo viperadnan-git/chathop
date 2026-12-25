@@ -78,24 +78,19 @@ let {
     refreshing: boolean;
 } = $props();
 
-// Read once on purpose: the parent keys this component on route.id, so a
-// different route remounts rather than reusing this state. untrack says so
-// to the compiler, which otherwise warns about the one-time read.
+// Read once on purpose: the parent keys this component on route.id.
 const seed = untrack(() => withDefaults(route.config));
 let openedConfig = $state<RouteConfig>(seed);
-// The version this form was filled from, and so the one a save is made over.
-// Not the list's: that can move on under an edit, and the save would then
-// pass for one made over the newer route.
+// The version this form was filled from. Not the list's: that can move on under
+// an edit, and a stale save would pass for a fresh one.
 let openedVersion = $state(untrack(() => route.version));
-// Its own copy: withDefaults is deep, so editing one is not editing the other.
 let config = $state<RouteConfig>(withDefaults(seed));
 let saving = $state(false);
 let switching = $state(false);
 const busy = $derived(saving || switching);
 
-// Asked for once the screen is up, and never waited for: the editor works
-// without it, so a failure only leaves the section out.
-// undefined: still asking. null: it failed.
+// Optional: a failure only leaves the section out. undefined: still asking.
+// null: it failed.
 const asked = query(() => ({
     key: ["stats", route.id],
     fn: () => api.routeStats(route.id),
@@ -110,11 +105,9 @@ const changed = $derived(relativeTime(route.updatedAt));
 const delivered = $derived(relativeTime(route.lastForwardedAt ?? undefined));
 
 const serverActive = $derived(route.status === "active");
-// The switch writes over it until the server's own changes.
 let active = $derived(serverActive);
 
-// An empty box and an absent field are the same stored config, so typing a
-// character and deleting it is not an edit.
+// An empty box and an absent field are the same stored config.
 const fingerprint = (config: RouteConfig) =>
     JSON.stringify(config, (_, v) => (v === "" ? undefined : v));
 
@@ -124,9 +117,8 @@ const dirty = $derived(fingerprint(snapshot) !== opened);
 
 $effect(() => ondirty(dirty));
 
-// A cached launch paints the list before the server answers, so this screen
-// can open on a config that is already out of date. Re-seeded only while
-// nothing is pending: a save then posts what the server holds, plus the edit.
+// A cached launch can open this on an outdated config. Re-seeded only while
+// nothing is pending.
 $effect(() => {
     if (dirty || saving) return;
     openedVersion = route.version;
@@ -140,7 +132,6 @@ const stopped = $derived(isStopped(route.status));
 
 const FIXABLE = ["removed", "no_rights", "not_admin", "gone"];
 const fixable = $derived(FIXABLE.includes(route.status));
-// One end at fault can be swapped out; with both, there is nothing to keep.
 const brokenEnd = $derived.by(() => {
     const ends = new Set((route.broken ?? []).map((b) => b.end));
     return ends.size === 1 ? [...ends][0] : null;
@@ -157,7 +148,6 @@ const repairs = $derived(
         })),
 );
 
-// The chat being connected, so one row waits without the others going quiet.
 let fixing = $state<number | "chooser" | null>(null);
 
 async function fix(
@@ -180,7 +170,6 @@ async function fix(
     }
 }
 
-// Without the blank rules a save drops, so no summary counts them.
 const kept = $derived(pruneConfig(config));
 const transforms = $derived(hasCaptionTransform(kept));
 const conflict = $derived(
@@ -212,8 +201,7 @@ const unfinished = $derived(
         .join(" "),
 );
 
-// Leaves the status alone: resuming a paused destination would start
-// delivering, which is not what "reset the settings" implies.
+// Leaves the status alone: resuming would start delivering.
 const DEFAULTS = JSON.stringify(defaultConfig());
 const isDefault = $derived(JSON.stringify(snapshot) === DEFAULTS);
 
@@ -232,14 +220,12 @@ async function reset() {
 async function refused(e: unknown) {
     await alert("Could not save", api.message(e));
     // Saved again as it is, this edit would undo the change it lost to.
-    // Let go of, the form takes up the newer route the parent has loaded.
     if (e instanceof api.ApiError && e.code === "CONFLICT")
         config = withDefaults(openedConfig);
 }
 
 async function save() {
     if (busy) return;
-    // Said on the tap: the page that explains it may not be the one open.
     if (conflict || incomplete) {
         await alert(
             "Not saved yet",
@@ -250,15 +236,13 @@ async function save() {
         return;
     }
     saving = true;
-    // The fields stay editable while this is in flight.
     const sent = $state.snapshot(config) as RouteConfig;
     try {
         await onsave({
             version: openedVersion,
             config: pruneConfig(sent),
         });
-        // What was saved is the new baseline, or Save stays lit and
-        // backing out asks about changes already written.
+        // What was saved is the new baseline, or Save stays lit.
         openedConfig = withDefaults(sent);
         openedVersion = route.version;
         toast("Saved");
@@ -269,8 +253,7 @@ async function save() {
     }
 }
 
-/** The switch acts at once, as a switch does. It sends the status alone,
- * so an edit in progress stays unsaved. */
+/** Sends the status alone, so an edit in progress stays unsaved. */
 async function setActive(on: boolean) {
     switching = true;
     try {
@@ -312,14 +295,12 @@ const subtitle = $derived.by(() => {
             return "I need access to both chats again.";
         // Either end may be the one: do not name the wrong chat.
         if (fixable && !brokenEnd) return `${statusLabel(route.status)}.`;
-        // It stopped over the destination, which works again since.
         if (brokenEnd === "source" && !ABSENT.includes(route.status))
             return `I can't read ${from} any more.`;
         const { happened, next } = stopReason(
             route.status,
             brokenEnd === "source" ? from : to,
         );
-        // What I can repair has its own section under this.
         return fixable ? happened : `${happened} ${next}`;
     }
     if (!serverActive) return "Nothing is sent until you switch it back on.";
@@ -344,8 +325,7 @@ const addedText = $derived(
             : "None",
 );
 
-/** What is wrong, and the ways out, each with the page it is on unless that
- * is the one being read. */
+/** What is wrong and the ways out, each with its page unless that is open. */
 function conflictText(on: "editor" | "delivery" | "caption") {
     const away = on !== "delivery";
     const off = [
@@ -480,7 +460,7 @@ function conflictText(on: "editor" | "delivery" | "caption") {
         </Section>
     {/if}
 
-    <!-- An unfinished one blocks the save even while nothing uses it. -->
+    <!-- An unfinished rule blocks the save even while nothing uses it. -->
     {#if !config.caption.strip || badReplacements}
         <Section>
             {@render paneRow("replace", count(kept.caption.replace.length), !!badReplacements)}

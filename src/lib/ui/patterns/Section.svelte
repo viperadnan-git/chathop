@@ -14,11 +14,9 @@ let {
     trailing?: Snippet;
     /** Closer to the section above: settings that belong together. */
     tight?: boolean;
-    /** Squarer corners: a token, a form of several fields, a list of what
-     * was made here. */
+    /** Squarer corners, for a token, a form or a list of what was made here. */
     compact?: boolean;
     children: Snippet;
-    /** Footnotes, under the card. */
     note?: Snippet;
 } = $props();
 </script>
@@ -35,12 +33,11 @@ let {
 </section>
 
 <style>
-/* A column of its own: a card's and a note's margins never collapse. */
+/* Its own column, so margins never collapse. */
 .ui-section {
     display: flex;
     flex-direction: column;
 }
-/* A note's own room is all there is between two tight sections. */
 .tight:not(:first-child) {
     margin-top: calc(var(--ui-note-gap) - var(--ui-section-gap));
 }
@@ -78,7 +75,6 @@ h2 {
 .compact {
     border-radius: var(--ui-r-card-compact);
 }
-/* The last row keeps the room of its separator. */
 .ui-card:has(> :global(:is(.ui-row, .ui-item):last-child)) {
     margin-bottom: 1px;
 }

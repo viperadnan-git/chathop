@@ -14,7 +14,6 @@ beforeEach(() => {
     fake.MainButton = {
         setParams: (params) => {
             const { text } = params;
-            // As the real one does.
             if (text !== undefined && (!text.trim() || text.trim().length > 64))
                 throw Error("WebAppBottomButtonParamInvalid");
             Object.assign(fake.params, params);
@@ -138,7 +137,6 @@ test("the secondary button is text on the bar, at its side", () => {
     secondaryButton({ ...state, disabled: true }, app);
     expect(app.second.text_color).toBe("#888888");
     expect(app.second.position).toBe("left");
-    // The main one is untouched.
     expect(app.params).toEqual({});
     secondaryButton(null, app);
     expect(app.second.is_visible).toBe(false);

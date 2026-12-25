@@ -4,9 +4,8 @@ import type { Route } from "../types";
 
 export type Role = "source" | "destination";
 
-/** What the picker is for: a new forward, another destination for a source,
- * or one end of an existing route replaced. A new way to choose chats is a
- * new kind here, not a new screen. */
+/** A new forward, another destination for a source, or one end of a route
+ * replaced. */
 export type PickMode =
     | { kind: "new" }
     | { kind: "add"; source: PickedChat }
@@ -54,7 +53,6 @@ let {
 const other = (role: Role): Role =>
     role === "source" ? "destination" : "source";
 
-/** The end decided already: shown, not picked. */
 const kept: Role | null = $derived(
     mode.kind === "add"
         ? "source"
@@ -62,7 +60,6 @@ const kept: Role | null = $derived(
           ? other(mode.end)
           : null,
 );
-/** The end being chosen; in a new forward, the first of two. */
 const open: Role = $derived(kept ? other(kept) : "source");
 
 const copy = $derived(
@@ -92,7 +89,6 @@ const source = $derived(
 const dest = $derived(
     kept === "destination" && mode.kind === "swap" ? mode.dest : pickedDest,
 );
-// The chat a swap replaces.
 const current = $derived(
     mode.kind === "swap"
         ? mode.end === "source"
@@ -104,7 +100,6 @@ const current = $derived(
 let asking = $state<Role | null>(null);
 let waiting = $state<Role | null>(null);
 let error = $state("");
-// At the limit of forwards: the way on is the project itself.
 let full = $state(false);
 let creating = $state(false);
 let finding = $state<Role | null>(null);
@@ -138,18 +133,17 @@ async function choose(role: Role, kind: Kind) {
     error = "";
     waiting = role;
     try {
-        // Opening the list forgets this end, on both sides, so the screen
-        // shows what is true and the wait below has something to wait for.
+        // Opening the list forgets this end on both sides, so the wait below
+        // has something to wait for.
         const buttons = await api.pickButtons(role);
         if (role === "source") pickedSource = null;
         else pickedDest = null;
 
         const picked = await requestChat(buttons[kind]);
         if (picked === "unsupported") error = TOO_OLD;
-        // `unknown` means Telegram never said: the server is the only witness.
+        // `unknown`: Telegram never said, so ask the server.
         else if (picked !== "cancelled") {
             await settle(role);
-            // The outcome of the pick, as a typed chat has from run().
             notify(error ? "error" : "success");
         }
     } catch (e) {
@@ -182,7 +176,7 @@ async function settle(role: Role) {
     }
 }
 
-/** A chat typed rather than picked: I have to be in it already. */
+/** I have to be in it already. */
 async function find(role: Role, input: string) {
     if (finding) return;
     finding = role;
@@ -200,7 +194,6 @@ async function find(role: Role, input: string) {
     }
 }
 
-/** The end still to choose, if any. */
 function next(): Role | null {
     if (!source) return "source";
     return dest ? null : "destination";
@@ -257,7 +250,6 @@ async function startOver() {
                 onclick={() => (asking = role)}
             />
         {/snippet}
-        <!-- A kept end is shown, not chosen: nothing to change. -->
         <Row
             label={chosen.name || "Unnamed chat"}
             strong

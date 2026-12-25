@@ -3,7 +3,6 @@ import Icon from "$ui/primitives/Icon.svelte";
 import { notify } from "$ui/telegram/haptics";
 import { copyText } from "../telegram";
 
-// A small glyph after a line of text that copies `text`.
 let { text, label }: { text: string; label: string } = $props();
 
 let copied = $state(false);
@@ -30,8 +29,7 @@ async function copy(event: MouseEvent) {
 </button>
 
 <style>
-/* An 11px glyph draws about the height of the text. The tap area starts at the
-   text's end, so the text is not covered. */
+/* Starts at the text's end, so the text is not covered. */
 .copy {
     position: relative;
     display: flex;
@@ -47,7 +45,6 @@ async function copy(event: MouseEvent) {
     pointer-events: auto;
     transition: color var(--ui-quick) var(--ui-ease);
 }
-/* As tall as its row: over the line above and through the row's padding. */
 .copy::before {
     content: "";
     position: absolute;

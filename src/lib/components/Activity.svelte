@@ -28,21 +28,18 @@ let {
     hour = 0,
     period = $bindable(),
 }: {
-    /** undefined: not here yet, so the chart and counts are drawn as blanks. */
+    /** undefined: still loading, drawn as blanks. */
     doc: StatsDoc | undefined;
     hour?: number;
     period: Period;
 } = $props();
 
-// Blank while loading: the real layout, empty, so nothing moves on arrival.
 const loading = $derived(doc === undefined);
 const list = $derived(bars(doc ?? null, period, hour));
-// What is not delivered has a scale of its own: a few stay visible beside
-// thousands delivered.
+// Undelivered has its own scale, to stay visible beside thousands delivered.
 const peak = $derived(Math.max(...list.map((b) => b.sent + b.skipped)));
 const worst = $derived(Math.max(...list.map((b) => b.failed)));
 
-// A picked bar belongs to its period: switching periods lets go of it.
 let picked = $state<{ period: Period; i: number } | null>(null);
 const at = $derived(picked?.period === period ? picked.i : null);
 const shown = $derived(at === null ? total(list) : list[at]);
@@ -187,13 +184,12 @@ const said = (bar: Bar, i: number) =>
     display: flex;
     justify-content: space-between;
     gap: 6px;
-    /* The rule the peak reaches. */
     border-top: 1px solid var(--chart-line);
 }
 .plot.dense {
     gap: 2px;
 }
-/* The baseline: what arrived stands on it, what did not hangs from it. */
+/* Delivered stands on the baseline, undelivered hangs from it. */
 .plot::after {
     content: "";
     position: absolute;
@@ -231,13 +227,11 @@ const said = (bar: Bar, i: number) =>
 }
 .down {
     height: var(--down);
-    /* Clear of the baseline. */
     margin-top: 3px;
 }
 .mark {
     min-height: 2px;
 }
-/* Rounded at the data end, square at the baseline. */
 .down .mark {
     border-radius: 0 0 4px 4px;
 }

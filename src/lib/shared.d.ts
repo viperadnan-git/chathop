@@ -1,6 +1,4 @@
-// The `$config` and `$status` aliases point at the bot's own JavaScript
-// modules, so the config shape is defined once. These declarations give them
-// types on the front-end side; the shapes live in ./config-types.
+// Types for the bot's own JavaScript modules behind `$config` and `$status`.
 declare module "$config" {
     import type {
         MatchTarget,
