@@ -14,8 +14,6 @@ const parts = $derived(
 
 <style>
 .digits {
-    color: var(--ui-text);
-    font-size: var(--ui-id);
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.02em;
     white-space: nowrap;
@@ -23,10 +21,8 @@ const parts = $derived(
     text-overflow: ellipsis;
 }
 
-/* The -100 channel prefix is the same on every chat, so it carries no
-   information and is dimmed to let the part that does stand out. */
+/* The -100 prefix is on every channel, so it is dimmed. */
 .digits .pre {
-    color: var(--ui-muted);
     opacity: 0.65;
 }
 </style>

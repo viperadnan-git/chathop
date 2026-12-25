@@ -1,8 +1,8 @@
 import { api } from "sdk";
 import { botId } from "./app.js";
-import { ABSENT, classify } from "./health.js";
 import { stopRoutes } from "./notify.js";
 import { cannotPost, isPresent, postVerdict } from "./rights.js";
+import { ABSENT, classify } from "./shared/health.js";
 import * as store from "./store.js";
 
 const whyNot = (error) => {

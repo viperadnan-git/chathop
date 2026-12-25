@@ -8,21 +8,17 @@ import {
     hasCaptionTransform,
     MAX_RULES,
     parseConfig,
-} from "../tgcloud/lib/config.js";
-import {
-    explain,
-    mediaKind,
-    passes,
-} from "../tgcloud/lib/forwarding/filters.js";
-import { linear, Unsupported } from "../tgcloud/lib/forwarding/linear.js";
+} from "../tgcloud/lib/shared/config.js";
+import { explain, mediaKind, passes } from "../tgcloud/lib/shared/filters.js";
+import { linear, Unsupported } from "../tgcloud/lib/shared/linear.js";
 import {
     checkPattern,
     complexity,
     test as matches,
     matchSpans,
     TooSlow,
-} from "../tgcloud/lib/forwarding/regex.js";
-import { applyCaption } from "../tgcloud/lib/forwarding/transforms.js";
+} from "../tgcloud/lib/shared/regex.js";
+import { applyCaption } from "../tgcloud/lib/shared/transforms.js";
 
 test("media kinds", () => {
     const photo = { photo: [{ file_id: "x" }], chat: { id: 1 }, message_id: 2 };

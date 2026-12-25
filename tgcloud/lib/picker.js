@@ -1,8 +1,8 @@
 import { api } from "sdk";
 import { canBotPost, reconcileChat } from "./access.js";
 import { capturePhoto } from "./photos.js";
+import { chatTitle, escapeHtml } from "./shared/text.js";
 import * as store from "./store.js";
-import { chatTitle, escapeHtml } from "./text.js";
 
 /**
  * The native chat picker. savePreparedKeyboardButton hands the app an id,

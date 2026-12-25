@@ -1,10 +1,32 @@
-// Every screen is a Loc with an address: parse() and path() must round-trip
-// it, so a reload or a deep link restores the whole stack. Add a screen here,
-// and to the round trip in tests/router.test.js.
+// parse() and path() must round-trip every Loc, so a reload or deep link
+// restores the stack. Add a new screen to tests/router.test.js too.
 
-export type Pane = "allow" | "block" | "replace" | "text" | "test" | "reasons";
-/** The panes that edit the config; `reasons` only reads. */
-export type RulePane = Exclude<Pane, "reasons">;
+const PANES = [
+    "delivery",
+    "filters",
+    "caption",
+    "allow",
+    "block",
+    "replace",
+    "text",
+    "test",
+    "activity",
+] as const;
+export type Pane = (typeof PANES)[number];
+
+/** The page a pane belongs to, which stays under a rule pane. */
+export const PAGE_OF: Partial<
+    Record<Pane, "delivery" | "filters" | "caption" | "activity">
+> = {
+    activity: "activity",
+    delivery: "delivery",
+    filters: "filters",
+    allow: "filters",
+    block: "filters",
+    caption: "caption",
+    text: "caption",
+    replace: "caption",
+};
 
 export type Loc =
     | { name: "settings" | "help" | "bot" | "stats" }
@@ -13,15 +35,6 @@ export type Loc =
     | { name: "route"; id: string; pane: Pane | null };
 
 const TOP = ["settings", "help", "pick", "bot", "stats"] as const;
-
-const PANES: readonly string[] = [
-    "allow",
-    "block",
-    "replace",
-    "text",
-    "test",
-    "reasons",
-];
 
 export function parse(path: string = location.pathname): Loc {
     const parts = path
@@ -34,7 +47,9 @@ export function parse(path: string = location.pathname): Loc {
         return {
             name: "route",
             id: parts[1],
-            pane: PANES.includes(parts[2]) ? (parts[2] as Pane) : null,
+            pane: (PANES as readonly string[]).includes(parts[2])
+                ? (parts[2] as Pane)
+                : null,
         };
     }
     if (
@@ -64,27 +79,29 @@ function path(loc: Loc): string {
 export const href = (loc: Loc) =>
     `${path(loc)}${location.search}${location.hash}`;
 
-/** Which screen a location is drawn by: a rule pane is its editor's. */
 export const layerKey = (loc: Loc) =>
     loc.name === "route" ? `/route/${loc.id}` : path(loc);
 
 export const needsRoutes = (loc: Loc) => loc.name !== "help";
 
-/** Drawn as a sheet over whatever is under it, rather than as a page. */
 export const isOverlay = (loc: Loc) =>
     loc.name !== "settings" && loc.name !== "help";
 
-// Every screen under the top stays mounted, so the browser has nothing to
-// restore and must not try.
+// Every screen stays mounted, so there is no scroll to restore.
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
-/**
- * Each history entry carries the whole stack up to itself, so a popstate — or
- * a reload — knows every screen that is open, not just the top one.
- */
+/** Each history entry carries the whole stack, so a popstate or a reload
+ * knows every open screen. */
 type Entry = { stack: Loc[] };
 
-let stack: Loc[] = (history.state as Partial<Entry> | null)?.stack ?? [parse()];
+/** An older build may have written the entry, with a pane that is gone
+ * since. */
+const restore = (state: unknown): Loc[] =>
+    (state as Partial<Entry> | null)?.stack?.map((loc) => parse(path(loc))) ?? [
+        parse(),
+    ];
+
+let stack: Loc[] = restore(history.state);
 
 export const currentStack = () => stack;
 
@@ -98,15 +115,33 @@ export function push(loc: Loc) {
     history.pushState({ stack } satisfies Entry, "", href(loc));
 }
 
-export const back = () => history.back();
+function pathTo(loc: Loc): Loc[] {
+    if (loc.name !== "route" || !loc.pane) return [loc];
+    const page = PAGE_OF[loc.pane];
+    return [
+        { ...loc, pane: null },
+        ...(page && page !== loc.pane ? [{ ...loc, pane: page }] : []),
+        loc,
+    ];
+}
 
-/** Undoes a popstate the app refused: `steps` back is negative. */
+/** Writes the stack into the entry. A link that opened a sheet gets the
+ * screens it is opened from, to go back to. */
+export function start() {
+    const last = stack[stack.length - 1];
+    if (!isOverlay(stack[0])) return replace(last);
+    replace({ name: "settings" });
+    for (const loc of pathTo(last)) push(loc);
+}
+
+export const back = (steps = 1) => history.go(-steps);
+
 export const undo = (steps: number) => history.go(-steps);
 
 export function onLocation(cb: (next: Loc[], prev: Loc[]) => void) {
     addEventListener("popstate", (event) => {
         const prev = stack;
-        stack = (event.state as Partial<Entry> | null)?.stack ?? [parse()];
+        stack = restore(event.state);
         cb(stack, prev);
     });
 }

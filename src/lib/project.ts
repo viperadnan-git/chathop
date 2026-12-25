@@ -1,10 +1,7 @@
-import { ABOUT, NAME, REPO, SHORT, TAGLINE } from "$about";
+import { REPO, SHORT } from "$shared/about.js";
 
 export const project = {
-    name: NAME,
-    tagline: TAGLINE,
     short: SHORT,
-    about: ABOUT,
     repo: REPO,
     licence: "GPL-3.0",
 };

@@ -16,19 +16,20 @@ A Telegram bot on Telegram's serverless platform, with a Svelte Mini App.
 Everything the platform runs lives in **`tgcloud/`** and runs in a V8 isolate;
 the `tgcloud` CLI syncs it with the cloud. The rest of the root is ours.
 
-| Path                 | What it is                                                     |
-|----------------------|----------------------------------------------------------------|
-| `tgcloud/schema.js`  | Database tables, as named exports. One file.                   |
-| `tgcloud/lib/`       | Shared modules. The only folder that may have subfolders.      |
-| `tgcloud/handlers/`  | One file per Bot API update type (`message.js`, …). Flat.      |
-| `tgcloud/endpoints/` | Functions the Mini App calls: `POST /api/<name>`. Flat.        |
-| `tgcloud/tasks/`     | Background jobs (`tasks.enqueue`, a schedule, or `tgcloud run`). Flat. |
-| `src/`               | The Mini App (Svelte 5 + Vite), built to `dist/`.              |
-| `tgcloud.jsonc`      | Project config; `"static"` names the build folder to host.     |
-| `tests/`             | Offline `bun test` checks. `helpers/sdk.js` fakes the platform. |
-| `docs/`              | Reference that outlives a task. Checked in.                    |
-| `.local/`            | Your notes, plans and scratch. Git-ignored: never commit it.   |
-| `.tgcloud/`          | CLI state. **Never read or edit.**                             |
+| Path                 | What it is                                                                                      |
+| -------------------- | ----------------------------------------------------------------------------------------------- |
+| `tgcloud/schema.js`  | Database tables, as named exports. One file.                                                    |
+| `tgcloud/lib/`       | Shared modules. The only folder that may have subfolders.                                       |
+| `tgcloud/handlers/`  | One file per Bot API update type (`message.js`, …). Flat.                                       |
+| `tgcloud/endpoints/` | Functions the Mini App calls: `POST /api/<name>`. Flat.                                         |
+| `tgcloud/tasks/`     | Background jobs (`tasks.enqueue`, a schedule, or `tgcloud run`). Flat.                          |
+| `src/`               | The Mini App (Svelte 5 + Vite), built to `dist/`.                                               |
+| `src/lib/ui/`        | The UI kit: tokens, base, Telegram layer, primitives, patterns. Copied by hand into other apps. |
+| `tgcloud.jsonc`      | Project config; `"static"` names the build folder to host.                                      |
+| `tests/`             | Offline `bun test` checks. `helpers/sdk.js` fakes the platform.                                 |
+| `docs/`              | Reference that outlives a task. Checked in.                                                     |
+| `.local/`            | Your notes, plans and scratch. Git-ignored: never commit it.                                    |
+| `.tgcloud/`          | CLI state. **Never read or edit.**                                                              |
 
 Only `.js` files in those `tgcloud/` folders deploy, plus `dist/` as the Mini
 App at `https://app<app_id>.tgcloud.ai/`.
@@ -81,9 +82,10 @@ App at `https://app<app_id>.tgcloud.ai/`.
 
 ## Shared code with the front end
 
-`src/` may import a `tgcloud/lib/` module through the Vite alias, so both sides
-share one definition (route config, status labels). Such a module must not
-import `sdk`.
+What both sides use (route config, status labels, the filters) lives in
+`tgcloud/lib/shared/`, which `src/` imports as `$shared/<name>.js`, with types
+in `src/lib/shared.d.ts`. A shared module imports only its siblings, never
+`sdk`; Biome enforces it.
 
 ## Tests
 
@@ -92,16 +94,31 @@ import `sdk`.
   `schema.js`. Give each Bot API method an answer with `respond()`; a call to
   any other fails the test.
 - The fake cannot prove how the platform behaves: use `tgcloud run` for that.
-- A user's regex runs only through `lib/forwarding/regex.js`, which bounds its
+- A user's regex runs only through `lib/shared/regex.js`, which bounds its
   work.
 
 ## Front-end rules
 
-- **Colours come from the theme.** Use the `--ui-*` tokens in
-  `src/lib/ui/tokens.css` (they wrap Telegram's `--tg-theme-*`). Never
-  hard-code a colour, opacity or size that has a token.
-- **Don't restyle a component from outside** with `:global(.its-class)`; give
-  it a prop or variant.
+- **`src/lib/ui/` is a separate library that happens to live in this repo.**
+  Read [src/lib/ui/README.md](src/lib/ui/README.md) before building a screen
+  or touching the folder: it says what belongs in the kit, lists every
+  component, and its rules are binding here. Never add anything specific to
+  this app to the kit.
+- Import the kit through `$ui`. What only this app needs lives in
+  `src/lib/components/` and `src/app.css`, under names without the `ui-` or
+  `--ui-` prefix.
+- A component or helper only one screen uses sits in that screen's folder,
+  `src/lib/screens/<screen>/`. `src/lib/components/` is for what several use.
+- Back is Telegram's own button, never one on the page. A page's main action
+  is `MainButton`, except on home, where "Add forwarding" is on the page.
+- **Colours come from the theme.** Use the `--ui-*` tokens; never hard-code a
+  colour, opacity or size that has one. Don't restyle a kit component from
+  outside with `:global(.ui-…)`; give it a prop or variant.
+- Biome enforces this (`biome.jsonc`, plugins in `scripts/lint/`). When it
+  refuses a `--ui-*` value or a `ui-` selector outside the kit, rename it in
+  the app; moving it into the kit to pass is the mistake.
+- Google Sans loads from tags in `index.html`; without them the kit falls back
+  to the system font.
 - **Copy:** sentence case; the bot speaks as "I". An error says what is wrong
   and how to fix it. An action keeps one name through a flow ("Start
   forwarding" everywhere).

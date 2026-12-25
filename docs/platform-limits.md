@@ -8,12 +8,12 @@ and update this page when one changes.
 
 ## Run time
 
-| Run | CPU time | Wall time |
-|---|---|---|
-| Handler, called by a real webhook update | about 1 s | 3 s |
-| Task, started by `tasks.enqueue` | about 1 s | 30 s |
-| `tgcloud run` (any module, a task too) | about 1 s | 3 s |
-| Endpoint, called from the Mini App | not measured | not measured |
+| Run                                      | CPU time     | Wall time    |
+| ---------------------------------------- | ------------ | ------------ |
+| Handler, called by a real webhook update | about 1 s    | 3 s          |
+| Task, started by `tasks.enqueue`         | about 1 s    | 30 s         |
+| `tgcloud run` (any module, a task too)   | about 1 s    | 3 s          |
+| Endpoint, called from the Mini App       | not measured | not measured |
 
 - There are two timers. `tgcloud run` names them when it kills a run:
   `Terminated: CPU timer exceeded` and `Terminated: Wall timer exceeded`.
@@ -37,19 +37,19 @@ and update this page when one changes.
   (`CPU timer exceeded`), and such a run does 6,100–6,200 units.
 - Deployed runs, which report nothing when killed:
 
-| Run | Units before the kill | Runs |
-|---|---|---|
-| `tgcloud run` | 6,100, 6,200, 6,100 | 3 |
-| Handler (webhook) | 5,800, 5,900, 6,100 | 3 |
-| Task (enqueued) | 5,900, 5,900, 5,600 | 3 |
+| Run               | Units before the kill | Runs |
+| ----------------- | --------------------- | ---- |
+| `tgcloud run`     | 6,100, 6,200, 6,100   | 3    |
+| Handler (webhook) | 5,800, 5,900, 6,100   | 3    |
+| Task (enqueued)   | 5,900, 5,900, 5,600   | 3    |
 
 - Wall time, from the clock saved before the kill:
 
-| Run | Waiting on `fetch` (about 1.2 s a call) | Waiting on `kv.get` only |
-|---|---|---|
-| `tgcloud run` | 2,520 ms, killed at 3,002 | 2,998 ms, killed at 3,001 |
-| Handler (webhook) | 2,522 ms | 2,995 ms |
-| Task (enqueued) | 28,889 ms | 29,996 ms |
+| Run               | Waiting on `fetch` (about 1.2 s a call) | Waiting on `kv.get` only  |
+| ----------------- | --------------------------------------- | ------------------------- |
+| `tgcloud run`     | 2,520 ms, killed at 3,002               | 2,998 ms, killed at 3,001 |
+| Handler (webhook) | 2,522 ms                                | 2,995 ms                  |
+| Task (enqueued)   | 28,889 ms                               | 29,996 ms                 |
 
 - The CPU figure is a ratio of work done, so it assumes deployed runs and
   `tgcloud run` use like hardware. It is "about 1 s", not a figure to the ms.
@@ -129,7 +129,7 @@ How these were measured, and what the bot does about them:
 
 ## What follows for this project
 
-- Count work, never time it. `lib/forwarding/regex.js` bounds a route's
+- Count work, never time it. `lib/shared/regex.js` bounds a route's
   patterns by steps for this reason. Not checked: whether a post that spends
   the whole budget (`2 * MAX_COMPLEXITY * MAX_INPUT` steps) fits in 1 s.
 - A task is for waiting, not for computing. Heavy work has to be cut into

@@ -1,15 +1,15 @@
 import { api } from "sdk";
-import { NAME, SHORT } from "./about.js";
 import { settingsButton } from "./app.js";
 import * as broadcast from "./broadcast.js";
 import { resolveChatId } from "./chatref.js";
-import { createForward, findChat, refusalText } from "./forwards.js";
-import { statusLabel } from "./health.js";
 import { overLimit, TOO_OFTEN } from "./limit.js";
 import { describeUser, findToken, HAND_OVER, isOurToken } from "./ownership.js";
 import { refreshFor } from "./refresh.js";
+import { createForward, findChat, refusalText } from "./routes.js";
+import { NAME, SHORT } from "./shared/about.js";
+import { statusLabel } from "./shared/health.js";
+import { chatTitle, escapeHtml } from "./shared/text.js";
 import * as store from "./store.js";
-import { chatTitle, escapeHtml } from "./text.js";
 
 const send = (chat_id, text, extra = {}) =>
     api.sendMessage({ chat_id, text, parse_mode: "HTML", ...extra });
@@ -95,7 +95,6 @@ async function cmdSet({ userId, chatId, args }) {
         return;
     }
 
-    // Counted with the app's own way of adding one.
     if (await overLimit(userId, "addRoute")) return send(chatId, TOO_OFTEN);
 
     // Together: each asks Telegram, and a handler has 3 s.
@@ -180,8 +179,7 @@ async function cmdRm({ userId, chatId, args }) {
         return;
     }
 
-    // No rights check, and no getChat for a plain id: removing your own route is
-    // always allowed, and a route most needs removing once its chat has gone.
+    // No rights check, and no getChat for a plain id: the chat may be gone.
     const source = await resolveChatId(from);
     if (!source.ok) return send(chatId, cannotUse(from, source.error));
 
@@ -268,7 +266,7 @@ async function cmdBroadcast({ userId, chatId, msg }) {
             "A broadcast is still going out. Stop it, or wait for it to finish.",
         );
 
-    // The preview, and the proof that it can be copied.
+    // The preview also proves it can be copied.
     try {
         await api.copyMessage({
             chat_id: chatId,
@@ -283,22 +281,14 @@ async function cmdBroadcast({ userId, chatId, msg }) {
     await send(chatId, text, { reply_markup });
 }
 
-async function cmdAnnouncements({ userId, chatId, args }) {
+async function cmdNews({ userId, chatId, args }) {
     const arg = args.trim().toLowerCase();
-    if (arg !== "on" && arg !== "off") {
-        const on = await broadcast.announcements(userId);
-        return send(
-            chatId,
-            `Announcements are <b>${on ? "on" : "off"}</b>.\n<pre>/announcements on|off</pre>`,
-        );
-    }
-    await broadcast.announcements(userId, arg === "on");
-    await send(
-        chatId,
-        arg === "on"
-            ? "I will send you announcements again."
-            : "I will not send you announcements. Your forwards carry on as before.",
+    const on = await broadcast.news(
+        userId,
+        arg === "on" || arg === "off" ? arg === "on" : undefined,
     );
+    const { text, reply_markup } = broadcast.newsPanel(on);
+    await send(chatId, text, { reply_markup });
 }
 
 async function cmdTransfer({ userId, chatId, args }) {
@@ -347,7 +337,7 @@ async function cmdClaim({ userId, chatId, args, msg }) {
     const token = findToken(args);
 
     if (token) {
-        // A live credential sitting in the chat history.
+        // A live credential in the chat history.
         await api
             .deleteMessage({ chat_id: chatId, message_id: msg.message_id })
             .catch(() => {});
@@ -389,7 +379,6 @@ async function cmdClaim({ userId, chatId, args, msg }) {
 }
 
 async function cmdStart({ chatId }) {
-    // The same memoised read the dispatcher already made.
     const unclaimed = (await store.getAdmin()) === undefined;
     await send(chatId, welcome(unclaimed), {
         reply_markup: await settingsButton(),
@@ -411,11 +400,9 @@ async function cmdSettings({ chatId }) {
 }
 
 /**
- * Every command, and the only list of them: /help and the Telegram menu are
- * both read off this.
+ * The only list of commands: /help and the Telegram menu are read off it.
  *
- *   run        what it does, given the context below
- *   describe   the line Telegram shows in the menu; absent means not listed
+ *   describe   the menu line; absent means not listed
  *   help       the forms to document, `[args, what]`; defaults to describe
  *   admin      only whoever runs the bot
  *   always     runs even when the bot is private and the caller is not admin
@@ -447,10 +434,10 @@ const COMMANDS = {
         describe: "Refresh names, and retry anything stopped",
     },
     cancel: { run: cmdCancel, describe: "Stop a half-finished /set" },
-    announcements: {
-        run: cmdAnnouncements,
-        describe: "Turn announcements on or off",
-        help: [["on|off", "choose whether I send you announcements"]],
+    news: {
+        run: cmdNews,
+        describe: "Turn news on or off",
+        help: [["on|off", "choose whether I send you news"]],
     },
     help: { run: cmdHelp, describe: "How it works" },
     start: { run: cmdStart },
@@ -471,8 +458,7 @@ const COMMANDS = {
         admin: true,
         help: [["(user id)", "hand it over, after confirming"]],
     },
-    // How someone becomes the admin, so it cannot require being one — and it
-    // has to work in private mode, or a bot handed to the wrong id is lost.
+    // Open to all, even in private mode: this is how someone becomes the admin.
     claim: { run: cmdClaim, always: true },
 };
 
@@ -500,8 +486,7 @@ export async function handleCommand(msg) {
 
     const [word, ...rest] = text.split(/\s+/);
     const name = word.split("@")[0].slice(1).toLowerCase();
-    // hasOwn: `/constructor` and `/__proto__` otherwise resolve to inherited
-    // properties and the dispatch below calls a `run` that is not there.
+    // hasOwn: `/constructor` would otherwise resolve to an inherited property.
     const spec = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : undefined;
     if (!spec) return false;
 

@@ -28,7 +28,7 @@ its own settings:
 
 - **Copy or forward.** A copy looks like the destination's own post; a
   forward keeps the "Forwarded from" line.
-- **Filters.** *Allow only* and *Never forward* lists, matching a word, a
+- **Filters.** _Allow only_ and _Never forward_ lists, matching a word, a
   regex, a media type, a sender, or a file name.
 - **Caption edits.** Find and replace, remove links or @mentions, remove the
   caption, or add text above or below it. Formatting survives every edit.
@@ -59,14 +59,14 @@ Send `/help` to the bot for the full list of commands and what each does.
 
 Whoever claims the bot administers it, and gets two more commands:
 
-| | |
-| --- | --- |
-| `/private on\|off` | Keep the bot to yourself; everyone else's forwards pause |
-| `/transfer (user id)` | Hand the bot over, after confirming on a button |
+|                       |                                                          |
+| --------------------- | -------------------------------------------------------- |
+| `/private on\|off`    | Keep the bot to yourself; everyone else's forwards pause |
+| `/transfer (user id)` | Hand the bot over, after confirming on a button          |
 
 Nobody runs a fresh bot until someone says so: **`/claim`** takes charge of
 it while it is unclaimed, and **`/claim (bot token)`** takes it back at any
-time — holding the token from [@BotFather](https://t.me/BotFather) *is* the
+time — holding the token from [@BotFather](https://t.me/BotFather) _is_ the
 proof of ownership, so there is no secret to configure and no way to lock
 yourself out by mistyping an id in `/transfer`. The message carrying the
 token is deleted on sight.

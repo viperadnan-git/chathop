@@ -1,9 +1,14 @@
 <script lang="ts">
+import { alert, ask } from "$ui/patterns/confirm.svelte";
+import Dialog from "$ui/patterns/Dialog.svelte";
+import Toast from "$ui/patterns/Toast.svelte";
+import { run } from "$ui/telegram/haptics";
 import * as api from "./lib/api";
 import { ApiError } from "./lib/api";
-import { run } from "./lib/haptics";
+import Layer from "./lib/components/Layer.svelte";
 import { photos } from "./lib/photos.svelte";
 import { until } from "./lib/poll";
+import { evict } from "./lib/query.svelte";
 import {
     back,
     currentStack,
@@ -14,29 +19,30 @@ import {
     onLocation,
     push,
     replace,
+    start,
     undo,
 } from "./lib/router";
 import BotSettings from "./lib/screens/BotSettings.svelte";
-import BotStats from "./lib/screens/BotStats.svelte";
-import Help from "./lib/screens/Help.svelte";
-import PickChats from "./lib/screens/PickChats.svelte";
+import RouteEditor from "./lib/screens/editor/RouteEditor.svelte";
+import Help from "./lib/screens/help/Help.svelte";
 import Private from "./lib/screens/Private.svelte";
-import RouteEditor from "./lib/screens/RouteEditor.svelte";
-import Routes from "./lib/screens/Routes.svelte";
+import PickChats from "./lib/screens/pick/PickChats.svelte";
+import Routes from "./lib/screens/routes/Routes.svelte";
+import BotStats from "./lib/screens/stats/BotStats.svelte";
 import { cached, forget, remember } from "./lib/snapshot.svelte";
 import {
     askToMessage,
     backButton,
-    close,
+    closingConfirmation,
     init,
     isPicking,
     onBackButton,
     onReturn,
+    onSettingsButton,
+    settingsButton,
 } from "./lib/telegram";
 import type { BrokenEnd, Route, RouteConfig } from "./lib/types";
 import { isStopped, statusLabel, stuckReason } from "./lib/types";
-import { alert, ask } from "./lib/ui/confirm.svelte";
-import Dialog from "./lib/ui/Dialog.svelte";
 
 let routes = $state<Route[]>(cached?.routes ?? []);
 let loading = $state(true);
@@ -44,22 +50,20 @@ let settings = $state<api.Settings | null>(cached?.settings ?? null);
 let error = $state("");
 let locked = $state(false);
 
-// Every open screen, bottom first. Only the top one takes input; the rest
-// stay mounted, so going back finds them as they were left.
+// Every open screen, bottom first. All stay mounted; only the top takes input.
 let stack = $state<Loc[]>(currentStack());
 const top = $derived(stack[stack.length - 1]);
 const depth = $derived(stack.length - 1);
 // Unsaved edits, by route id: two editors can be open at once.
-let dirty = $state<Record<string, boolean>>({});
+const dirty = $state<Record<string, boolean>>({});
 
-type Layer = { key: string; loc: Loc };
+type Entry = { key: string; loc: Loc };
 
 const layers = $derived.by(() => {
-    const out: Layer[] = [];
+    const out: Entry[] = [];
     for (const loc of stack) {
         const key = layerKey(loc);
         const below = out[out.length - 1];
-        // A rule pane is drawn by its editor, not as an editor of its own.
         if (loc.name === "route" && below?.key === key) below.loc = loc;
         else out.push({ key, loc });
     }
@@ -68,12 +72,10 @@ const layers = $derived.by(() => {
 
 const findRoute = (id: string) => routes.find((r) => r.id === id) ?? null;
 
-/** Takes up a route as the server holds it now. */
 async function reload(id: string) {
     keep(await api.getRoute(id));
 }
 
-/** Puts a route the server answered with in the list, new or changed. */
 function keep(route: Route) {
     generation++;
     routes = findRoute(route.id)
@@ -83,9 +85,8 @@ function keep(route: Route) {
 
 let refreshing = $state(false);
 
-// What the next launch paints. It follows the state rather than only the load
-// that fetched it: a save or a delete otherwise leaves it a version behind,
-// and a screen opening on it would save over newer settings.
+// Follows every change to the state, or the next launch would open on stale
+// settings and save over newer ones.
 $effect(() => {
     if (locked || !settings) return;
     remember({
@@ -94,8 +95,8 @@ $effect(() => {
     });
 });
 
-// Stored state only: re-checking every chat costs a call each, which is what
-// Refresh is for. A picker's return is the caller's, and it polls this itself.
+// Stored state only: re-checking every chat costs a call each. A picker's
+// return is polled by its caller.
 let returning = false;
 onReturn(async () => {
     if (!loaded || refreshing || returning || isPicking()) return;
@@ -125,8 +126,8 @@ async function confirmRefresh(id: string) {
     if (ok) await refresh(id);
 }
 
-// Bumped by everything that writes `routes`, so a poll answer issued before a
-// save or a delete cannot land on top of it.
+// Bumped by every write to `routes`, so an older poll answer cannot overwrite
+// it.
 let generation = 0;
 
 function whyStuck(route: Route, end?: BrokenEnd["end"]): string {
@@ -136,15 +137,13 @@ function whyStuck(route: Route, end?: BrokenEnd["end"]): string {
         : `It is still stopped: ${statusLabel(route.status)}.`;
 }
 
-/** `end`: the one just reconnected. Another end still waiting is the next
- * step, not a failure, so only that end decides whether this worked. */
+/** `end`: the one just reconnected; only it decides whether this worked. */
 async function recheck(id: string, end?: BrokenEnd["end"]) {
     const mine = ++generation;
     refreshing = true;
     error = "";
     try {
         const settled = (list: Route[]) => {
-            // Superseded: stop, rather than overwrite what replaced us.
             if (mine !== generation) return true;
             routes = list;
             const route = list.find((r) => r.id === id);
@@ -154,13 +153,11 @@ async function recheck(id: string, end?: BrokenEnd["end"]) {
                 : !isStopped(route.status);
         };
 
-        // The list, not the one route: a repair is the chat's, so its other
-        // forwards change with it.
+        // The whole list: a repaired chat's other forwards change too.
         if (await until(() => api.listRoutes(), settled)) return;
         if (mine !== generation) return;
 
         const forced = await api.refreshChatNames(id);
-        // settled() has already returned true if the route is gone.
         const route = forced.routes.find((r) => r.id === id);
         if (route && !settled(forced.routes))
             await report(whyStuck(route, end));
@@ -240,10 +237,20 @@ onLocation(async (next, prev) => {
     ensureRoutes(next[next.length - 1]);
 });
 
-onBackButton(back);
+onBackButton(() => back());
+onSettingsButton(() => {
+    if (top.name !== "bot") go({ name: "bot" });
+});
 
 $effect(() => {
     backButton(depth > 0);
+});
+$effect(() => {
+    settingsButton(!!settings?.isAdmin);
+});
+// Telegram's close button skips the discard question.
+$effect(() => {
+    closingConfirmation(Object.values(dirty).some(Boolean));
 });
 
 async function load() {
@@ -254,13 +261,25 @@ async function load() {
         generation++;
         routes = boot.routes;
         photos.keep(routes.flatMap((r) => [r.sourceChatId, r.destChatId]));
+        const live = new Set(routes.map((r) => r.id));
+        evict(
+            ([kind, id]) =>
+                kind !== "stats" ||
+                (id === "bot" ? boot.settings.isAdmin : live.has(id)),
+        );
         settings = boot.settings;
         loaded = true;
-        if (top.name === "route" && !findRoute(top.id)) back();
+        const alive = stack.findLastIndex(
+            (l) => l.name !== "route" || findRoute(l.id),
+        );
+        if (alive < depth) back(depth - alive);
     } catch (e) {
         if (e instanceof ApiError && e.code === "PRIVATE") {
             forget();
+            evict(() => false);
             routes = [];
+            settings = null;
+            for (const id in dirty) delete dirty[id];
             locked = true;
             return;
         }
@@ -271,6 +290,19 @@ async function load() {
 }
 
 async function setPrivate(on: boolean) {
+    const ok = on
+        ? await ask(
+              "Keep this bot to yourself?",
+              "Nobody else can use it, and their forwards pause until you open it to everyone again.",
+              "Only me",
+          )
+        : await ask(
+              "Open this bot to everyone?",
+              "Anyone can use it, and forwards that were paused start again.",
+              "Everyone",
+              false,
+          );
+    if (!ok) return;
     const was = settings;
     settings = settings && { ...settings, private: on };
     try {
@@ -283,19 +315,18 @@ async function setPrivate(on: boolean) {
 
 async function save(
     id: string,
-    patch: { version: number; config: RouteConfig; status?: string },
+    patch: { version: number; config?: RouteConfig; status?: string },
 ) {
     let updated: Route;
     try {
         updated = await run(() => api.updateRoute(id, patch));
     } catch (e) {
-        // Edited somewhere else since this screen loaded it: show that one,
-        // which the editor takes up once it has let go of this edit.
+        // Edited elsewhere since: the editor takes this up once it drops its
+        // edit.
         if (e instanceof ApiError && e.code === "CONFLICT") await reload(id);
         throw e;
     }
     keep(updated);
-    dirty[id] = false;
 }
 
 async function remove(id: string) {
@@ -312,20 +343,13 @@ async function remove(id: string) {
     back();
 }
 
-// Last, so nothing in the Telegram handshake can stop the app wiring up.
+// Last, so a Telegram handshake failure cannot stop the app wiring up.
 init();
 
-// Writes the stack into the entry, so a reload restores every screen on it.
-const opened = currentStack();
-const last = opened[opened.length - 1];
-if (isOverlay(opened[0])) {
-    // A link opened a sheet: it needs a page under it, and to go back to.
-    replace({ name: "settings" });
-    push(last);
-    stack = currentStack();
-} else replace(last);
-// An overlay always needs them, and so does the page drawn under it.
-if (opened.some(needsRoutes)) load();
+start();
+const first = currentStack();
+stack = first;
+if (first.some(needsRoutes)) load();
 else loading = false;
 </script>
 
@@ -342,12 +366,9 @@ else loading = false;
             {settings}
         />
     {:else if loc.name === "help"}
-        <Help
-            onback={() => (depth > 0 ? back() : close())}
-            backLabel={depth > 0 ? "Back" : "Close"}
-        />
+        <Help />
     {:else if loc.name === "route"}
-        {@const route = findRoute(loc.id)}
+        {const route = $derived(findRoute(loc.id))}
         {#if route}
             <RouteEditor
                 {route}
@@ -355,7 +376,6 @@ else loading = false;
                 onpane={(next) =>
                     next ? go({ name: "route", id: route.id, pane: next }) : back()}
                 onsave={(patch) => save(route.id, patch)}
-                onclose={back}
                 ondelete={() => remove(route.id)}
                 ondirty={(d) => (dirty[route.id] = d)}
                 onrefresh={() => confirmRefresh(route.id)}
@@ -370,32 +390,29 @@ else loading = false;
         {#if settings}
             <BotSettings
                 {settings}
-                onclose={back}
                 onprivate={setPrivate}
                 onstats={() => go({ name: "stats" })}
             />
         {/if}
     {:else if loc.name === "stats"}
-        <BotStats onclose={back} />
+        <BotStats username={settings?.bot.username} />
     {:else if loc.name === "pick"}
-        {@const from = loc.from}
-        {@const name = routes.find((r) => r.sourceChatId === from)?.sourceName}
+        {const from = $derived(loc.from)}
+        {const name = $derived(routes.find((r) => r.sourceChatId === from)?.sourceName)}
         <PickChats
             mode={from
                 ? { kind: "add", source: { chatId: from, name } }
                 : { kind: "new" }}
-            onclose={back}
             oncreated={(route) => {
                 keep(route);
-                // Replaces the picker rather than popping it and pushing: the
-                // popstate lands after the push and would undo it. Its own
-                // settings are where anyone goes next anyway.
+                // Replace, not pop and push: the popstate would land after the
+                // push and undo it.
                 land({ name: "route", id: route.id, pane: null });
                 askToMessage();
             }}
         />
     {:else if loc.name === "swap"}
-        {@const route = findRoute(loc.id)}
+        {const route = $derived(findRoute(loc.id))}
         {#if route}
             <PickChats
                 mode={{
@@ -405,11 +422,9 @@ else loading = false;
                     source: { chatId: route.sourceChatId, name: route.sourceName },
                     dest: { chatId: route.destChatId, name: route.destName },
                 }}
-                onclose={back}
                 onstale={() => reload(route.id)}
                 oncreated={(swapped) => {
                     keep(swapped);
-                    // Its editor is underneath, already showing the change.
                     back();
                 }}
             />
@@ -421,27 +436,12 @@ else loading = false;
     <Private />
 {:else}
     {#each layers as layer, i (`${i}:${layer.key}`)}
-        {@const under = i < layers.length - 1}
-        <!-- A page opened over another screen needs a sheet's layer; a sheet
-             brings its own. -->
-        <div
-            class="layer"
-            class:ui-layer={i > 0 && !isOverlay(layer.loc)}
-            inert={under}
-        >
+        {const under = $derived(i < layers.length - 1)}
+        <Layer covered={under}>
             {@render screen(layer.loc, under)}
-        </div>
+        </Layer>
     {/each}
 {/if}
 
 <Dialog />
-
-<style>
-.layer {
-    display: contents;
-}
-/* Its own box once it is a layer: contents alone cannot be one. */
-.layer.ui-layer {
-    display: block;
-}
-</style>
+<Toast />

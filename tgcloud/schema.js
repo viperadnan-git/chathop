@@ -49,7 +49,7 @@ export const users = table("users", {
     name: text("name"),
     username: text("username"),
     lang: text("lang"), // language_code, as Telegram sends it
-    // 'active', or why a message cannot reach them, named as in lib/health.js.
+    // 'active', or why a message cannot reach them, named as in lib/shared/health.js.
     status: text("status").notNull().default("active"),
     // Their own choices, such as opt-outs.
     prefs: json("prefs").notNull().default({}),
@@ -119,7 +119,7 @@ export const routes = table(
         config: json("config").notNull().default({}),
         // Goes up with each edit by its owner: a save names the one it saw.
         version: integer("version").notNull().default(0),
-        // 'active' | 'paused' | a stopped reason from lib/health.js.
+        // 'active' | 'paused' | a stopped reason from lib/shared/health.js.
         status: text("status").notNull().default("active"),
         forwarded: integer("forwarded").notNull().default(0),
         lastForwardedAt: integer("last_forwarded_at", { mode: "timestamp" }),

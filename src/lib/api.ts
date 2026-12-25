@@ -1,10 +1,7 @@
-import type { StatsDoc } from "$stats";
+import type { StatsDoc } from "$shared/stats.js";
 import type { Route, RouteConfig } from "./types";
 
-/**
- * Endpoints go through Telegram, not HTTP: the platform sends the init data
- * and verifies it before the endpoint runs, so there is no auth header here.
- */
+/** Endpoints go through Telegram, which sends and verifies the init data. */
 export class ApiError extends Error {
     constructor(
         message: string,
@@ -61,14 +58,11 @@ function call<T>(
     });
 }
 
-// Whatever asks Telegram is queued (tgcloud/lib/ops.js): its endpoint answers
-// with an op, and getOp says how it went. About 18 s of asking: a job starts
-// within a tenth of a second, and is seldom held longer than a few.
+// How long to poll getOp for a queued op (tgcloud/lib/ops.js): about 18 s.
 const ASKS = 30;
 
-// Ops still running when the wait for them ended, by what was asked. Asking
-// for the same thing again goes on waiting for that op, where a second one
-// would be refused for what the first is doing.
+// Ops that outlived their wait, by what was asked. Asking again resumes the
+// wait, where a second op would be refused.
 const running = new Map<string, string>();
 
 type Settled<R> = { route?: Route; routes?: Route[]; result?: R };
@@ -84,7 +78,6 @@ async function settled<R = undefined>(
         running.set(asked, op);
     }
     for (let i = 0; i < ASKS; i++) {
-        // Most are done by the first ask; one that is not, soon after.
         await new Promise((r) =>
             setTimeout(r, i === 0 ? 150 : i < 3 ? 200 : 400),
         );
@@ -125,7 +118,6 @@ export const createRoute = (sourceChatId: number, destChatId: number) =>
         (r) => r.route as Route,
     );
 
-/** Points one end of a route at another chat, keeping its settings. */
 export const swapChat = (
     route: Pick<Route, "id" | "version">,
     end: "source" | "destination",
@@ -151,16 +143,14 @@ type Refreshed = {
     stopped: number;
 };
 
-/** What it finds is about the chats, so other routes through them may change
- * too: the whole list comes back. */
+/** Returns the whole list: other routes through the same chats may change. */
 export const refreshChatNames = (routeId?: string) =>
     settled<Refreshed>("refreshChats", { routeId }).then((r) => ({
         ...(r.result as Refreshed),
         routes: r.routes as Route[],
     }));
 
-/** `version`: the route's, as loaded. A save over a newer one is refused with
- * the code CONFLICT. */
+/** `version`: the route's, as loaded. A stale one is refused as CONFLICT. */
 export const updateRoute = (
     id: string,
     patch: { version: number; config?: RouteConfig; status?: string },
@@ -171,10 +161,15 @@ export const deleteRoute = (id: string) =>
 
 export const chatPhotos = (known: Record<string, string>, chatIds: number[]) =>
     call<{
-        photos: Record<number, { id: string; uri: string }>;
+        photos: { chatId: number; id: string; uri: string }[];
         drop: string[];
         more: number[];
-    }>("getChatPhotos", { known, chatIds });
+    }>("getChatPhotos", { known, chatIds }).then((r) => ({
+        ...r,
+        photos: Object.fromEntries(
+            r.photos.map(({ chatId, id, uri }) => [chatId, { id, uri }]),
+        ) as Record<number, { id: string; uri: string }>,
+    }));
 
 export type PickButtons = { channel: string; group: string };
 
@@ -212,10 +207,10 @@ export type BotStats = Stats & {
 };
 
 export const routeStats = (route: string) => stats<Stats>({ route });
-/** The whole bot's: only whoever runs it may ask. */
+/** Admin only. */
 export const botStats = () => stats<BotStats>();
 
-// The document crosses the bridge as JSON text: see endpoints/getStats.js.
+// JSON text: see endpoints/getStats.js.
 const stats = <T extends Stats>(input?: Record<string, unknown>) =>
     call<Omit<T, "stats"> & { stats: string }>("getStats", input).then(
         (answer) => ({ ...answer, stats: JSON.parse(answer.stats) }) as T,

@@ -1,6 +1,6 @@
 import { caller, chatIdOf, limit, refusal } from "../lib/endpoint.js";
-import { forwardIssue } from "../lib/forwards.js";
 import { startOp } from "../lib/ops.js";
+import { forwardIssue } from "../lib/routes.js";
 
 /** Answers `{ op }`: see lib/ops.js. */
 export default async function (input, ctx) {

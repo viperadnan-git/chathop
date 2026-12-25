@@ -5,6 +5,8 @@ dist/
 
 # Scratch that is fetched, not authored — see AGENTS.md.
 .local/
+.superpowers/
+.playwright-mcp/
 
 # The bot's token lives in .tgcloud/, but a stray .env is the other way one
 # reaches a commit.

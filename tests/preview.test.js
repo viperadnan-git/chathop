@@ -6,9 +6,11 @@ import { addRoute } from "./helpers/data.js";
 import { runJobs } from "./helpers/jobs.js";
 import { calls, respond, setup } from "./helpers/sdk.js";
 
-const { parseConfig } = await import("../tgcloud/lib/config.js");
+const { parseConfig } = await import("../tgcloud/lib/shared/config.js");
 const { fanOut } = await import("../tgcloud/lib/forwarding/forward.js");
-const { asMessage, preview } = await import("../src/lib/preview.ts");
+const { asMessage, preview } = await import(
+    "../src/lib/screens/editor/preview.ts"
+);
 
 setup();
 

@@ -1,7 +1,7 @@
 import { api } from "sdk";
-import { ABOUT, SHORT } from "./about.js";
 import { miniAppUrl } from "./app.js";
 import { menuCommands } from "./commands.js";
+import { ABOUT, SHORT } from "./shared/about.js";
 import * as store from "./store.js";
 
 // Read off the command table rather than typed again here: the ones worth

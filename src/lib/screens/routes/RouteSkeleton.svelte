@@ -1,0 +1,44 @@
+<script lang="ts">
+import Item from "$ui/patterns/Item.svelte";
+import Shimmer from "$ui/patterns/Shimmer.svelte";
+
+// Same paddings and sizes as RouteLink, so nothing moves when the list arrives.
+let { destinations = 1 }: { destinations?: number } = $props();
+</script>
+
+{#snippet line(width: string)}
+    <Shimmer width="var(--ui-avatar)" height="var(--ui-avatar)" radius="50%" />
+    <span class="text">
+        <Shimmer {width} height="var(--ui-body)" />
+        <Shimmer width="30%" height="var(--ui-caption)" />
+    </span>
+{/snippet}
+
+<Item>
+    <div class="line">{@render line("52%")}</div>
+    {#each { length: destinations } as _}
+        <div class="line indent">{@render line("46%")}</div>
+    {/each}
+</Item>
+
+<style>
+.line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--row-tall);
+    padding: 7px var(--ui-row-pad);
+}
+.indent {
+    padding-left: calc(
+        var(--ui-row-pad) + var(--ui-avatar) / 2 + var(--rail-arm)
+    );
+}
+.text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+</style>

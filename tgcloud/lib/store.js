@@ -1,11 +1,11 @@
 import { db, kv } from "sdk";
 import { and, eq, inArray, sql } from "sdk/db";
 import { chats, routes, settings } from "../schema.js";
-import { ABSENT, brokenEnds } from "./health.js";
 import { newId } from "./id.js";
 import { moveLane } from "./queue.js";
-import { bump, hourOf, merge } from "./stats.js";
-import { chatTitle } from "./text.js";
+import { ABSENT, brokenEnds } from "./shared/health.js";
+import { bump, hourOf, merge } from "./shared/stats.js";
+import { chatTitle } from "./shared/text.js";
 
 // --- settings --------------------------------------------------------------
 
@@ -608,7 +608,7 @@ export async function countForwarded(routeId, sent) {
     ]);
 }
 
-// --- stats: see ./stats.js -------------------------------------------------
+// --- stats: see ./shared/stats.js ------------------------------------------
 
 const statKey = (routeId) => `stat:${routeId}`;
 

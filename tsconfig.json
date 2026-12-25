@@ -7,8 +7,7 @@
     // Only so `bun test` can resolve what vite.config.ts aliases.
     "compilerOptions": {
         "paths": {
-            "$filters": ["./tgcloud/lib/forwarding/filters.js"],
-            "$transforms": ["./tgcloud/lib/forwarding/transforms.js"]
+            "$shared/*": ["./tgcloud/lib/shared/*"]
         }
     }
 }

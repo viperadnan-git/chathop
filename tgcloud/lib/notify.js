@@ -1,6 +1,6 @@
 import { settingsButton } from "./app.js";
-import { stoppedNotice } from "./notice.js";
 import { enqueue } from "./queue.js";
+import { stoppedNotice } from "./shared/notice.js";
 import * as store from "./store.js";
 
 /** Stops the active routes a broken chat breaks, and tells their owners.

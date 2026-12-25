@@ -1,15 +1,13 @@
-// Posting rights, presence, error meaning and which route ends broke.
-
 import { test } from "bun:test";
 import assert from "node:assert/strict";
+import { isPresent, postVerdict } from "../tgcloud/lib/rights.js";
 import {
     brokenEnds,
     classify,
     isStopped,
     ROUTE_STATUS,
-} from "../tgcloud/lib/health.js";
-import { stoppedNotice } from "../tgcloud/lib/notice.js";
-import { isPresent, postVerdict } from "../tgcloud/lib/rights.js";
+} from "../tgcloud/lib/shared/health.js";
+import { stoppedNotice, stopReason } from "../tgcloud/lib/shared/notice.js";
 
 test("posting rights", () => {
     const admin = (over = {}) => ({ status: "administrator", ...over });
@@ -151,8 +149,8 @@ test("which ends broke", () => {
         assert.deepEqual(brokenEnds(absent(block), ok), ["source"]);
     assert.deepEqual(brokenEnds(ok, unpostable), ["destination"]);
 
-    // Both ends at once: each needs its own repair, and the source is offered
-    // first because nothing can be posted while nothing can be read.
+    // The source is offered first: nothing can be posted while it cannot be
+    // read.
     assert.deepEqual(brokenEnds(absent("removed"), unpostable), [
         "source",
         "destination",
@@ -166,8 +164,7 @@ test("which ends broke", () => {
         "destination",
     ]);
 
-    // A chat the bot cannot post to is still readable, so as a source it is
-    // not the thing to fix.
+    // A chat the bot cannot post to is still readable.
     assert.deepEqual(brokenEnds(unpostable, ok), []);
     assert.deepEqual(brokenEnds(unpostable, unpostable), ["destination"]);
 
@@ -203,4 +200,14 @@ test("the notice an owner gets", () => {
     for (const status of Object.keys(ROUTE_STATUS))
         if (isStopped(status))
             assert.ok(notice({ status, from: [2] }).button, status);
+});
+
+test("why a forward stopped, for the app", () => {
+    assert.deepEqual(stopReason("blocked", "Mira <3"), {
+        happened: "Mira <3 blocked me.",
+        next: "It starts again if they unblock me, or you can choose another chat.",
+    });
+    for (const status of Object.keys(ROUTE_STATUS))
+        if (isStopped(status))
+            assert.match(stopReason(status, "News").happened, /News/, status);
 });

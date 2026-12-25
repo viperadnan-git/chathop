@@ -1,9 +1,8 @@
 <script lang="ts">
-import { impact } from "../haptics";
+import Icon from "$ui/primitives/Icon.svelte";
+import { notify } from "$ui/telegram/haptics";
 import { copyText } from "../telegram";
-import Icon from "../ui/Icon.svelte";
 
-// A small glyph after a line of text that copies `text`.
 let { text, label }: { text: string; label: string } = $props();
 
 let copied = $state(false);
@@ -14,7 +13,7 @@ async function copy(event: MouseEvent) {
     event.stopPropagation();
     if (!(await copyText(text))) return;
     copied = true;
-    impact();
+    notify();
     clearTimeout(timer);
     timer = setTimeout(() => (copied = false), 1600);
 }
@@ -22,22 +21,22 @@ async function copy(event: MouseEvent) {
 
 <button
     type="button"
-    class="copy"
-    class:done={copied}
+    class={["copy", { done: copied }]}
     aria-label={copied ? "Copied" : label}
     onclick={copy}
 >
-    <Icon name={copied ? "tick" : "copy"} size={11} stroke={2} />
+    <Icon name={copied ? "tick" : "copy"} size={11} />
 </button>
 
 <style>
-/* An 11px glyph draws about the height of the text. The padding is the
-   tap area; the margins take it back, so the line stays the text's height
-   and the glyph sits 5px after it. */
+/* Starts at the text's end, so the text is not covered. */
 .copy {
+    position: relative;
     display: flex;
-    padding: 6px;
-    margin: -6px -6px -6px -1px;
+    align-items: center;
+    align-self: stretch;
+    min-width: var(--ui-tap);
+    padding-left: 5px;
     border: 0;
     border-radius: 6px;
     background: none;
@@ -45,6 +44,12 @@ async function copy(event: MouseEvent) {
     cursor: pointer;
     pointer-events: auto;
     transition: color var(--ui-quick) var(--ui-ease);
+}
+.copy::before {
+    content: "";
+    position: absolute;
+    --block: var(--row-block, var(--ui-row-block));
+    inset: calc(-1lh - var(--block)) 0 calc(-1 * var(--block));
 }
 
 .copy.done {

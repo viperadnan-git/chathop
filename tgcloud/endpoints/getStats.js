@@ -1,5 +1,5 @@
 import { caller, ownedRoute } from "../lib/endpoint.js";
-import { hourOf } from "../lib/stats.js";
+import { hourOf } from "../lib/shared/stats.js";
 import * as store from "../lib/store.js";
 
 /** `{ route }`: that forward's stats, without what the errors said. Without it: the whole bot's, for whoever

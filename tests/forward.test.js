@@ -17,7 +17,9 @@ import {
 const { fanOut } = await import("../tgcloud/lib/forwarding/forward.js");
 const { default: onMessage } = await import("../tgcloud/handlers/message.js");
 const store = await import("../tgcloud/lib/store.js");
-const { configIssue, parseConfig } = await import("../tgcloud/lib/config.js");
+const { configIssue, parseConfig } = await import(
+    "../tgcloud/lib/shared/config.js"
+);
 
 setup();
 

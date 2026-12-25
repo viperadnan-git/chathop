@@ -1,5 +1,5 @@
 <script lang="ts" module>
-import type { Period } from "$stats";
+import type { Period } from "$shared/stats.js";
 
 const PERIOD_OPTIONS: { value: Period; label: string }[] = [
     { value: "24h", label: "24 h" },
@@ -18,30 +18,28 @@ export const PERIOD_NAME: Record<Period, string> = {
 </script>
 
 <script lang="ts">
-import { type Bar, bars, PERIODS, type StatsDoc, total } from "$stats";
-import Segmented from "../ui/Segmented.svelte";
-import Shimmer from "../ui/Shimmer.svelte";
+import { type Bar, bars, PERIODS, type StatsDoc, total } from "$shared/stats.js";
+import Item from "$ui/patterns/Item.svelte";
+import Shimmer from "$ui/patterns/Shimmer.svelte";
+import Segmented from "$ui/primitives/Segmented.svelte";
 
 let {
     doc,
     hour = 0,
     period = $bindable(),
 }: {
-    /** undefined: not here yet, so the chart and counts are drawn as blanks. */
+    /** undefined: still loading, drawn as blanks. */
     doc: StatsDoc | undefined;
     hour?: number;
     period: Period;
 } = $props();
 
-// Blank while loading: the real layout, empty, so nothing moves on arrival.
 const loading = $derived(doc === undefined);
 const list = $derived(bars(doc ?? null, period, hour));
-// What is not delivered has a scale of its own: a few stay visible beside
-// thousands delivered.
+// Undelivered has its own scale, to stay visible beside thousands delivered.
 const peak = $derived(Math.max(...list.map((b) => b.sent + b.skipped)));
 const worst = $derived(Math.max(...list.map((b) => b.failed)));
 
-// A picked bar belongs to its period: switching periods lets go of it.
 let picked = $state<{ period: Period; i: number } | null>(null);
 const at = $derived(picked?.period === period ? picked.i : null);
 const shown = $derived(at === null ? total(list) : list[at]);
@@ -80,75 +78,76 @@ const said = (bar: Bar, i: number) =>
     {#if loading}<span class="blank"><Shimmer height="100%" /></span>{/if}
 {/snippet}
 
-<div class="activity" aria-busy={loading}>
-    <Segmented bind:value={period} options={PERIOD_OPTIONS} stretch />
+<Item>
+    <div class="activity" aria-busy={loading}>
+        <Segmented bind:value={period} options={PERIOD_OPTIONS} label="Period" stretch />
 
-    <div class="chart" class:loading>
-        {@render blank()}
-        <div class="peak">{peak ? `${peak.toLocaleString()} at most` : ""}</div>
-        <div class="plot" class:dense={list.length > 14} class:picked={at !== null}>
-            {#each list as bar, i (bar.at)}
-                <button
-                    type="button"
-                    class="column"
-                    class:on={at === i}
-                    aria-pressed={at === i}
-                    aria-label={said(bar, i)}
-                    onclick={() => pick(i)}
-                >
-                    <span class="up">
-                        {#if bar.skipped}
-                            <span
-                                class="mark skipped"
-                                style:height={share(bar.skipped, peak)}
-                            ></span>
-                        {/if}
-                        {#if bar.sent}
-                            <span
-                                class="mark sent"
-                                style:height={share(bar.sent, peak)}
-                            ></span>
-                        {/if}
-                    </span>
-                    {#if worst}
-                        <span class="down">
-                            {#if bar.failed}
+        <div class={["chart", { loading }]}>
+            {@render blank()}
+            <div class="peak">{peak ? `${peak.toLocaleString()} at most` : ""}</div>
+            <div class={["plot", { dense: list.length > 14, picked: at !== null }]}>
+                {#each list as bar, i (bar.at)}
+                    <button
+                        type="button"
+                        class={["column", { on: at === i }]}
+                        aria-pressed={at === i}
+                        aria-label={said(bar, i)}
+                        onclick={() => pick(i)}
+                    >
+                        <span class="up">
+                            {#if bar.skipped}
                                 <span
-                                    class="mark failed"
-                                    style:height={share(bar.failed, worst)}
+                                    class="mark skipped"
+                                    style:height={share(bar.skipped, peak)}
+                                ></span>
+                            {/if}
+                            {#if bar.sent}
+                                <span
+                                    class="mark sent"
+                                    style:height={share(bar.sent, peak)}
                                 ></span>
                             {/if}
                         </span>
-                    {/if}
-                </button>
-            {/each}
+                        {#if worst}
+                            <span class="down">
+                                {#if bar.failed}
+                                    <span
+                                        class="mark failed"
+                                        style:height={share(bar.failed, worst)}
+                                    ></span>
+                                {/if}
+                            </span>
+                        {/if}
+                    </button>
+                {/each}
+            </div>
+            <div class="axis">
+                {#if at === null}
+                    <span>{name(list[0], 0)}</span>
+                    <span>{name(list[list.length - 1], list.length - 1)}</span>
+                {:else}
+                    <span class="which">{name(list[at], at)}</span>
+                {/if}
+            </div>
         </div>
-        <div class="axis">
-            {#if at === null}
-                <span>{name(list[0], 0)}</span>
-                <span>{name(list[list.length - 1], list.length - 1)}</span>
-            {:else}
-                <span class="which">{name(list[at], at)}</span>
-            {/if}
-        </div>
-    </div>
 
-    <div class="counts" class:loading>
-        {@render blank()}
-        <span class="measure">
-            <span class="value">{shown.sent.toLocaleString()}</span>
-            <span class="label"><i class="swatch sent"></i>delivered</span>
-        </span>
-        <span class="measure">
-            <span class="value">{shown.skipped.toLocaleString()}</span>
-            <span class="label"><i class="swatch skipped"></i>skipped</span>
-        </span>
-        <span class="measure">
-            <span class="value">{shown.failed.toLocaleString()}</span>
-            <span class="label"><i class="swatch failed"></i>not delivered</span>
-        </span>
+        <div class={["counts", { loading }]}>
+            {@render blank()}
+            <span class="measure">
+                <span class="value">{shown.sent.toLocaleString()}</span>
+                <span class="label"><i class="swatch sent"></i>delivered</span>
+            </span>
+            <span class="measure">
+                <span class="value">{shown.skipped.toLocaleString()}</span>
+                <span class="label"><i class="swatch skipped"></i>skipped</span>
+            </span>
+            <span class="measure">
+                <span class="value">{shown.failed.toLocaleString()}</span>
+                <span class="label"><i class="swatch failed"></i>not delivered</span>
+            </span>
+        </div>
     </div>
-</div>
+</Item>
 
 <style>
 .activity {
@@ -157,10 +156,7 @@ const said = (bar: Bar, i: number) =>
     display: flex;
     flex-direction: column;
     gap: var(--ui-gap);
-    padding: var(--ui-gap) var(--ui-gutter);
-}
-.activity:not(:last-child) {
-    box-shadow: inset 0 -1px 0 var(--ui-separator);
+    padding: var(--ui-row-pad);
 }
 .loading {
     position: relative;
@@ -188,19 +184,18 @@ const said = (bar: Bar, i: number) =>
     display: flex;
     justify-content: space-between;
     gap: 6px;
-    /* The rule the peak reaches. */
-    border-top: 1px solid var(--ui-rail);
+    border-top: 1px solid var(--chart-line);
 }
 .plot.dense {
     gap: 2px;
 }
-/* The baseline: what arrived stands on it, what did not hangs from it. */
+/* Delivered stands on the baseline, undelivered hangs from it. */
 .plot::after {
     content: "";
     position: absolute;
     inset: var(--up) 0 auto;
     height: 1px;
-    background: var(--ui-rail);
+    background: var(--chart-line);
     pointer-events: none;
 }
 .column {
@@ -232,18 +227,16 @@ const said = (bar: Bar, i: number) =>
 }
 .down {
     height: var(--down);
-    /* Clear of the baseline. */
     margin-top: 3px;
 }
 .mark {
     min-height: 2px;
 }
-/* Rounded at the data end, square at the baseline. */
-.up .mark:first-child {
-    border-radius: 4px 4px 0 0;
-}
 .down .mark {
     border-radius: 0 0 4px 4px;
+}
+.up .mark:first-child {
+    border-radius: 4px 4px 0 0;
 }
 .sent {
     background: var(--ui-accent);
