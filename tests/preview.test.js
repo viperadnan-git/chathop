@@ -8,7 +8,7 @@ import { calls, respond, setup } from "./helpers/sdk.js";
 
 const { parseConfig } = await import("../tgcloud/lib/shared/config.js");
 const { fanOut } = await import("../tgcloud/lib/forwarding/forward.js");
-const { asMessage, preview } = await import(
+const { asMessage, linkParts, preview } = await import(
     "../src/lib/screens/editor/preview.ts"
 );
 
@@ -108,4 +108,25 @@ test("a draft's file name, kind and sender reach the rules", () => {
     assert.equal(blocks(people, { sender: "@SpamMer" }), true);
     assert.equal(blocks(people, { sender: "42" }), true);
     assert.equal(blocks(people, { sender: "43" }), false);
+});
+
+test("links are found in what is sent, and one in another counts once", () => {
+    const links = (text) => {
+        const parts = linkParts(text);
+        assert.equal(parts.map((p) => p.text).join(""), text);
+        return parts.filter((p) => p.link).map((p) => p.text);
+    };
+    assert.deepEqual(links("no links"), []);
+    assert.deepEqual(links("see https://x.test/a\nvia @someone"), [
+        "https://x.test/a",
+        "@someone",
+    ]);
+    assert.equal(links("@example.com/x").length, 1);
+});
+
+test("an empty draft is not one the rules emptied", () => {
+    const config = parseConfig(caption({ removeLinks: true }));
+    const draft = (body) => preview(config, { body, kind: "text" }).dropped;
+    assert.equal(draft(""), false);
+    assert.equal(draft("https://x.test/a"), true);
 });

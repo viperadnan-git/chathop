@@ -15,6 +15,8 @@ const endpoints = Object.fromEntries(
     ),
 );
 const store = await import("../tgcloud/lib/store.js");
+const { overLimit } = await import("../tgcloud/lib/limit.js");
+const { lostOp } = await import("../tgcloud/lib/ops.js");
 const { default: onMessage } = await import("../tgcloud/handlers/message.js");
 
 setup();
@@ -214,6 +216,24 @@ test("photos are only for chats the user has", async () => {
     ]);
 });
 
+test("the buttons that open Telegram's list come from a job", async () => {
+    let made = 0;
+    respond("savePreparedKeyboardButton", ({ user_id, button }) => {
+        assert.equal(user_id, ME);
+        return { id: `${button.text}${++made}` };
+    });
+    const { op } = await call("pickButtons", { role: "source" });
+    assert.equal(calls.length, 0, "the endpoint itself asks nothing");
+    await runJobs();
+    assert.deepEqual((await call("getOp", { id: op })).result, {
+        channel: "Channel1",
+        group: "Group2",
+    });
+
+    respond("savePreparedKeyboardButton", refuse(500, "Internal error"));
+    await refused(settle("pickButtons", { role: "fix" }), "FAILED");
+});
+
 test("a chat picked in Telegram reaches the app", async () => {
     const pick = (chat_id) =>
         onMessage(
@@ -332,9 +352,27 @@ test("a refresh is an op that answers with the list", async () => {
 });
 
 test("one user cannot spend the bot's calls to Telegram", async () => {
-    for (let i = 0; i < 6; i++) await call("refreshChats", {});
-    await refused(call("refreshChats", {}), "RATE_LIMITED");
+    addRoute("r", ME, -1, -2);
+    respond("sendMessage", {});
+    await onMessage(message(ME, { text: "/reload", from: { id: ME } }));
+    // The command and the app's button share one a minute.
+    await refused(call("refreshChats", { routeId: "r" }), "RATE_LIMITED");
+    await refused(call("refreshChats", { recheck: true }), "RATE_LIMITED");
+    await refused(
+        call("refreshChats", { recheck: true, routeId: [] }),
+        "RATE_LIMITED",
+    );
+    await call("refreshChats", { routeId: "r", recheck: true });
     await call("refreshChats", {}, OTHER);
+});
+
+test("a refresh that failed can be asked for again at once", async () => {
+    const op = { id: "x", userId: ME, kind: "refresh" };
+    assert.equal(await overLimit(ME, "refreshChats"), false);
+    await lostOp({ ...op, input: { routeId: "r" } });
+    assert.equal(await overLimit(ME, "refreshChats"), true);
+    await lostOp({ ...op, input: { routeId: "" }, limited: "refreshChats" });
+    assert.equal(await overLimit(ME, "refreshChats"), false);
 });
 
 test("a user is held to a hundred forwards; whoever runs the bot is not", async () => {

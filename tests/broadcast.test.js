@@ -2,7 +2,14 @@ import { beforeEach, test } from "bun:test";
 import assert from "node:assert/strict";
 import { message, press as pressed } from "./helpers/data.js";
 import { isDue, jobs, runJobs, sweep } from "./helpers/jobs.js";
-import { refuse, respond, sent, setup, sqlite } from "./helpers/sdk.js";
+import {
+    queries,
+    refuse,
+    respond,
+    sent,
+    setup,
+    sqlite,
+} from "./helpers/sdk.js";
 
 const { default: onMessage } = await import("../tgcloud/handlers/message.js");
 const { default: onPress } = await import(
@@ -291,4 +298,20 @@ test("the outcome is told even if telling it failed the first time", async () =>
     const told = sent("sendMessage").filter((m) => m.text.startsWith("Done"));
     assert.match(told.at(-1).text, /Done\. I sent it to <b>2 people<\/b>/);
     assert.equal(told.length, 2);
+});
+
+test("finding whom to send to reads the index, not every user", async () => {
+    addUsers(3);
+    await start();
+    await runJobs();
+    assert.deepEqual(reached(), [1, 2, 3]);
+
+    const found = queries.filter(([text]) =>
+        text.includes("$.announcements') IS NOT 0"),
+    );
+    assert.ok(found.length > 1, "the count and a batch");
+    for (const [text, params] of found) {
+        const plan = sqlite.query(`EXPLAIN QUERY PLAN ${text}`).all(params);
+        assert.match(plan[0].detail, /USING INDEX idx_users_audience/, text);
+    }
 });

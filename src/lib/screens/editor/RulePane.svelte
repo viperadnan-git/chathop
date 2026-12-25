@@ -35,7 +35,7 @@ export const META: Record<Pane, { title: string; icon: IconName; lede: string }>
     },
     text: {
         title: "Added text",
-        icon: "keyword",
+        icon: "word",
         lede: "Text of your own around the caption. Each part goes on its own line.",
     },
     activity: {
@@ -45,7 +45,7 @@ export const META: Record<Pane, { title: string; icon: IconName; lede: string }>
     },
     test: {
         title: "Try your rules",
-        icon: "tryout",
+        icon: "flask",
         lede: "See what I would do with a message, including edits you have not saved.",
     },
 };

@@ -22,3 +22,6 @@ export const usage = (command) =>
 
 /** A message: what happened, then what to do about it. Both are HTML. */
 export const withHint = (text, hint) => `${text}\n\n<i>${hint}</i>`;
+
+/** For work that was given up on, in the chat and in the app. */
+export const WENT_WRONG = "Something went wrong on my side. Try again.";

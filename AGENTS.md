@@ -60,10 +60,9 @@ App at `https://app<app_id>.tgcloud.ai/`.
 - Refuse with `throw new EndpointError(message, { code })`; any other exception
   reaches the app as a generic error. Shared helpers in `lib/endpoint.js`:
   `caller`, `ownedRoute`, `chatIdOf`, `versionOf`, `limit`, `refusal`.
-- **An endpoint never calls Telegram** (`pickButtons` is the one exception):
-  it has 3 s and Telegram may hold a call for longer. It checks what the
-  database can answer, then `startOp` (`lib/ops.js`) queues the rest and it
-  returns `{ op }`. The app asks `getOp` until it is done; `settled()` in
+- **An endpoint never calls Telegram**: it has 3 s and Telegram may hold a
+  call for longer. It checks what the database can answer, then `startOp`
+  (`lib/ops.js`) queues the rest and it returns `{ op }`. The app asks `getOp` until it is done; `settled()` in
   `src/lib/api.ts` does that. An op may run twice.
 - An endpoint that queues an op calls `limit(user.id, name, perMinute)` first.
 - An edit to a route sends the `version` it loaded; `store.updateRoute`

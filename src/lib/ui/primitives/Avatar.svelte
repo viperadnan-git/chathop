@@ -10,6 +10,8 @@ const lead = (word: string) =>
 </script>
 
 <script lang="ts">
+import { bareId } from "../telegram";
+
 let {
     name,
     src,
@@ -18,7 +20,8 @@ let {
 }: {
     name: string;
     src?: string;
-    /** Picks the colour behind the letter: a peer's bare id. */
+    /** Picks the colour behind the letter: the chat's or person's id, as the
+     * Bot API gives it. */
     seed?: number;
     /** Any CSS length. */
     size?: string;
@@ -33,7 +36,7 @@ const photo = $derived(src === failed ? undefined : src);
     style:--size={size}
     style:background={photo
         ? undefined
-        : `var(--ui-peer-${(Math.abs(seed) % 7) + 1})`}
+        : `var(--ui-peer-${(bareId(seed) % 7) + 1})`}
     aria-hidden="true"
 >
     {#if photo}

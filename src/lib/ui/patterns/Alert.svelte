@@ -53,9 +53,4 @@ p {
         opacity: 0;
     }
 }
-@media (prefers-reduced-motion: reduce) {
-    .ui-alert {
-        animation: none;
-    }
-}
 </style>

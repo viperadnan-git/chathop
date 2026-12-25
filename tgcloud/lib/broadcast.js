@@ -18,7 +18,8 @@ const TRIES = 3;
 const UNSENDABLE =
     /message to copy not found|MESSAGE_ID_INVALID|can't be copied/i;
 
-// A missing choice means yes.
+// A missing choice means yes. In the words of idx_users_audience, or it is not
+// used.
 const AUDIENCE = `status = 'active' AND user_id != :admin
     AND json_extract(prefs, '$.announcements') IS NOT 0`;
 

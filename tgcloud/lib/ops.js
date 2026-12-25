@@ -1,9 +1,11 @@
 import { kv } from "sdk";
 import { newId } from "./id.js";
+import { release } from "./limit.js";
+import { prepare } from "./picker.js";
 import { enqueue } from "./queue.js";
 import { refreshFor } from "./refresh.js";
 import { createForward, findChat, refusalText, swapForward } from "./routes.js";
-import { chatTitle } from "./shared/text.js";
+import { chatTitle, WENT_WRONG } from "./shared/text.js";
 import * as store from "./store.js";
 
 // An endpoint has 3 s and Telegram may hold one call for longer, so whatever
@@ -48,9 +50,12 @@ const OPS = {
     async refresh(userId, { routeId }) {
         const { updated, failed, revived, stopped } = await refreshFor(
             userId,
-            routeId,
+            routeId && [routeId],
         );
         return { all: true, result: { updated, failed, revived, stopped } };
+    },
+    async pick(userId, { role }) {
+        return { result: await prepare(userId, role) };
     },
     async resolve(userId, { input }) {
         const found = await findChat(userId, input);
@@ -70,16 +75,22 @@ const OPS = {
 
 const FAILED = {
     refused: {
-        message: "Something went wrong on my side. Try again.",
+        message: WENT_WRONG,
         code: "FAILED",
     },
 };
 
-/** Queues the work and returns the id to ask about. */
-export async function startOp(userId, kind, input) {
+/** Queues the work and returns the id to ask about. `limited`: the once-a-minute
+ * limit it used up, given back if it fails. */
+export async function startOp(userId, kind, input, limited) {
     const id = newId();
-    await kv.set(key(userId, id), { done: false }, { ttl: TTL });
-    await enqueue("op", [{ id, userId, kind, input }]);
+    try {
+        await kv.set(key(userId, id), { done: false }, { ttl: TTL });
+        await enqueue("op", [{ id, userId, kind, input, limited }]);
+    } catch (error) {
+        if (limited) await release(userId, limited);
+        throw error;
+    }
     return id;
 }
 
@@ -90,8 +101,15 @@ export const readOp = (userId, id) =>
 const endOp = (userId, id, outcome) =>
     kv.set(key(userId, id), { done: true, ...outcome }, { ttl: TTL });
 
+/** Also the queue's, when it gave up on one: its runs kept being killed. */
+export async function lostOp({ id, userId, limited }) {
+    if (limited) await release(userId, limited);
+    await endOp(userId, id, FAILED);
+}
+
 /** The queue's handler. Never throws: nobody waits long enough for a retry. */
-export async function runOp({ id, userId, kind, input }) {
+export async function runOp(op) {
+    const { id, userId, kind, input } = op;
     // Done by a run that was then killed, or too old for anyone to ask about.
     if ((await readOp(userId, id))?.done !== false) return;
     let outcome;
@@ -101,10 +119,7 @@ export async function runOp({ id, userId, kind, input }) {
         console.warn(
             `op ${kind} failed: ${error?.description ?? error?.message}`,
         );
-        outcome = FAILED;
+        return lostOp(op);
     }
     await endOp(userId, id, outcome);
 }
-
-/** The queue gave up on it: its runs kept being killed. */
-export const lostOp = ({ id, userId }) => endOp(userId, id, FAILED);

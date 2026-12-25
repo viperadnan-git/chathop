@@ -31,7 +31,7 @@ const TYPES: {
         type: "keyword",
         label: "Keyword",
         what: "A word or phrase in the message",
-        icon: "keyword",
+        icon: "word",
     },
     {
         type: "regex",
@@ -49,7 +49,7 @@ const TYPES: {
         type: "sender",
         label: "Sender",
         what: "Who posted it, or who it came from",
-        icon: "owner",
+        icon: "user",
     },
 ];
 

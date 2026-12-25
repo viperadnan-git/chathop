@@ -43,22 +43,34 @@ export const chats = table("chats", {
 
 // People who use the bot. `chats` holds the places a route can touch, so a
 // person may be in both.
-export const users = table("users", {
-    // Also the id of their private chat.
-    userId: integer("user_id").primaryKey(),
-    name: text("name"),
-    username: text("username"),
-    lang: text("lang"), // language_code, as Telegram sends it
-    // 'active', or why a message cannot reach them, named as in lib/shared/health.js.
-    status: text("status").notNull().default("active"),
-    // Their own choices, such as opt-outs.
-    prefs: json("prefs").notNull().default({}),
-    // To the day: see store.saveUser. Null: known, but not seen yet.
-    lastSeenAt: integer("last_seen_at", { mode: "timestamp" }),
-    createdAt: integer("created_at", { mode: "timestamp" }).default(
-        sql`(unixepoch())`,
-    ),
-});
+export const users = table(
+    "users",
+    {
+        // Also the id of their private chat.
+        userId: integer("user_id").primaryKey(),
+        name: text("name"),
+        username: text("username"),
+        lang: text("lang"), // language_code, as Telegram sends it
+        // 'active', or why a message cannot reach them, named as in lib/shared/health.js.
+        status: text("status").notNull().default("active"),
+        // Their own choices, such as opt-outs.
+        prefs: json("prefs").notNull().default({}),
+        // To the day: see store.saveUser. Null: known, but not seen yet.
+        lastSeenAt: integer("last_seen_at", { mode: "timestamp" }),
+        createdAt: integer("created_at", { mode: "timestamp" }).default(
+            sql`(unixepoch())`,
+        ),
+    },
+    // Who a broadcast goes to. SQLite uses it only for a query that says this
+    // in the same words: AUDIENCE in lib/broadcast.js.
+    (t) => ({
+        audience: index("idx_users_audience")
+            .on(t.userId)
+            .where(
+                sql`status = 'active' AND json_extract(prefs, '$.announcements') IS NOT 0`,
+            ),
+    }),
+);
 
 // A message the admin sends to everyone. Its place in the list of users is in
 // its job, not here.

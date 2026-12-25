@@ -19,7 +19,9 @@ export type PickMode =
 </script>
 
 <script lang="ts">
+import { onDestroy } from "svelte";
 import Alert from "$ui/patterns/Alert.svelte";
+import ChatChooser from "$ui/patterns/ChatChooser.svelte";
 import Footnote from "$ui/patterns/Footnote.svelte";
 import Hero from "$ui/patterns/Hero.svelte";
 import MainButton from "$ui/patterns/MainButton.svelte";
@@ -35,10 +37,7 @@ import ChatAvatar from "../../components/ChatAvatar.svelte";
 import CopyId from "../../components/CopyId.svelte";
 import { until } from "../../poll";
 import { project } from "../../project";
-import { requestChat, TOO_OLD } from "../../telegram";
-import ChatChooser from "./ChatChooser.svelte";
-
-type Kind = "channel" | "group";
+import { requestChat, STUCK, TOO_OLD } from "../../telegram";
 
 let {
     mode,
@@ -129,7 +128,17 @@ async function read() {
     } catch {}
 }
 
-async function choose(role: Role, kind: Kind) {
+function put(role: Role, chat: PickedChat | null) {
+    if (role === "source") pickedSource = chat;
+    else pickedDest = chat;
+}
+
+let gone = false;
+onDestroy(() => {
+    gone = true;
+});
+
+async function choose(role: Role, kind: "channel" | "group") {
     if (waiting) return;
     error = "";
     full = false;
@@ -138,11 +147,13 @@ async function choose(role: Role, kind: Kind) {
         // Opening the list forgets this end on both sides, so the wait below
         // has something to wait for.
         const buttons = await api.pickButtons(role);
-        if (role === "source") pickedSource = null;
-        else pickedDest = null;
+        // Or the list opens over whatever screen came next.
+        if (gone) return;
+        put(role, null);
 
         const picked = await requestChat(buttons[kind]);
         if (picked === "unsupported") error = `${TOO_OLD} use Link / ID instead.`;
+        else if (picked === "stuck") error = `${STUCK} use Link / ID instead.`;
         // `unknown`: Telegram never said, so ask the server.
         else if (picked !== "cancelled") {
             await settle(role);
@@ -165,9 +176,10 @@ async function settle(role: Role) {
                 error = state.error;
                 return true;
             }
-            if (!(role === "source" ? state.source : state.dest)) return false;
-            pickedSource = state.source;
-            pickedDest = state.dest;
+            const chat = role === "source" ? state.source : state.dest;
+            if (!chat) return false;
+            // This end only: the server knows nothing of one set by link.
+            put(role, chat);
             return true;
         },
         { tries: 15 },
@@ -187,8 +199,7 @@ async function find(role: Role, input: string) {
     try {
         const resolved = await run(() => api.resolveChat(input));
         const chat = { chatId: resolved.chatId, name: resolved.title };
-        if (role === "source") pickedSource = chat;
-        else pickedDest = chat;
+        put(role, chat);
         asking = next();
     } catch (e) {
         error = api.message(e);
@@ -266,10 +277,11 @@ async function startOver() {
         </Row>
     {:else}
         <ChatChooser
+            lists={["channel", "group"]}
             onpick={(kind) => choose(role, kind)}
             onfind={(input) => find(role, input)}
-            disabled={!!waiting || (!!finding && finding !== role)}
-            finding={finding === role}
+            busy={!!finding}
+            disabled={!!waiting}
         />
     {/if}
 {/snippet}

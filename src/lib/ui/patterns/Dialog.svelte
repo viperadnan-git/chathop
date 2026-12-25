@@ -111,9 +111,4 @@ p {
         opacity: 0;
     }
 }
-@media (prefers-reduced-motion: reduce) {
-    .panel {
-        animation: none;
-    }
-}
 </style>

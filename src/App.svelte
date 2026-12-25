@@ -1,11 +1,11 @@
 <script lang="ts">
 import { alert, ask } from "$ui/patterns/confirm.svelte";
 import Dialog from "$ui/patterns/Dialog.svelte";
+import Layer from "$ui/patterns/Layer.svelte";
 import Toast from "$ui/patterns/Toast.svelte";
 import { run } from "$ui/telegram/haptics";
 import * as api from "./lib/api";
 import { ApiError } from "./lib/api";
-import Layer from "./lib/components/Layer.svelte";
 import { photos } from "./lib/photos.svelte";
 import { until } from "./lib/poll";
 import { evict } from "./lib/query.svelte";
@@ -35,7 +35,6 @@ import {
     backButton,
     closingConfirmation,
     init,
-    isPicking,
     onBackButton,
     onReturn,
     onSettingsButton,
@@ -95,11 +94,10 @@ $effect(() => {
     });
 });
 
-// Stored state only: re-checking every chat costs a call each. A picker's
-// return is polled by its caller.
+// Stored state only: re-checking every chat costs a call each.
 let returning = false;
 onReturn(async () => {
-    if (!loaded || refreshing || returning || isPicking()) return;
+    if (!loaded || refreshing || returning) return;
     returning = true;
     try {
         await load();
@@ -154,7 +152,7 @@ async function recheck(id: string, end?: BrokenEnd["end"]) {
         if (await until(() => api.listRoutes(), settled)) return;
         if (mine !== generation) return;
 
-        const forced = await api.refreshChatNames(id);
+        const forced = await api.refreshChatNames(id, true);
         const route = forced.routes.find((r) => r.id === id);
         if (route && !settled(forced.routes))
             await report(whyStuck(route, end), "Still not connected");
@@ -184,7 +182,7 @@ async function refresh(id: string) {
             );
         }
     } catch (e) {
-        error = api.message(e);
+        await report(api.message(e));
     } finally {
         refreshing = false;
     }
@@ -306,7 +304,7 @@ async function setPrivate(on: boolean) {
         await run(() => api.setPrivate(on));
     } catch (e) {
         settings = was;
-        error = api.message(e);
+        await report(api.message(e));
     }
 }
 

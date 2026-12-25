@@ -44,6 +44,22 @@ export function entitiesOf(text: string): Entity[] {
     return found.sort((a, b) => a.offset - b.offset);
 }
 
+/** `text` in pieces. Read from what is sent, not from the draft's entities:
+ * Telegram marks up the links in added lines too. */
+export function linkParts(text: string) {
+    const parts: { text: string; link: boolean }[] = [];
+    let at = 0;
+    for (const { offset, length } of entitiesOf(text)) {
+        // One inside another: a link that starts with an @name.
+        if (offset < at) continue;
+        parts.push({ text: text.slice(at, offset), link: false });
+        at = offset + length;
+        parts.push({ text: text.slice(offset, at), link: true });
+    }
+    parts.push({ text: text.slice(at), link: false });
+    return parts;
+}
+
 /** The update Telegram would deliver for this draft. */
 export function asMessage(draft: Draft, entities = entitiesOf(draft.body)) {
     const who = (draft.sender ?? "").trim().replace(/^@/, "");
@@ -88,7 +104,8 @@ export function preview(config: RouteConfig, draft: Draft): Preview {
         verdict,
         text: out.text,
         entities: out.entities,
-        dropped: verdict.pass && !forwarded && isText && !out.text,
+        dropped:
+            verdict.pass && !forwarded && isText && !!draft.body && !out.text,
         forwarded,
     };
 }

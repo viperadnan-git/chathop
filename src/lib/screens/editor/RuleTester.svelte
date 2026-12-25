@@ -1,5 +1,6 @@
 <script lang="ts">
 import Footnote from "$ui/patterns/Footnote.svelte";
+import Message from "$ui/patterns/Message.svelte";
 import Row from "$ui/patterns/Row.svelte";
 import Section from "$ui/patterns/Section.svelte";
 import Icon from "$ui/primitives/Icon.svelte";
@@ -7,7 +8,7 @@ import Input from "$ui/primitives/Input.svelte";
 import Segmented from "$ui/primitives/Segmented.svelte";
 import Textarea from "$ui/primitives/Textarea.svelte";
 import type { MediaKind, RouteConfig } from "../../types";
-import { preview } from "./preview";
+import { linkParts, preview } from "./preview";
 
 let { config, from }: { config: RouteConfig; from: string } = $props();
 
@@ -16,18 +17,16 @@ const KINDS = [
     { value: "photo", label: "Photo" },
     { value: "document", label: "File" },
 ];
-const NAMED = ["document", "video", "audio", "animation"];
 
 let body = $state("");
 let kind = $state<MediaKind>("text");
 let fileName = $state("");
 let sender = $state("");
 
-const shown = $derived(preview(config, { body, kind, fileName, sender }));
-const verdict = $derived(shown.verdict);
-const forwards = $derived(shown.forwarded);
-const dropped = $derived(shown.dropped);
-const out = $derived(shown);
+const { text, verdict, forwarded, dropped } = $derived(
+    preview(config, { body, kind, fileName, sender }),
+);
+const parts = $derived(linkParts(text));
 
 const ext = $derived(
     /\.([A-Za-z0-9]{1,8})$/.exec(fileName.trim())?.[1].toUpperCase() ??
@@ -44,6 +43,28 @@ const named = (rule: NonNullable<typeof verdict.rule>) =>
             : "the sender rule";
 </script>
 
+{#snippet photo()}
+    <div class="photo"><Icon name="media" size={26} /></div>
+{/snippet}
+
+{#snippet said()}
+    {#if kind === "document"}
+        <div class="doc">
+            <span class="disc"><Icon name="file" size={21} /></span>
+            <span class="about">
+                <span class="fname">{fileName || "A file"}</span>
+                <span class="kind">{ext}</span>
+            </span>
+        </div>
+    {/if}
+    {#if text}
+        <!-- On one line: it keeps the spaces in it. -->
+        <span class="text">{#each parts as part}<span class={{ link: part.link }}>{part.text}</span>{/each}</span>
+    {:else if kind === "text"}
+        <span class="none">Your message, as it would arrive</span>
+    {/if}
+{/snippet}
+
 <Section title="A message to try" compact>
     <Textarea
         bind:value={body}
@@ -55,7 +76,7 @@ const named = (rule: NonNullable<typeof verdict.rule>) =>
             <Segmented bind:value={kind} label="Sent as" options={KINDS} />
         {/snippet}
     </Row>
-    {#if NAMED.includes(kind)}
+    {#if kind === "document"}
         <Input
             bind:value={fileName}
             label="File name"
@@ -106,60 +127,38 @@ const named = (rule: NonNullable<typeof verdict.rule>) =>
                 {/snippet}
             </Row>
         {:else}
-            <div class="message">
-                {#if forwards}
-                    <span class="fwd">Forwarded from <b>{from}</b></span>
-                {/if}
-                {#if kind === "photo"}
-                    <span class="shot"><Icon name="media" size={26} /></span>
-                {:else if kind === "document"}
-                    <span class="doc">
-                        <span class="disc">
-                            <Icon name="file" size={21} />
-                        </span>
-                        <span class="about">
-                            <span class="fname">{fileName || "A file"}</span>
-                            <span class="kind">{ext}</span>
-                        </span>
-                    </span>
-                {/if}
-                {#if out.text}
-                    <span class="said">{out.text}</span>
-                {:else if kind === "text"}
-                    <span class="none">Your message, as it would arrive</span>
-                {:else}
-                    <span class="none">No caption</span>
-                {/if}
+            <div class="chat">
+                <Message
+                    forwarded={forwarded ? from : undefined}
+                    media={kind === "photo" ? photo : undefined}
+                    children={kind !== "photo" || text ? said : undefined}
+                />
             </div>
         {/if}
     </Section>
 {/if}
 
 <style>
-.message {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ui-inline-gap);
-    padding: var(--ui-row-block) var(--ui-row-pad);
+.chat {
+    padding: var(--ui-row-pad);
 }
-.said,
-.none {
-    font-size: var(--ui-body);
-    line-height: 20px;
+.text {
     white-space: pre-wrap;
-    overflow-wrap: anywhere;
+}
+.link {
+    color: var(--ui-accent);
 }
 .none {
     color: var(--ui-muted);
-    font-size: var(--ui-note);
 }
-.shot {
+.photo {
     display: flex;
     align-items: center;
     justify-content: center;
+    width: var(--ui-message);
+    max-width: 100%;
     aspect-ratio: 3 / 2;
-    border-radius: var(--ui-r-field);
-    background: var(--ui-inset);
+    background: var(--ui-press);
     color: var(--ui-muted);
 }
 .doc {
@@ -167,9 +166,8 @@ const named = (rule: NonNullable<typeof verdict.rule>) =>
     align-items: center;
     gap: var(--ui-inline-gap);
 }
-.fwd {
-    font-size: var(--ui-note);
-    color: var(--ui-accent);
+.doc:not(:last-child) {
+    margin-bottom: var(--ui-inline-gap);
 }
 .disc {
     display: flex;
@@ -188,8 +186,6 @@ const named = (rule: NonNullable<typeof verdict.rule>) =>
     min-width: 0;
 }
 .fname {
-    font-size: var(--ui-body);
-    color: var(--ui-text);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

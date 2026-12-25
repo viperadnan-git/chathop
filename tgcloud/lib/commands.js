@@ -4,7 +4,7 @@ import * as broadcast from "./broadcast.js";
 import { parseChatRef } from "./chatparse.js";
 import { findUser, resolveChat, resolveChatId } from "./chatref.js";
 import { idCard, idsIn } from "./ids.js";
-import { overLimit, TOO_OFTEN } from "./limit.js";
+import { overLimit, release, TOO_OFTEN } from "./limit.js";
 import {
     accessPanel,
     askAccess,
@@ -13,6 +13,7 @@ import {
     isOurToken,
     youRunIt,
 } from "./ownership.js";
+import { enqueue } from "./queue.js";
 import { refreshFor } from "./refresh.js";
 import {
     createForward,
@@ -23,7 +24,14 @@ import {
 } from "./routes.js";
 import { NAME, REPO, SHORT } from "./shared/about.js";
 import { statusLabel } from "./shared/health.js";
-import { bold, chatTitle, escapeHtml, usage, withHint } from "./shared/text.js";
+import {
+    bold,
+    chatTitle,
+    escapeHtml,
+    usage,
+    WENT_WRONG,
+    withHint,
+} from "./shared/text.js";
 import * as store from "./store.js";
 
 const send = (chat_id, text, extra = {}) =>
@@ -126,16 +134,19 @@ async function cmdSet({ userId, chatId, args }) {
     if (await overLimit(userId, "addRoute"))
         return send(chatId, withHint(...TOO_OFTEN));
 
-    // Together: each asks Telegram, and a handler has 3 s.
+    await enqueue("command", [{ name: "set", userId, chatId, from, to }]);
+}
+
+async function addForward({ userId, from, to }) {
     const [source, dest] = await Promise.all([
         claimChat(userId, from),
         claimChat(userId, to),
     ]);
-    if (!source.ok) return send(chatId, source.error);
-    if (!dest.ok) return send(chatId, dest.error);
+    if (!source.ok) return source.error;
+    if (!dest.ok) return dest.error;
 
     const made = await createForward(userId, source.chat, dest.chat);
-    await send(chatId, forwardReply(made, source.chat, dest.chat));
+    return forwardReply(made, source.chat, dest.chat);
 }
 
 function forwardReply(made, source, dest) {
@@ -178,6 +189,9 @@ async function cmdCancel({ userId, chatId }) {
     );
 }
 
+// Telegram refuses a message over 4096 characters. The rest is for the hint.
+const LIST = 3800;
+
 async function cmdGet({ userId, chatId, args }) {
     let sourceId;
     if (args) {
@@ -202,23 +216,28 @@ async function cmdGet({ userId, chatId, args }) {
         );
     }
 
-    const lines = [];
+    let list = "";
+    let shown = 0;
     let current;
     for (const route of routes) {
-        if (route.sourceChatId !== current) {
-            current = route.sourceChatId;
-            lines.push(`\n${bold(route.sourceName)}`);
-        }
+        const heading =
+            route.sourceChatId === current
+                ? ""
+                : `\n${bold(route.sourceName)}\n`;
+        current = route.sourceChatId;
         const state =
             route.status === "active"
                 ? ""
                 : ` — <i>${escapeHtml(statusLabel(route.status))}</i>`;
-        lines.push(
-            `  → ${escapeHtml(route.destName)} (${route.forwarded})${state}`,
-        );
+        const line = `${heading}  → ${escapeHtml(route.destName)} (${route.forwarded})${state}\n`;
+        if (list.length + line.length > LIST) break;
+        list += line;
+        shown++;
     }
+    list = list.trim();
+    if (shown < routes.length)
+        list += `\n\nAnd ${routes.length - shown} more. See them all in the app with /settings.`;
 
-    const list = lines.join("\n").trim();
     // Only the stops /reload can lift.
     const stuck = routes.some((r) => store.CHECKABLE_STOPS.includes(r.status));
     await send(
@@ -281,23 +300,93 @@ async function cmdReload({ userId, chatId }) {
     if (await overLimit(userId, "refreshChats"))
         return send(chatId, withHint(...TOO_OFTEN));
 
-    const { total, updated, revived, unreachable } = await refreshFor(userId);
+    const job = {
+        name: "reload",
+        userId,
+        chatId,
+        left: reloadSteps(routes),
+        checked: [],
+        unreachable: [],
+        revived: 0,
+    };
+    try {
+        await enqueue("command", [job]);
+    } catch (error) {
+        await release(userId, "refreshChats");
+        throw error;
+    }
+}
 
-    let text = `Refreshed <b>${updated} of ${total}</b> chats.`;
+// Chats in a step: a call Telegram never answers costs only its own step.
+const RELOAD = 20;
+// Unreachable chats named: Telegram refuses a message over 4096 characters.
+const NAMED = 10;
+
+/** The routes' ids, in steps. Cut by chat, not by forward, or a chat that many
+ * share is asked about in every step. */
+function reloadSteps(routes) {
+    const steps = [];
+    let chats = new Set();
+    for (const { id, sourceChatId, destChatId } of routes) {
+        chats.add(sourceChatId).add(destChatId);
+        if (!steps.length || chats.size > RELOAD) {
+            steps.push([]);
+            chats = new Set([sourceChatId, destChatId]);
+        }
+        steps.at(-1).push(id);
+    }
+    return steps;
+}
+
+async function reload(job) {
+    const [ids, ...left] = job.left;
+    const now = await refreshFor(job.userId, ids);
+    // By id: forwards share chats, and one chat counts once.
+    const checked = [...new Set([...job.checked, ...now.ids])];
+    const unreachable = [...new Set([...job.unreachable, ...now.unreachable])];
+    const revived = job.revived + now.revived;
+    if (left.length)
+        return { next: { ...job, left, checked, unreachable, revived } };
+
+    const total = checked.length;
+    let text = `Refreshed <b>${total - unreachable.length} of ${total}</b> chats.`;
     if (revived)
         text +=
             revived === 1
                 ? " One stopped forward is back <b>on</b>."
                 : ` ${revived} stopped forwards are back <b>on</b>.`;
     if (unreachable.length) {
-        const name = await store.chatNames(unreachable);
-        const lost = unreachable.map((id) => bold(name(id)));
+        const shown = unreachable.slice(0, NAMED);
+        const name = await store.chatNames(shown);
+        const more = unreachable.length - shown.length;
+        const lost =
+            shown.map((id) => bold(name(id))).join(", ") +
+            (more ? ` and ${more} more` : "");
         text = withHint(
             text,
-            `I could not reach ${lost.join(", ")}. Check that I am still in ${lost.length === 1 ? "it" : "them"}.`,
+            `I could not reach ${lost}. Check that I am still in ${unreachable.length === 1 ? "it" : "them"}.`,
         );
     }
-    await send(chatId, text);
+    return text;
+}
+
+// The commands that ask Telegram about several chats: a handler has 3 s. Each
+// returns its reply, or `{ next }` to go on.
+const QUEUED = { set: addForward, reload };
+
+/** The queue's handler for one of them. */
+export async function runCommand(job) {
+    if (job.text) return send(job.chatId, job.text);
+    const done = await QUEUED[job.name](job);
+    // Saved before it is sent: run again after a send that never ended, the
+    // command would find its own work done and answer something else.
+    return typeof done === "string" ? { next: { ...job, text: done } } : done;
+}
+
+/** The queue gave up on it. */
+export async function lostCommand({ name, userId, chatId }) {
+    if (name === "reload") await release(userId, "refreshChats");
+    await send(chatId, WENT_WRONG);
 }
 
 async function idAnswer(userId, msg, args) {
@@ -497,16 +586,14 @@ async function cmdClaim({ userId, chatId, args, msg }) {
         return;
     }
 
-    const admin = await store.getAdmin();
-    if (admin === undefined) {
-        await store.setAdmin(userId);
+    if (await store.claimAdmin(userId)) {
         await send(
             chatId,
             youRunIt("Nobody was running this bot, so you do now."),
         );
         return;
     }
-    if (admin === userId) {
+    if ((await store.getAdmin()) === userId) {
         await send(chatId, "You already run this bot.");
         return;
     }

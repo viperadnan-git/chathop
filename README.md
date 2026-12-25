@@ -123,7 +123,7 @@ platform's rules and the commands.
 
 ## Licence
 
-GPL-3.0-or-later.
+GPL-3.0-or-later. The UI kit in `src/lib/ui/` is [MIT](src/lib/ui/LICENSE).
 
 The icons are other people's work: the outline glyphs are
 [Lucide](https://lucide.dev) (ISC, parts MIT), the bot's own mark is "send" by

@@ -43,7 +43,6 @@ let {
 
 @media (prefers-reduced-motion: reduce) {
     .ui-shimmer {
-        animation: none;
         background-image: none;
     }
 }

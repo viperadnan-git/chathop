@@ -12,11 +12,11 @@ import * as store from "./store.js";
 // guessing restarts a dead route.
 const CHECKABLE = store.CHECKABLE_STOPS;
 
-/** `routeId`: check only that route's two chats. What they answer is a fact
+/** `routeIds`: check only those routes' chats. What they answer is a fact
  * about the chats, so it still stops or revives every route through them. */
-export async function refreshFor(userId, routeId, again = true) {
+export async function refreshFor(userId, routeIds, again = true) {
     const all = await store.listRoutes(userId);
-    const routes = routeId ? all.filter((r) => r.id === routeId) : all;
+    const routes = routeIds ? all.filter((r) => routeIds.includes(r.id)) : all;
     const ids = [
         ...new Set(routes.flatMap((r) => [r.sourceChatId, r.destChatId])),
     ];
@@ -66,7 +66,7 @@ export async function refreshFor(userId, routeId, again = true) {
     });
 
     // Route ids survive a migration, so one more pass checks the new chats.
-    if (migrated && again) return refreshFor(userId, routeId, false);
+    if (migrated && again) return refreshFor(userId, routeIds, false);
 
     // getChat resolves a public chat the bot was kicked from, so only
     // membership answers for a source. Asked of the sources an answer could
@@ -124,7 +124,7 @@ export async function refreshFor(userId, routeId, again = true) {
 
     const unreachable = ids.filter((id) => !seen.get(id));
     return {
-        total: ids.length,
+        ids,
         updated: ids.length - unreachable.length,
         failed: unreachable.length,
         revived,

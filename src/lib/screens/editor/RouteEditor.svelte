@@ -1,5 +1,5 @@
 <script lang="ts">
-import { untrack } from "svelte";
+import { onDestroy, untrack } from "svelte";
 import {
     defaultConfig,
     hasCaptionTransform,
@@ -13,6 +13,7 @@ import { ABSENT, isStopped, statusLabel } from "$shared/health.js";
 import { stopReason } from "$shared/notice.js";
 import { bars, type Period, total } from "$shared/stats.js";
 import Alert from "$ui/patterns/Alert.svelte";
+import ChatChooser from "$ui/patterns/ChatChooser.svelte";
 import { alert, ask } from "$ui/patterns/confirm.svelte";
 import Footnote from "$ui/patterns/Footnote.svelte";
 import Hero from "$ui/patterns/Hero.svelte";
@@ -22,7 +23,6 @@ import Row from "$ui/patterns/Row.svelte";
 import Section from "$ui/patterns/Section.svelte";
 import Sheet from "$ui/patterns/Sheet.svelte";
 import StableText from "$ui/patterns/StableText.svelte";
-import Choices from "$ui/primitives/Choices.svelte";
 import Icon from "$ui/primitives/Icon.svelte";
 import IconButton from "$ui/primitives/IconButton.svelte";
 import Segmented from "$ui/primitives/Segmented.svelte";
@@ -34,7 +34,7 @@ import ChatId from "../../components/ChatId.svelte";
 import RouteLink from "../../components/RouteLink.svelte";
 import { query } from "../../query.svelte";
 import { PAGE_OF, type Pane } from "../../router";
-import { CHAT_KINDS, requestChat, TOO_OLD } from "../../telegram";
+import { requestChat, STUCK, TOO_OLD } from "../../telegram";
 import {
     type Route,
     type RouteConfig,
@@ -150,6 +150,11 @@ const repairs = $derived(
 
 let fixing = $state<number | "chooser" | null>(null);
 
+let gone = false;
+onDestroy(() => {
+    gone = true;
+});
+
 async function fix(
     kind: "channel" | "group",
     at: number | "chooser",
@@ -159,12 +164,15 @@ async function fix(
     fixing = at;
     try {
         const buttons = await api.pickButtons("fix");
+        // Or the list opens over whatever screen came next.
+        if (gone) return;
         const picked = await requestChat(buttons[kind]);
         if (picked === "unsupported") await alert("Update Telegram", `${TOO_OLD} add me to the chat yourself.`);
+        else if (picked === "stuck") await alert("Open the app again", `${STUCK} add me to the chat yourself.`);
         else if (picked === "picked") await onfixed(end);
         else if (picked === "unknown") await onreread();
     } catch (e) {
-        await alert("That did not work", api.message(e));
+        if (!gone) await alert("That did not work", api.message(e));
     } finally {
         fixing = null;
     }
@@ -549,15 +557,11 @@ function conflictText(on: "editor" | "delivery" | "caption") {
                     {#if fixing === "chooser"}
                         <Row label="Waiting for Telegram…" leading={waitingIcon} />
                     {:else}
-                        <Choices
-                            options={CHAT_KINDS}
+                        <ChatChooser
+                            lists={["channel", "group"]}
                             label="Give me access"
                             onpick={(kind) =>
-                                fix(
-                                    kind as "channel" | "group",
-                                    "chooser",
-                                    brokenEnd ?? undefined,
-                                )}
+                                fix(kind, "chooser", brokenEnd ?? undefined)}
                         />
                     {/if}
                 {/each}

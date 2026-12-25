@@ -49,9 +49,4 @@ const layer = openLayer(id);
         opacity: 0;
     }
 }
-@media (prefers-reduced-motion: reduce) {
-    .ui-sheet {
-        animation: none;
-    }
-}
 </style>

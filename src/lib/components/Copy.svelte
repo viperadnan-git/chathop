@@ -66,10 +66,4 @@ async function copy(event: MouseEvent) {
         color: var(--ui-text);
     }
 }
-
-@media (prefers-reduced-motion: reduce) {
-    .copy {
-        transition: none;
-    }
-}
 </style>

@@ -179,6 +179,10 @@ function tap() {
 .disabled > :global(*) {
     opacity: var(--ui-disabled);
 }
+/* Or a disabled control in it fades twice. */
+.disabled > :is(.leading, .trailing) > :global(*) {
+    --ui-disabled: 1;
+}
 .disabled,
 .disabled > .hit {
     cursor: default;

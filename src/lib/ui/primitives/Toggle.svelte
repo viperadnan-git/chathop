@@ -18,6 +18,8 @@ let {
     description?: string;
     onchange?: (checked: boolean) => void;
 } = $props();
+
+const id = $props.id();
 </script>
 
 {#snippet control()}
@@ -27,6 +29,7 @@ let {
         role="switch"
         aria-checked={!!checked}
         aria-label={label}
+        aria-describedby={row && description ? id : undefined}
         {disabled}
         onclick={() => {
             checked = !checked;
@@ -38,8 +41,15 @@ let {
     </button>
 {/snippet}
 
+{#snippet detail()}<span {id}>{description}</span>{/snippet}
+
 {#if row}
-    <Row {label} {description} trailing={control} />
+    <Row
+        {label}
+        {disabled}
+        detail={description ? detail : undefined}
+        trailing={control}
+    />
 {:else}
     {@render control()}
 {/if}

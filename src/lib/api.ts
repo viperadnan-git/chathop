@@ -147,8 +147,8 @@ type Refreshed = {
 };
 
 /** Returns the whole list: other routes through the same chats may change. */
-export const refreshChatNames = (routeId?: string) =>
-    settled<Refreshed>("refreshChats", { routeId }).then((r) => ({
+export const refreshChatNames = (routeId?: string, recheck = false) =>
+    settled<Refreshed>("refreshChats", { routeId, recheck }).then((r) => ({
         ...(r.result as Refreshed),
         routes: r.routes as Route[],
     }));
@@ -177,7 +177,9 @@ export const chatPhotos = (known: Record<string, string>, chatIds: number[]) =>
 export type PickButtons = { channel: string; group: string };
 
 export const pickButtons = (role: "source" | "destination" | "fix") =>
-    call<PickButtons>("pickButtons", { role });
+    settled<PickButtons>("pickButtons", { role }).then(
+        (r) => r.result as PickButtons,
+    );
 
 export type PickedChat = { chatId: number; name?: string };
 export type PickState = {

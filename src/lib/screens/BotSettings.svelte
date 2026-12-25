@@ -20,7 +20,7 @@ let {
 
 const AUDIENCES = [
     { value: "all", label: "Everyone", icon: "group" },
-    { value: "me", label: "Only me", icon: "owner" },
+    { value: "me", label: "Only me", icon: "user" },
 ] as const;
 </script>
 

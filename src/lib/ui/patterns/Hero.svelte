@@ -61,6 +61,7 @@ const id = titleId();
 h1 {
     margin: 0;
     max-width: 80vw;
+    font-family: var(--ui-font-title);
     font-size: var(--ui-title);
     font-weight: var(--ui-weight-title);
     line-height: 30px;

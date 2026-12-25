@@ -62,6 +62,18 @@ export async function getAdmin() {
 
 export const setAdmin = (userId) => setSetting("admin", String(userId));
 
+/** True if nobody ran the bot and this person does now. One statement, so of
+ * two at once only one gets it. */
+export async function claimAdmin(userId) {
+    accessMemo = undefined;
+    const { rowsAffected } = await db.run(
+        `INSERT INTO settings (key, value) VALUES ('admin', :id)
+         ON CONFLICT (key) DO NOTHING`,
+        { ":id": String(userId) },
+    );
+    return rowsAffected > 0;
+}
+
 export const isPrivate = async () => (await access()).private;
 
 /** Private mode is on, and this is not the admin. */

@@ -1,4 +1,5 @@
 <script lang="ts">
+import { tick } from "svelte";
 import { selection } from "../telegram/haptics";
 import Icon, { type IconName } from "./Icon.svelte";
 
@@ -17,26 +18,49 @@ let {
     disabled?: boolean;
 } = $props();
 
+const id = $props.id();
 const picker = $derived(value !== undefined);
+// No room for an icon beside each name.
+const stacked = $derived(!picker && options.length > 3);
+
+let group: HTMLFieldSetElement;
+
+async function choose(next: string) {
+    selection();
+    onpick(next);
+    // `value` decides, not the tap: the caller may ask first, or refuse.
+    await tick();
+    for (const radio of group.querySelectorAll("input"))
+        radio.checked = radio.value === value;
+}
 </script>
 
-<fieldset class={["ui-choices", { picker }]} aria-label={label}>
+<fieldset
+    bind:this={group}
+    class={["ui-choices", { picker, stacked }]}
+    role={picker ? "radiogroup" : undefined}
+    aria-label={label}
+>
     {#each options as option (option.value)}
-        <button
-            type="button"
-            {disabled}
-            aria-pressed={picker ? option.value === value : undefined}
-            onclick={() => {
-                if (picker) {
-                    if (option.value === value) return;
-                    selection();
-                }
-                onpick(option.value);
-            }}
-        >
-            <Icon name={option.icon} size={picker ? 44 : 20} />
-            <span>{option.label}</span>
-        </button>
+        {#if picker}
+            <label class={{ on: option.value === value, disabled }}>
+                <input
+                    type="radio"
+                    name={id}
+                    value={option.value}
+                    checked={option.value === value}
+                    {disabled}
+                    onchange={() => choose(option.value)}
+                />
+                <Icon name={option.icon} size={44} />
+                <span>{option.label}</span>
+            </label>
+        {:else}
+            <button type="button" {disabled} onclick={() => onpick(option.value)}>
+                <Icon name={option.icon} size={20} />
+                <span>{option.label}</span>
+            </button>
+        {/if}
     {/each}
 </fieldset>
 
@@ -64,44 +88,65 @@ button {
 button:not(:first-child) {
     border-left: 1px solid var(--ui-separator);
 }
-button:disabled {
+button:disabled,
+.disabled {
     opacity: var(--ui-disabled);
     cursor: default;
 }
-.picker {
-    grid-auto-columns: auto;
-    justify-content: space-around;
-    padding: 18px 18px 12px;
-}
-.picker button {
+.stacked button {
     flex-direction: column;
-    gap: 12px;
-    padding: 0;
-    border: 0;
-    color: var(--ui-muted);
+    justify-content: flex-start;
+    gap: 3px;
     font-size: var(--ui-caption);
     line-height: calc(10 / 7);
 }
-.picker span {
+label {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 18px 4px 12px;
+    color: var(--ui-muted);
+    font-size: var(--ui-caption);
+    line-height: calc(10 / 7);
+    text-align: center;
+}
+label:not(.disabled) {
+    cursor: pointer;
+}
+input {
+    position: absolute;
+    width: 0;
+    height: 0;
+    margin: 0;
+    opacity: 0;
+}
+label:has(:focus-visible) {
+    outline: 2px solid var(--ui-accent);
+    outline-offset: -2px;
+}
+label > span {
     padding: 3px 8px 2px;
     border-radius: var(--ui-r-pill);
 }
-.picker button > :global(*) {
+label > :global(*) {
     transition: all var(--ui-quick) ease-in;
 }
-.picker [aria-pressed="false"] > :global(.ui-icon) {
+/* Disabled, the whole option has faded already. */
+label:not(.on, .disabled) > :global(.ui-icon) {
     opacity: 0.4;
 }
-.picker [aria-pressed="true"] > span {
+.on > span {
     background: var(--ui-button-bg);
     color: var(--ui-on-accent);
 }
 @media (hover: hover) and (pointer: fine) {
-    .ui-choices:not(.picker) > button:hover:not(:disabled) {
+    :is(button:enabled, label:not(.disabled)):hover {
         background: var(--ui-hover);
     }
 }
-.ui-choices:not(.picker) > button:active:not(:disabled) {
+:is(button:enabled, label:not(.disabled)):active {
     background: var(--ui-hover);
     transition: background-color 0s var(--ui-press-delay);
 }

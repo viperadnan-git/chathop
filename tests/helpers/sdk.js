@@ -166,8 +166,14 @@ const chain = (query) =>
                 : (...args) => chain(query[step](...args)),
     });
 
+/** The SQL of every `db.all`, with its parameters, for a test to EXPLAIN. */
+export const queries = [];
+
 const db = {
-    all: async (text, params = {}) => sqlite.query(text).all(params),
+    async all(text, params = {}) {
+        queries.push([text, params]);
+        return sqlite.query(text).all(params);
+    },
     async run(text, params = {}) {
         const rows = sqlite.query(text).all(params);
         return { rows, rowsAffected: affected() };
@@ -206,10 +212,11 @@ mock.module("sdk/db", () => ({
 const tables = Object.values(await import("../../tgcloud/schema.js")).map(
     core.getTableConfig,
 );
+const toSql = (part) => new core.SQLiteSyncDialect().sqlToQuery(part).sql;
 const defaultOf = (column) => {
     if (column.default === undefined) return "";
     const value = orm.is(column.default, orm.SQL)
-        ? new core.SQLiteSyncDialect().sqlToQuery(column.default).sql
+        ? toSql(column.default)
         : `'${column.mapToDriverValue(column.default)}'`;
     return `DEFAULT ${value}`;
 };
@@ -227,7 +234,8 @@ for (const { name, columns, indexes } of tables) {
     for (const { config } of indexes)
         sqlite.run(
             `CREATE ${config.unique ? "UNIQUE" : ""} INDEX ${config.name}
-             ON ${name} (${config.columns.map((c) => c.name)})`,
+             ON ${name} (${config.columns.map((c) => c.name)})
+             ${config.where ? `WHERE ${toSql(config.where)}` : ""}`,
         );
 }
 
@@ -240,6 +248,7 @@ async function reset() {
     answers.clear();
     calls.length = 0;
     enqueued.length = 0;
+    queries.length = 0;
     unexpected.length = 0;
     platform.tasksDown = false;
     // A run starts with nothing remembered; saving a setting forgets the rest.

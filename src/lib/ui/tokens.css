@@ -4,6 +4,7 @@
     --ui-font:
         "Google Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text",
         "Segoe UI", Roboto, system-ui, sans-serif;
+    --ui-font-title: var(--ui-font); /* a hero's title */
 
     --ui-title: 22px; /* hero */
     --ui-heading: 18px; /* section header */
@@ -29,13 +30,15 @@
     --ui-r-button: 6px;
     --ui-r-main-button: 28px;
     --ui-r-media: 14px; /* a picture's frame */
+    --ui-r-message: 14px;
+    --ui-r-message-tail: 4px; /* its tight corner, or both over a keyboard */
     --ui-r-badge: 4px;
     --ui-r-pill: 999px;
     --ui-r-chip: 10px;
 
     /* Timed by role. Animate transform and opacity only (Expand excepted),
-       stop under prefers-reduced-motion, and loop nothing under an inert
-       screen. */
+       and loop nothing under an inert screen. base.css stops it all under
+       prefers-reduced-motion. */
     --ui-ease: ease;
     --ui-ease-out: cubic-bezier(0.33, 1, 0.68, 1);
     --ui-ease-page: cubic-bezier(0.26, 0.08, 0.25, 1);
@@ -78,6 +81,9 @@
     --ui-tap: 44px; /* the least a control's tap area extends to */
     --ui-media: 64px; /* hero photo */
     --ui-avatar-lg: 64px; /* a chat shown on its own, not in a list */
+    --ui-message: 280px; /* the widest a chat message gets. Ours, not BotFather's */
+    --ui-keyboard-key: 36px; /* a button under a message, as Telegram Web's */
+    --ui-keyboard-gap: 4px; /* between those, and over them */
     --ui-gap: 10px; /* between buttons */
     --ui-section-gap: 12px; /* between sections */
     --ui-note-gap: 8px; /* over and under a note */
@@ -122,11 +128,14 @@
     );
     --ui-on-accent: var(--tg-theme-button-text-color, #fff);
     --ui-button-bg: var(--tg-theme-button-color, #248bda);
-    --ui-success: #5cc377; /* Telegram has no such colour */
+    --ui-success: #5cc377; /* Telegram has none: see the end of this file */
     --ui-danger: var(--tg-theme-destructive-text-color, #f88277);
     /* The fill is deeper than the text; the theme has one colour for both. */
     --ui-danger-bg: color-mix(in srgb, var(--ui-danger) 80%, #8f0500);
     --ui-on-danger: #fff;
+    /* Deep enough for white text, on any theme. */
+    --ui-success-bg: #2b8443;
+    --ui-on-success: #fff;
     --ui-toggle-off: var(--ui-danger-bg);
     /* Bot API 7.6; before it, a faint line. */
     --ui-separator: var(
@@ -175,4 +184,33 @@
     --ui-fill-shade: black;
     --ui-disabled: 0.4;
     --ui-press-fade: 0.6;
+}
+
+/* A palette, whatever its name, switches the user's theme off: the colours
+   above fall back to their second value, the kit's own dark palette, and an
+   app sets its own over that. Telegram's script sets the theme on the element,
+   hence the !important. telegram/index.ts does the same for what Telegram
+   draws. */
+:root[data-ui-palette] {
+    color-scheme: dark;
+    /* biome-ignore-start lint/complexity/noImportantStyles: over an inline style */
+    --tg-theme-accent-text-color: initial !important;
+    --tg-theme-button-color: initial !important;
+    --tg-theme-button-text-color: initial !important;
+    --tg-theme-destructive-text-color: initial !important;
+    --tg-theme-hint-color: initial !important;
+    --tg-theme-link-color: initial !important;
+    --tg-theme-secondary-bg-color: initial !important;
+    --tg-theme-section-bg-color: initial !important;
+    --tg-theme-section-separator-color: initial !important;
+    --tg-theme-text-color: initial !important;
+    /* biome-ignore-end lint/complexity/noImportantStyles: over an inline style */
+}
+
+/* That green is too pale for text on a light theme. Where light-dark() is
+   missing, it stays. */
+@supports (color: light-dark(#000, #fff)) {
+    :root {
+        --ui-success: light-dark(#1f7a3a, #5cc377);
+    }
 }

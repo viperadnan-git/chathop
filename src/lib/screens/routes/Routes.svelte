@@ -52,7 +52,7 @@ function marks(route: Route): IconName[] {
     if (c.mode === "forward") out.push("forward");
     if (c.filters.whitelist.length) out.push("allow");
     if (c.filters.blacklist.length) out.push("block");
-    if (hasCaptionTransform(c)) out.push("keyword");
+    if (hasCaptionTransform(c)) out.push("word");
     if (c.protectContent || c.silent || c.removeButtons || c.splitAlbums)
         out.push("gear");
     return out;

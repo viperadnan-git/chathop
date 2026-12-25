@@ -1,5 +1,6 @@
 import { api } from "sdk";
 import { gaveUp, sendBatch } from "../lib/broadcast.js";
+import { lostCommand, runCommand } from "../lib/commands.js";
 import {
     flushAlbum,
     holdForAlbum,
@@ -22,12 +23,14 @@ const handlers = {
     hold: holdForAlbum,
     broadcast: sendBatch,
     op: runOp,
+    command: runCommand,
 };
 const dropped = {
     broadcast: gaveUp,
     forward: lostForward,
     album: lostAlbum,
     op: lostOp,
+    command: lostCommand,
 };
 
 export default (_input, ctx) =>

@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
-import { setCovered } from "$ui/patterns/covered";
+import { setCovered } from "./covered";
 
 let {
     covered,

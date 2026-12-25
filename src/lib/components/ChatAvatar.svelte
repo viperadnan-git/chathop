@@ -19,13 +19,10 @@ let {
 $effect(() => {
     photos.ensure(chatId);
 });
-
-// Telegram colours by the bare id; the Bot API puts -100 before a channel's.
-const seed = $derived(Number(String(chatId).replace(/^-100/, "")));
 </script>
 
 {#snippet avatar()}
-    <Avatar {name} src={photos.get(chatId)} {seed} {size} />
+    <Avatar {name} src={photos.get(chatId)} seed={chatId} {size} />
 {/snippet}
 
 {#if fault}
